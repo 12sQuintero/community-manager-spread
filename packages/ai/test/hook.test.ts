@@ -44,3 +44,15 @@ describe("gancho: la primera frase cumple la promesa del titular", () => {
     expect(hookProblems(title, "")).toEqual([]);
   });
 });
+
+describe("gancho «Zero to One» en los vídeos de noticias", () => {
+  it("los dos prompts de guion piden tesis contraria respaldada y una sola apertura", async () => {
+    const { FAST_SYSTEM } = await import("../src/fast.js");
+    const { EDITOR_SYSTEM } = await import("../src/index.js");
+    for (const p of [FAST_SYSTEM, EDITOR_SYSTEM]) {
+      expect(p).toMatch(/contradice lo que el público da por hecho/);
+      expect(p).toMatch(/si no lo sostiene, abre con el dato más llamativo/);
+      expect(p).toMatch(/Una sola apertura/);
+    }
+  });
+});

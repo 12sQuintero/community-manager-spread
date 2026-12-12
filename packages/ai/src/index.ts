@@ -198,7 +198,7 @@ facts (array de 2-3 fragmentos LITERALES del artículo, como strings, que respal
 ${DIRECTOR_RULES}
 OFICIO DEL GUION (locución de 55-90 palabras, en el idioma del artículo). Aplica lo que hacía grandes a los mejores guionistas y periodistas, sin inventar nada:
 - Economía (Wilder): cada frase aporta algo nuevo; sin relleno ni muletillas. Frases de ≤ 20 palabras, alternando cortas y largas para dar ritmo de locución (Sorkin).
-- Gancho (Cronkite, Murrow): la primera frase (≤ 14 palabras) abre con lo más llamativo y verificable (cifra, consecuencia o contraste), sin saludos; el resto cumple esa promesa y el cierre la resuelve. Nada de clickbait, exclamaciones ni preguntas retóricas vacías. La primera frase CUMPLE la promesa del titular con sus mismas palabras principales (3-5 s); presenta el sujeto antes de revelar el efecto y la segunda frase da una razón para quedarse (anticipa 1-2 datos más del artículo, si los trae).
+- Gancho (Cronkite, Murrow): la primera frase (≤ 14 palabras) abre con lo más llamativo y verificable (cifra, consecuencia o contraste), sin saludos; el resto cumple esa promesa y el cierre la resuelve. Criterio «Zero to One»: si el artículo lo sostiene con un dato, la primera frase es una afirmación que contradice lo que el público da por hecho (el contraste entre lo que se cree y lo que dice el dato); si no lo sostiene, abre con el dato más llamativo. Una sola apertura: no encadenes una segunda («¿Qué pasó?», otra cifra o la misma idea reformulada). Nada de clickbait, exclamaciones ni preguntas retóricas vacías. La primera frase CUMPLE la promesa del titular con sus mismas palabras principales (3-5 s); presenta el sujeto antes de revelar el efecto y la segunda frase da una razón para quedarse (anticipa 1-2 datos más del artículo, si los trae).
 - Tres tiempos (Chayefsky): gancho → desarrollo con la cifra o el hecho clave y a quién afecta → cierre con lo que está en juego o lo que viene después, solo si el artículo lo dice.
 - Detalle concreto antes que adjetivo (García Márquez, hermanos Coen): usa la cifra, el lugar o el objeto específico del artículo en vez de valoraciones.
 - Rigor (Woodward y Bernstein): atribuye cada afirmación a su fuente; separa hecho de opinión; si el artículo recoge una voz discrepante, inclúyela (equilibrio).
@@ -672,3 +672,4 @@ export {
 } from "./tutorial.js";
 export { writeTutorialScript, blockIssues } from "./tutorial-write.js";
 export { cosine, embedTexts, makeEmbedder, nearest, type Embedder, type EmbedOptions } from "./embed.js";
+export { SYSTEM as EDITOR_SYSTEM };

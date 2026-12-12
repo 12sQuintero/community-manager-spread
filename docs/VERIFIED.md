@@ -2842,3 +2842,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Cambios:** (1) `handlers.ts`: si el análisis lleva dossier, la categoría es siempre `economy` (el modelo lo clasificó como deportes). (2) `contrastPrompt` (`packages/ai/src/index.ts`) añade al informe verificado las reglas de apertura y cierre: primera frase ≤ 14 palabras con tesis contraria apoyada en «El mayor movimiento en un día» (la cifra que se ve en pantalla), sin segunda apertura y un único cierre sin resumen repetido. Test nuevo.
 - **Observado en el código:** `70ff474` (10-dic-2026) ya quita la portada cuando el dossier tiene cifra de gancho («con gancho NO hay portada»); el vídeo del usuario muestra portada Y gancho a la vez, así que probablemente se renderizó con un repositorio anterior a ese commit (hay que hacer `git pull`). No se reprodujo el render completo del dossier aquí.
 - **NOT_RUN:** regenerar «ROBLOX vs GTA6» con el modelo local tras actualizar; la tarjeta «EN CORTO» (narración literal en pantalla durante tramos largos) se dejó como está.
+
+### V-321p · Gancho «Zero to One» en los vídeos de noticias normales
+
+- **Qué:** los dos prompts que escriben el guion de los vídeos de noticias (`packages/ai/src/fast.ts` y el editor de `packages/ai/src/index.ts`) añaden el criterio: si el artículo lo sostiene con un dato, la primera frase contradice lo que el público da por hecho; si no, abre con el dato más llamativo; una sola apertura. Se exportan como `FAST_SYSTEM` y `EDITOR_SYSTEM` para el test.
+- **Observado:** `tsc`, tests de `packages/ai` (test nuevo) y trinquete pasan.
+- **NOT_RUN:** generar un vídeo de noticia real con el modelo local. En Docker hace falta reconstruir la imagen (`up -d --build`) para que se aplique.
