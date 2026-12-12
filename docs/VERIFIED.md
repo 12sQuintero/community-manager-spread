@@ -2848,3 +2848,10 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Qué:** los dos prompts que escriben el guion de los vídeos de noticias (`packages/ai/src/fast.ts` y el editor de `packages/ai/src/index.ts`) añaden el criterio: si el artículo lo sostiene con un dato, la primera frase contradice lo que el público da por hecho; si no, abre con el dato más llamativo; una sola apertura. Se exportan como `FAST_SYSTEM` y `EDITOR_SYSTEM` para el test.
 - **Observado:** `tsc`, tests de `packages/ai` (test nuevo) y trinquete pasan.
 - **NOT_RUN:** generar un vídeo de noticia real con el modelo local. En Docker hace falta reconstruir la imagen (`up -d --build`) para que se aplique.
+
+### V-321q · Una sola intro en el vídeo normal (sin miniatura delante del titular)
+
+- **Caso:** «BOLSA: Analizar tema» sin datos de mercado cae al vídeo normal, que abría con DOS intros seguidas: la miniatura atravesada por la cámara (`RENDER_OPENER`, ≈ 1 s) y el titular animado (≈ 3 s) con el mismo título.
+- **Cambio (decisión del usuario: queda el titular animado):** `RENDER_OPENER` pasa a `false` por defecto en `packages/config`, `docker.env.example` y `docker-compose.full.yml`; `docs/NATIVE.md` lo explica. Con `true` vuelve la miniatura. El dossier con cifra de gancho ya no usaba portada (V-321o).
+- **Observado:** `tsc`, tests de config y workers pasan. Un `docker.env` existente con `RENDER_OPENER=true` mantiene la miniatura: hay que cambiarlo a mano.
+- **NOT_RUN:** render real de un vídeo normal tras el cambio.

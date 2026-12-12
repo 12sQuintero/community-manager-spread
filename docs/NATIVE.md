@@ -99,7 +99,7 @@ El primer fotograma del vídeo **es la miniatura**, que es lo que las plataforma
 
 - Una portada apaisada en un vídeo vertical va como tarjeta entera, para que no se recorte su título, sobre la misma foto desenfocada.
 - Funciona igual en el formato de noticias y en el dossier de bolsa. Solo en vertical, con el motor nativo y con `VIRAL_HOOK`.
-- `RENDER_OPENER=false` la quita.
+- **Desactivada por defecto** (`RENDER_OPENER=false`): seguida del titular animado eran dos introducciones con el mismo título. La intro única es el titular animado. `RENDER_OPENER=true` la vuelve a poner.
 
 ## Columnas 3D en «de X a Y»
 
