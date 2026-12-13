@@ -3005,3 +3005,20 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
   - Teleceuta da los mismos niveles de apertura, mínimo y cierre.
   - Vídeo 1080×1920 de 49 s con voz; enviado por Telegram.
 - **NOT_RUN:** publicación en redes.
+
+### V-321ν · Short del Ibex v2 con todo el sistema (diseño, animación, emociones y viralidad)
+
+- **Qué:** opción `puppet` de `buildNativePlan` (la marioneta como narrador, abajo a la derecha) y `anchorBeats` (momentos atados a palabras, redondeados al ms). `short-market.mts` admite `VIRAL=1`, `ASK` y `PUPPET`. Guion:
+  - abre con un gancho «Zero to One» de 12 palabras (contraste apoyado en el −2,18 %);
+  - una sola apertura;
+  - la causa con cita literal;
+  - un cierre para compartir que figura literal en el guion;
+  - el aviso legal.
+  
+  La marioneta pixel tiene 13 anclas: desprecio en el gancho, preocupación, miedo con mueca de dolor en «se hundió», sorpresa y salto en «por los pelos», alegría con microexpresión de miedo en «cerrando», pensativo en «¿Por qué baja?», ansiedad con la Fed, tristeza con Repsol, alegría y botes con IAG, señalar en «Te leo», saludo en «Envíaselo» y asentir en el aviso.
+- **Observado:**
+  - Vídeo 1080×1920 de 53 s con gancho cinético inicial, gráfico real, palabras clave, marioneta bajo los subtítulos y firma final. Las 13 anclas encontraron su palabra en los tiempos de Edge TTS («Por» de «¿Por qué baja?» en 14,18 s, no el de «por ciento»).
+  - Composición corregida tras revisar fotogramas: la etiqueta «▼ −2,18 % semana» pisaba el último dígito de 19.042 (se acorta y lo semanal pasa al pie) y la marioneta a 420 px tocaba los subtítulos al botar (360 px, pegada al borde).
+  - El guion no dice «solo IAG subió»: subieron otros; la fuente dice que IAG «ha volado por encima del resto».
+  - Enviado por Telegram.
+- **NOT_RUN:** opinión del público y retención real.

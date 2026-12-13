@@ -1,4 +1,5 @@
 /** Entrada y resultado de un vídeo. */
+import type { Anchor } from "../puppet/anchors.js";
 import type {
   ChartSeries,
   CrestsScene,
@@ -148,6 +149,11 @@ export interface BuildProjectInput {
   brand?: string;
   /** Firma final del canal (el «?» animado, 1,2 s tras la voz). Por defecto activa; `false` la quita. Solo motor nativo. */
   sting?: boolean;
+  /**
+   * Narrador como MARIONETA (docs/PUPPET.md): en lugar del «?» pequeño de la esquina, el «?» completo actúa con emociones,
+   * gestos y boca sincronizada. `anchors` ata cada momento a una palabra del guion (necesita `cues` por palabra). Solo motor nativo.
+   */
+  puppet?: { anchors: Anchor[]; skin?: "pixel" | "gummy"; height?: number };
   /** Línea de datos del pie (p. ej. «Datos: Twelve Data · No es asesoramiento financiero»). */
   dataLine?: string;
   /** Sticker/GIF animado opcional (solo lo dibuja el motor nativo). `credit` aparece en el pie del vídeo. */

@@ -61,6 +61,14 @@ Las capas van en grupos separados del rig (postura, tics, párpados), así que s
 Demo: `node --import tsx scripts/puppet/demo.mts` (`DEMO=emociones` (por defecto) o `saludo`; `SKIN=pixel` (por defecto) o `gummy`; `OUT=carpeta`; `SNAP=1` solo instantáneas). Los momentos se atan a palabras del
 guion, así que se ajustan solos a la voz.
 
+## En los vídeos del canal
+
+`BuildProjectInput.puppet = { anchors, skin?, height? }` sustituye el «?» pequeño de la esquina por la marioneta completa
+(abajo a la derecha, bajo los subtítulos) con la boca sincronizada a la voz. `anchors` son pares `[palabra, momento]`
+(`anchorBeats`): cada momento se ata a su palabra en orden y se adelanta 0,12 s (anticipación), así que se ajusta solo a
+la voz. Es el formato pensado para que lo escriba el modelo. En `scripts/course/short-market.mts`: `PUPPET=anclas.json`,
+y `VIRAL=1` (+ `ASK=`) activa gancho cinético, zoom de golpe, efectos y tarjeta final.
+
 ## Siguientes pasos
 
 1. Que el modelo escriba la actuación a partir del guion (JSON corto y validado: encaja con un modelo local).

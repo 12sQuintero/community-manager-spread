@@ -144,4 +144,24 @@ describe("marioneta 2D: actuación → nodo animado del motor nativo", () => {
     const shaker = all(root).find((n) => (n.tw ?? []).some((t) => t.p === "x" && t.t === 18));
     expect((shaker?.tw ?? []).some((t) => t.p === "x" && t.t === 0 && t.d === 0.35)).toBe(false);
   });
+
+  it("anclas: cada momento se ata a su palabra en orden (con anticipación) y lo que no aparece se descarta", async () => {
+    const { anchorBeats } = await import("../src/puppet/index.js");
+    const words = [
+      { text: "¿Por", start: 1 },
+      { text: "qué", start: 1.2 },
+      { text: "cae?", start: 1.4 },
+      { text: "Por", start: 3 }
+    ];
+    const beats = anchorBeats(words, [
+      ["cae", { mood: "worried" }],
+      ["por", { action: "nod" }],
+      ["inexistente", { action: "jump" }]
+    ]);
+    // «por» se busca DESPUÉS de «cae» (el orden del guion manda): la segunda aparición, no la primera
+    expect(beats).toEqual([
+      { t: 1.28, mood: "worried" },
+      { t: 2.88, action: "nod" }
+    ]);
+  });
 });
