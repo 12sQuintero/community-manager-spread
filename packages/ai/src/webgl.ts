@@ -25,7 +25,7 @@ CONTRATO TÉCNICO (obligatorio; la página se graba fotograma a fotograma para c
   · sfx: efectos de sonido en los momentos clave (golpes, apariciones, transiciones), como mucho 12; k = "whoosh" (movimiento rápido o transición), "pop" (aparece algo pequeño) o "hit" (golpe o impacto). NO hay música ambiente.
 - window.__meta = { title, description, hashtags } para publicar: título ≤ 90 caracteres, descripción ≤ 300, hasta 5 hashtags sin «#».
 
-ESTILO DEL CANAL «Canal de Ejemplo» (bolsa y economía explicadas):
+ESTILO DEL CANAL (bolsa y economía explicadas):
 - Paleta terminal financiera: fondo #0b0e14 → #131722, texto #e8eaed, secundario #8a93a6, acento #ffb000, azul #4fc3f7, subida #26a69a, caída #ef5350.
 - Personaje: el «?» en pixel-art (cuadrícula 9×14; X = blanco, E = ojo oscuro, M = boca oscura, . = vacío):
   "..XXXXX..", ".XXXXXXX.", "XXXXXXXXX", "XXEEXEEXX", "XXEEXEEXX", "XXXXXXXXX", "XXXMMMXXX", "......XXX", ".....XXX.", "....XXX..", "....XXX..", ".........", "....XXX..", "....XXX..".

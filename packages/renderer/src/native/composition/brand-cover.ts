@@ -1,17 +1,14 @@
 /**
  * La portada con la marca del canal (feed uniforme): cabecera fija, diagonales de la firma y el «?» grande que habla. Ver docs/MARKET.md.
  */
-import { PALETTES, type Pal } from "../../design.js";
+import type { Pal } from "../../design.js";
+import { BRAND_COLORS } from "../../brand/colors.js";
 import { r3 } from "../domain/plan.js";
 import type { N } from "../domain/plan.js";
 import { anim } from "../../motion.js";
 import { diagonals, diagonalSvg } from "../../brand/sting.js";
 import { performPuppet } from "../../puppet/perform.js";
 import { BOX } from "../../puppet/skin.js";
-
-/** Colores oficiales del banner del canal (scripts/course/banner.mts): el nombre en blanco y la última palabra en el rojo de bajada. */
-export const BRAND_INK = "#ffffff";
-export const BRAND_RED = PALETTES.terminal.bad;
 
 /**
  * Cabecera de marca de la portada: el nombre del canal con los colores del banner («¿Por Qué» en blanco, «Cae?» en rojo), centrado
@@ -35,11 +32,11 @@ export function brandHeader(brand: string, width: number, height: number): N[] {
         lh: 1.05,
         ls: 0.01,
         align: "center",
-        color: BRAND_INK,
+        color: BRAND_COLORS.ink,
         tw: width,
         // la última palabra en rojo (con una sola, todo en blanco)
         accentIdx: words.length > 1 ? words.length - 1 : -1,
-        accent: BRAND_RED,
+        accent: BRAND_COLORS.punch,
         tsh: { dx: 0, dy: 4, b: 18, c: "rgba(0,0,0,.6)" }
       },
       kids: words.map((_, k) => ({ k: "flowword", st: { i: k } }))

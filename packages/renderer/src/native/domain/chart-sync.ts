@@ -7,11 +7,11 @@
  *  - lo que no está en el gráfico (otra escala, años, porcentajes) no se señala: nunca se apunta a un punto que no es.
  * Solo calcula tiempos y posiciones con los datos reales; el dibujo lo hace la escena «chart».
  */
-import { r3 } from "../../domain/plan.js";
-import type { ChartSeries } from "../../../scenes.js";
-import type { ChartSync } from "../../domain/chart-reveal.js";
-import { figures } from "../../domain/figures.js";
-export { revealAt, type ChartSync } from "../../domain/chart-reveal.js";
+import { r3 } from "./plan.js";
+import type { ChartSeries } from "../../scenes.js";
+import type { ChartSync } from "./chart-reveal.js";
+import { figures } from "./figures.js";
+export { revealAt, type ChartSync } from "./chart-reveal.js";
 
 /**
  * Dónde va una cifra dicha: el ÚLTIMO cierre que, redondeado como lo dice la voz, ES esa cifra (19.042,4 → «19.042» sí; 18.807,2 no

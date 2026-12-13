@@ -1,7 +1,8 @@
 /**
  * Reglas de lenguaje de DATOS ↔ CONTEXTO: si una frase habla de lo graficado (cifras del gráfico, nombres) y cómo partir una
- * cláusula larga en ideas. Puro texto: el reparto de escenas lo hace la aplicación (`data-context`).
+ * cláusula larga en ideas. Puro texto: el reparto de escenas está en `data-context`.
  */
+import { escapeRegExp, fold } from "@cms/domain/text";
 import { figures } from "./figures.js";
 
 /** Conectores donde se puede partir una cláusula larga de contexto (cada trozo, una idea: «la Fed sube los tipos» | «justo cuando…»). */
@@ -31,8 +32,6 @@ export function ideas(clause: string): string[] {
   return split(clause.split(/\s+/).filter(Boolean)).map((x) => x.join(" "));
 }
 
-const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-
 /** Cifras dichas con letras («cuarenta por ciento», «dos mil puntos»); «uno/una» no (son artículos). */
 const NUMBER_WORDS =
   /(?<![a-z])(?:por ciento|porcentaje|puntos?|cero|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veinte|veinti[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|doscient[a-z]+|trescient[a-z]+|cuatrocient[a-z]+|quinient[a-z]+|seiscient[a-z]+|setecient[a-z]+|ochocient[a-z]+|novecient[a-z]+|mil|millon[a-z]*)(?![a-z])/;
@@ -61,6 +60,6 @@ export function isDataSentence(text: string, names: string[], chart?: ChartFacts
   } else if (/\d/.test(t) || NUMBER_WORDS.test(t)) return true;
   return names.some((n) => {
     const f = fold(n).trim();
-    return f.length >= 3 && new RegExp(`(?<![a-z0-9])${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(t);
+    return f.length >= 3 && new RegExp(`(?<![a-z0-9])${escapeRegExp(f)}(?![a-z0-9])`).test(t);
   });
 }

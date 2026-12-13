@@ -2,6 +2,7 @@
  * Panel de EMPRESAS (o países): CUÁNDO entra cada fila. Regla de viralidad: nada desaparece antes de poder verse. Las filas se
  * acumulan, cada una tiene al menos `ROW_GAP` s para ella sola y, tras la última, el panel completo aguanta `HOLD` s como comparación.
  */
+import { foldAlnum as norm } from "@cms/domain/text";
 import { r3 } from "./plan.js";
 import type { CompanyCard } from "../../project.js";
 
@@ -9,13 +10,6 @@ import type { CompanyCard } from "../../project.js";
 export const ROW_GAP = 1.6;
 export const HOLD = 3.5;
 const MAX_ROWS = 4;
-
-const norm = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
 
 export interface CompanyTiming {
   card: CompanyCard;

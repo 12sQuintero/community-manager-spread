@@ -3,6 +3,9 @@
 /** Minúsculas y sin tildes ni diacríticos: para comparar y buscar sin depender de acentos. */
 export const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
+/** Como `fold`, y solo letras y cifras (sin signos ni espacios): para comparar palabras sueltas tal como suenan. */
+export const foldAlnum = (s: string) => fold(s).replace(/[^a-z0-9]/g, "");
+
 /** Escapa un texto para usarlo literalmente dentro de una expresión regular. */
 export const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

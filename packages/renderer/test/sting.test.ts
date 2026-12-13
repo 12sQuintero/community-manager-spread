@@ -81,7 +81,7 @@ const cover = (brand?: string) => {
 
 describe("primer fotograma de marca (feed uniforme)", () => {
   it("con marca: el nombre del canal con los colores del banner («Cae?» en rojo), quieto desde el fotograma 0 y sin «?» al lado", async () => {
-    const { BRAND_RED } = await import("../src/native/composition/brand-cover.js");
+    const BRAND_RED = (await import("../src/brand/colors.js")).BRAND_COLORS.punch;
     const nodes = cover("Canal de Ejemplo");
     const name = nodes.find(
       (n) => n.k === "flow" && (n.st?.words as string[] | undefined)?.join(" ") === "Canal de Ejemplo"

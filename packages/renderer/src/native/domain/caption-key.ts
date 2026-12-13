@@ -1,4 +1,5 @@
 /** Palabra clave de los subtítulos (la que «golpea» al decirse) y palabras de tesis compartidas con la portada. */
+import { foldAlnum as bare } from "@cms/domain/text";
 import { r3 } from "./plan.js";
 
 /** Palabras que concentran una tesis contraria o de alerta (negación, contraste, caída). Las usan la portada y los subtítulos. */
@@ -28,16 +29,6 @@ export function captionKeyIndex(words: string[]): number {
   return num >= 0 ? num : clean.findIndex((w) => THESIS_WORDS.has(w));
 }
 
-const bare = (w: string) =>
-  w
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]/g, "");
-
-/** Colores del nombre del canal (los del banner): blanco y, en la última palabra, el rojo de marca. */
-export const BRAND_CAPTION = { ink: "#ffffff", punch: "#ef5350" };
-
 /** Dónde aparece el nombre del canal (≥ 2 palabras) dentro de un subtítulo: [primera, última] palabra; undefined si no está. */
 export function brandSpan(words: string[], brand?: string): [number, number] | undefined {
   const b = (brand ?? "").split(/\s+/).map(bare).filter(Boolean);
@@ -53,7 +44,9 @@ export function brandSpan(words: string[], brand?: string): [number, number] | u
  */
 export function keyed(
   ws: { text: string; start: number; end: number }[],
-  brand?: string
+  brand?: string,
+  /** Colores del nombre del canal (los da quien pinta: el dominio no sabe de colores). */
+  colors?: { ink: string; punch: string }
 ): { t: string; s: number; e: number; k?: 1; c?: string; h?: 1 }[] {
   const span = brandSpan(
     ws.map((w) => w.text),
@@ -65,8 +58,8 @@ export function keyed(
     s: r3(w.start),
     e: r3(w.end),
     ...(j === key ? { k: 1 as const } : {}),
-    ...(span && j >= span[0] && j <= span[1]
-      ? { c: j === span[1] ? BRAND_CAPTION.punch : BRAND_CAPTION.ink, h: 1 as const }
+    ...(span && colors && j >= span[0] && j <= span[1]
+      ? { c: j === span[1] ? colors.punch : colors.ink, h: 1 as const }
       : {})
   }));
 }

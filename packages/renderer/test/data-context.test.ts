@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alternateDataContext } from "../src/native/application/build/data-context.js";
+import { alternateDataContext } from "../src/native/domain/data-context.js";
 import { ideas, isDataSentence } from "../src/native/domain/data-sentence.js";
 import type { PlannedScene } from "../src/scenes.js";
 

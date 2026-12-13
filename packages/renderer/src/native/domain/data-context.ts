@@ -4,11 +4,11 @@
  * al volver a los datos vuelve el gráfico. Antes el gráfico se quedaba quieto todo el vídeo (Shorts de bolsa) o caía justo en la frase
  * de contexto (noticias). Solo reparte escenas: nada nuevo se escribe en pantalla.
  */
-import { r3 } from "../../domain/plan.js";
-import { clauses } from "../../domain/editorial.js";
-import { ideas, isDataSentence } from "../../domain/data-sentence.js";
-import type { ChartFacts } from "../../domain/data-sentence.js";
-import type { PlannedScene } from "../../../scenes.js";
+import { r3 } from "./plan.js";
+import { clauses } from "./editorial.js";
+import { ideas, isDataSentence } from "./data-sentence.js";
+import type { ChartFacts } from "./data-sentence.js";
+import type { PlannedScene } from "../../scenes.js";
 
 /** Escenas del cierre (no se tocan). */
 const CLOSING = new Set(["summary", "compare", "databars", "cta", "change"]);

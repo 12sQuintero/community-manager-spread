@@ -1,4 +1,4 @@
-/** Gráfico al ritmo de la voz: lo que calcula la aplicación (chart-sync.ts) y dibuja la escena (chart-voice.ts). */
+/** Gráfico al ritmo de la voz: lo que calcula el dominio (chart-sync.ts) y dibuja la escena (chart-voice.ts). */
 import { r3 } from "./plan.js";
 
 export interface ChartSync {

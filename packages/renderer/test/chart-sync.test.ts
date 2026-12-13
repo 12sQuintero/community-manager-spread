@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartSync, revealAt } from "../src/native/application/build/chart-sync.js";
+import { chartSync, revealAt } from "../src/native/domain/chart-sync.js";
 import { figures } from "../src/native/domain/figures.js";
 
 // serie SINTÉTICA con dos cierres conocidos: 18.807,2 (parecido a 18.810, pero NO es) y el último, 19.042,4

@@ -6,8 +6,9 @@ import {
   riskMention,
   sourceMention
 } from "../src/native/domain/context-mention.js";
-import { BRAND_CAPTION, brandSpan, keyed } from "../src/native/domain/caption-key.js";
-import { mentionScenes } from "../src/native/application/build/mentions.js";
+import { brandSpan, keyed } from "../src/native/domain/caption-key.js";
+import { BRAND_COLORS as BRAND_CAPTION } from "../src/brand/colors.js";
+import { mentionScenes } from "../src/native/domain/mentions.js";
 import { SCENE_LAYOUTS } from "../src/native/composition/layouts/index.js";
 
 describe("menciones con escena propia: fuente citada y moneda", () => {
@@ -43,7 +44,7 @@ describe("menciones con escena propia: fuente citada y moneda", () => {
   it("subtítulo con el nombre del canal: en blanco y «cae?» en el rojo de marca, con golpe y sin apagarse", () => {
     const ws = ["¿Por", "qué", "cae?"].map((text, k) => ({ text, start: k * 0.3, end: k * 0.3 + 0.25 }));
     expect(brandSpan(["Y", "¿por", "qué", "cae?"], "Canal de Ejemplo")).toEqual([1, 3]);
-    expect(keyed(ws, "Canal de Ejemplo")).toEqual([
+    expect(keyed(ws, "Canal de Ejemplo", BRAND_CAPTION)).toEqual([
       { t: "¿Por", s: 0, e: 0.25, c: BRAND_CAPTION.ink, h: 1 },
       { t: "qué", s: 0.3, e: 0.55, c: BRAND_CAPTION.ink, h: 1 },
       { t: "cae?", s: 0.6, e: 0.85, k: 1, c: "#ef5350", h: 1 }

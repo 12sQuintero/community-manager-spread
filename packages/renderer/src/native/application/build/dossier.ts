@@ -1,5 +1,6 @@
 /** Plan nativo del formato dossier (bolsa). */
 import { coverMascot } from "../../composition/brand-cover.js";
+import { BRAND_COLORS } from "../../../brand/colors.js";
 import { keyed } from "../../domain/caption-key.js";
 import { R, r3 } from "../../domain/plan.js";
 import type { N, NativePlan } from "../../domain/plan.js";
@@ -115,7 +116,7 @@ export function buildDossierNativePlan(
         accent: pal.a,
         ha: "center",
         tsh: { dx: 0, dy: 3, b: 14, c: "rgba(0,0,0,.85)" },
-        words: keyed(ch.words, i.brand)
+        words: keyed(ch.words, i.brand, BRAND_COLORS)
       }
     };
     anim(cap, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: "power2.out" }, from);

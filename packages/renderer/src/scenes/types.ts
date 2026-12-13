@@ -290,7 +290,7 @@ export interface PersonScene {
 
 export interface PlannedScene extends ContextScene {
   layout: Layout;
-  /** Gráfico al ritmo de la voz (ver native/application/build/chart-sync.ts). */
+  /** Gráfico al ritmo de la voz (ver native/domain/chart-sync.ts). */
   sync?: ChartSync;
   /** Arte SVG ya saneado (layout «art», solo HyperFrames). */
   art?: ArtResult;

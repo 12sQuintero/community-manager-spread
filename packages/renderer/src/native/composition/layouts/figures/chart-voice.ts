@@ -1,5 +1,5 @@
 /**
- * Dibujo del gráfico AL RITMO DE LA VOZ (los tiempos los calcula native/application/build/chart-sync.ts): la línea se va completando
+ * Dibujo del gráfico AL RITMO DE LA VOZ (los tiempos los calcula native/domain/chart-sync.ts): la línea se va completando
  * y cada cifra dicha se señala donde está: un cierre pulsa con un anillo; un nivel se traza como línea discontinua rotulada con la
  * cifra tal como se dice.
  */

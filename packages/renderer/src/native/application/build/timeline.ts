@@ -15,9 +15,9 @@ import type { resolveContext } from "./context.js";
 import type { artDirection } from "./direction.js";
 import type { alignVoice } from "./captions.js";
 import type { chooseScenes } from "./scene-specs.js";
-import { alternateDataContext, spokenClauses } from "./data-context.js";
-import { chartSync } from "./chart-sync.js";
-import { mentionScenes } from "./mentions.js";
+import { alternateDataContext, spokenClauses } from "../../domain/data-context.js";
+import { chartSync } from "../../domain/chart-sync.js";
+import { mentionScenes } from "../../domain/mentions.js";
 
 export function planTimeline(
   i: BuildProjectInput,

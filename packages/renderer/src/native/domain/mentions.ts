@@ -3,8 +3,8 @@
  * comentario (conversación), una fecha (calendario), un porcentaje (medidor), el riesgo (aguja en rojo), los mercados emergentes
  * (globo con brotes) o una moneda (dinero). Como mucho dos por texto (un tramo no da para más). Ver context-mention.ts.
  */
-import type { PlannedScene } from "../../../scenes.js";
-import { dateMention } from "../../domain/date-mention.js";
+import type { PlannedScene } from "../../scenes.js";
+import { dateMention } from "./date-mention.js";
 import {
   commentMention,
   currencyMention,
@@ -12,7 +12,7 @@ import {
   percentMention,
   riskMention,
   sourceMention
-} from "../../domain/context-mention.js";
+} from "./context-mention.js";
 
 type Scene = Omit<PlannedScene, "start" | "end">;
 export interface Mention {

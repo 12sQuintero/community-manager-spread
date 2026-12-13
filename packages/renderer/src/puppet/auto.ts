@@ -10,9 +10,8 @@
  *  - aviso legal: neutral, asintiendo.
  * Nunca dos frases seguidas con la misma emoción y sin gesto (no aporta nada y parece un tic).
  */
+import { fold } from "@cms/domain/text";
 import type { Anchor } from "./anchors.js";
-
-const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 const DOWN =
   /\b(peor|cae|caen|cayo|caida|pierde|pierden|perdio|hunde|hundio|baja|bajo|bajan|deja|dejo|desploma|desplomo|retrocede|recorta|crisis|panico|miedo|riesgo|susto|alarma)\b/;
