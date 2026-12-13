@@ -42,7 +42,7 @@
 <summary><b>📑 Índice de esta página</b></summary>
 
 1. [Ver para creer](#-ver-para-creer)
-2. [Qué hace](#-qué-hace) · [Datos reales](#datos-reales-apis-de-confianza)
+2. [Qué hace](#-qué-hace) · [Animaciones de contexto](#animaciones-de-contexto-lo-dice-la-voz-entra-su-escena) · [Datos reales](#datos-reales-apis-de-confianza)
 3. [Cómo funciona](#-cómo-funciona)
 4. [Documentación](#-documentación)
 5. [Requisitos](#-requisitos-windows-11)
@@ -89,7 +89,10 @@
 
 **Capacidades destacadas**
 
-- **Dossier de bolsa («canalbolsa»)**: tema → noticias → hechos contrastados con series reales (Yahoo, Twelve Data, Binance, BCE) → vídeo con gancho, líneas con marcas, comparación base 100, balance y veredicto. [docs/MARKET.md](docs/MARKET.md) · [docs/BOLSA_CONCEPTS.md](docs/BOLSA_CONCEPTS.md) (39 conceptos para tutoriales).
+- **Dossier de bolsa**: tema → noticias → hechos contrastados con series reales (Yahoo, Twelve Data, Binance, BCE) → vídeo con gancho, líneas con marcas, comparación base 100, balance y veredicto. [docs/MARKET.md](docs/MARKET.md) · [docs/BOLSA_CONCEPTS.md](docs/BOLSA_CONCEPTS.md) (39 conceptos para tutoriales).
+- **Gráfico al ritmo de la voz**: la línea se completa según la explicación, la cifra grande marca el punto por el que va y cada número dicho se señala donde está de verdad (o no se señala). Cuando la voz deja los datos y da contexto, entran las escenas de contexto y luego vuelve el gráfico. [docs/MARKET.md](docs/MARKET.md).
+- **Panel de empresas o países**: cada fila entra cuando la voz la nombra, con su minigráfico real y su variación; los países llevan su bandera oficial.
+- **Mascota narradora** y **portada de marca**: una marioneta 2D que gesticula con el guion (sin retratar a nadie) y un primer fotograma reconocible para un feed uniforme. [docs/PUPPET.md](docs/PUPPET.md) · [docs/VIRALIDAD.md](docs/VIRALIDAD.md).
 - **Director de escenas y camarógrafo** deterministas: zonas del lienzo, ritmo por la voz, planos y movimientos. [docs/SCENES.md](docs/SCENES.md) · [docs/CAMERA.md](docs/CAMERA.md).
 - **Clips de vídeo en escenas** (Pixabay, NASA, biblioteca propia o enviados al bot de Telegram). [docs/CLIPS.md](docs/CLIPS.md).
 - **Retención real**: recolecta la curva de audiencia de cada red y la cruza con la línea de tiempo del vídeo. [docs/METRICS.md](docs/METRICS.md).
@@ -97,6 +100,26 @@
 - **Terminal `dev.ps1`**: una sola pantalla fija con API, workers y el flujo S·P·R·E·A·D; `n` para noticia real, `f` para el catálogo de feeds, `e` para ver qué activa tu `.env`.
 - **n8n** propio en Docker y **todo en 1** (`docker-compose.full.yml`). [docs/n8n.md](docs/n8n.md).
 - **Reglas de contenido**: todo texto en pantalla figura literalmente en la fuente, no se retrata a personas reales y el contenido web se trata como dato, nunca como instrucción.
+
+### Animaciones de contexto: lo dice la voz, entra su escena
+
+Una idea, una animación. El código detecta la mención en el guion, elige la escena del catálogo y la hace entrar con la palabra. No
+interviene ningún modelo y lo que se escribe en pantalla sale literal de la fuente.
+
+<p align="center"><img src="docs/assets/animaciones-pixel.png" alt="Catálogo de animaciones de contexto: calendario, periódico, billetes, porcentaje, aviso, bocadillo, globo y banderas" width="100%"></p>
+
+| La voz dice… | Escena | Qué se ve |
+|---|---|---|
+| una fecha («el 3 de marzo») | `date` | calendario con el día marcado |
+| una fuente («según un diario») | `source` | periódico o informe modelado con el nombre literal de la fuente |
+| una moneda («el dólar») | `money` | moneda que gira con su símbolo y billetes que caen |
+| un porcentaje («un 5 %») | `percent` | contador dentro de un anillo de marcas que se encienden |
+| un riesgo («incertidumbre», «volatilidad») | `risk` | medidor con la aguja en la zona roja y señal de aviso |
+| «déjame un comentario» | `comment` | conversación de bocadillos (sin inventar comentarios) |
+| «mercados emergentes» | `emerging` | globo de líneas del que brotan barras |
+| varias empresas o países | panel | filas con bandera o marca, minigráfico y variación |
+
+El motor tiene 44 escenas en total. Detalle de estas y de cuándo entra cada una: [docs/MARKET.md](docs/MARKET.md#calendario-la-fecha-que-se-dice-marcada); normas de composición: [docs/SCENES.md](docs/SCENES.md).
 
 ### Datos reales (APIs de confianza)
 
@@ -268,7 +291,7 @@ Feeds RSS → vídeos automáticos con n8n (Docker propio o tu n8n existente): [
   Ejecuta `npm run cms -- init` (desde la carpeta del proyecto) y vuelve a lanzar `doctor`.
 - **`npm warn deprecated cron-parser / node-abort-controller`** durante `npm install`: avisos de dependencias
   internas de BullMQ. No afectan al funcionamiento.
-- **Versión de Node**: se desarrolla y prueba con Node 22 LTS. Versiones más nuevas deberían funcionar, pero no están probadas.
+- **Versión de Node**: `package.json` pide Node ≥ 26. Las pruebas del repositorio también se han ejecutado con Node 22.
 - **`Edge TTS - spawn edge-tts ENOENT`**: ejecuta `npm run cms -- setup:tts`. Instala el paquete para tu usuario y,
   si Windows no lo encuentra en el `PATH`, guarda la ruta completa en `TTS_COMMAND`.
 

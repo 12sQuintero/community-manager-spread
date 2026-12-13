@@ -243,7 +243,7 @@ que dice un analista…) durante 3 s o más, entran escenas de iconos sacadas de
 conectores y verbos: «la Reserva Federal ha vuelto a subir los tipos | justo cuando las empresas… | empiezan a acusar…»); al volver a los
 datos vuelve el gráfico. Antes el gráfico se quedaba quieto todo el vídeo (Shorts) o caía justo en la frase de contexto (noticias). El
 cierre no se toca y, si la voz no nombra lo graficado ni da cifras, se deja el reparto anterior (nunca un vídeo de bolsa sin gráfico).
-Código: `native/application/build/data-context.ts`.
+Código: `native/domain/data-sentence.ts` (si una frase es de datos) y `native/application/build/data-context.ts` (reparto de escenas).
 
 ## Gráfico al ritmo de la voz (cifras señaladas donde de verdad están)
 
@@ -255,7 +255,7 @@ La línea ya no se dibuja entera de golpe: se completa al ritmo de la explicaci�
 - lo que no está en el gráfico (porcentajes, años, otra escala) no se señala. Un parecido no basta: 18.807,2 no es «18.810» (antes se
   habría señalado el cierre del 3 de noviembre).
 Máximo y mínimo aparecen cuando la línea llega a ellos. Sustituye a la cámara fija por frase del script de Shorts, que apuntaba a puntos que
-no eran los que decía la voz. Código: `native/application/build/chart-sync.ts` (tiempos) y `layouts/figures/chart-voice.ts` (dibujo).
+no eran los que decía la voz. Código: `native/domain/figures.ts` (cifras dichas), `native/application/build/chart-sync.ts` (tiempos) y `layouts/figures/chart-voice.ts` (dibujo).
 
 ## Calendario: la fecha que se dice, marcada
 
@@ -307,7 +307,8 @@ menos 1,6 s entre dos filas aunque la voz las nombre seguidas y, tras la última
 cierre del vídeo; una fila que no tendría 1,5 s a la vista no entra). El panel tapa la escena de debajo de borde a borde mientras dura y
 luego la devuelve. Las filas entran alternando por la izquierda y por la derecha (las que haya). El panel no tiene fondo propio: mientras
 dura, las escenas de debajo se apartan y se ve el fondo del vídeo. Ni los logotipos ni las series se guardan en el repositorio. Código:
-`native/application/build/companies.ts`.
+`native/domain/company-timing.ts` (cuándo entra cada fila), `native/composition/company-panel.ts` (dibujo) y
+`native/application/build/companies.ts` (orquestación).
 
 **Países con su bandera oficial:** si una fila es un país (por `flag` o porque su nombre lo es: «Luxemburgo», «Alemania»…), lleva su
 bandera en lugar de la placa. Las banderas salen del paquete `flag-icons` (MIT, proporción 4:3), nunca se redibujan a mano

@@ -110,3 +110,55 @@ varrow(d,385,50,62); varrow(d,374,92,106)
 for i,(c,l) in enumerate(((PU,"modelo (Ollama)"),(CY,"código determinista"),(GR,"decisión humana"))):
     dot(d,14+i*120,150,c); txt(d,(20+i*120,147),l,GY,8)
 save(img,"produccion-pixel.png")
+
+# ---------- Animaciones de contexto ----------
+W,H=430,186; img=Image.new('RGB',(W,H),BG); d=ImageDraw.Draw(img)
+window(d,W,H,"lo dice la voz → entra su escena")
+def i_cal(x,y,c):
+    d.rectangle([x,y+3,x+22,y+22],outline=c); d.rectangle([x,y+3,x+22,y+8],fill=c)
+    for k in (5,16): d.rectangle([x+k,y,x+k+1,y+5],fill=WH)
+    for r in range(3):
+        for q in range(4): dot(d,x+3+q*5,y+11+r*4,GY)
+    d.rectangle([x+12,y+14,x+16,y+18],fill=RD)
+def i_news(x,y,c):
+    d.rectangle([x,y,x+22,y+22],outline=c); d.rectangle([x+3,y+3,x+19,y+6],fill=WH)
+    d.rectangle([x+3,y+9,x+10,y+16],fill=c)
+    for k in range(3): d.line([(x+13,y+10+k*3),(x+19,y+10+k*3)],fill=GY)
+    d.line([(x+3,y+19),(x+19,y+19)],fill=GY)
+def i_money(x,y,c):
+    for k,(dx,dy) in enumerate(((0,10),(6,3),(3,0))):
+        d.rectangle([x+dx,y+dy,x+dx+16,y+dy+9],fill=PANEL,outline=c); d.ellipse([x+dx+6,y+dy+2,x+dx+10,y+dy+7],outline=c)
+    for k in (2,12,20): d.line([(x+k,y+22),(x+k,y+24)],fill=GY)
+def i_pct(x,y,c):
+    for r in (0,1,2): d.arc([x-3+r,y+r,x+25-r,y+28-r],180,360,fill=GY); d.arc([x-3+r,y+r,x+25-r,y+28-r],180,305,fill=c)
+    d.line([(x+11,y+14),(x+17,y+5)],fill=WH); dot(d,x+10,y+13,WH)
+    txt(d,(x+11,y+16),"%",c,8,True,"ma")
+def i_risk(x,y,c):
+    d.polygon([(x+11,y),(x+22,y+21),(x,y+21)],outline=c); d.polygon([(x+11,y+2),(x+20,y+20),(x+2,y+20)],outline=c)
+    d.rectangle([x+10,y+8,x+12,y+14],fill=WH); d.rectangle([x+10,y+16,x+12,y+18],fill=WH)
+def i_chat(x,y,c):
+    frame(d,x,y,x+22,y+15,c,c,fill=PANEL); d.polygon([(x+5,y+15),(x+5,y+21),(x+11,y+15)],fill=c)
+    for k in range(3): dot(d,x+5+k*5,y+6,WH)
+def i_globe(x,y,c):
+    d.ellipse([x,y,x+22,y+22],outline=c); d.ellipse([x+7,y,x+15,y+22],outline=c); d.line([(x,y+11),(x+22,y+11)],fill=c)
+    for px,py in ((5,6),(15,8),(12,16)): dot(d,x+px,y+py,GR)
+def i_flags(x,y,c):
+    for r,(a,b,e) in enumerate((((30,30,30),RD,YE),(RD,YE,RD))):
+        yy=y+r*12
+        for s,col in enumerate((a,b,e)): d.rectangle([x,yy+s*3,x+11,yy+s*3+2],fill=col)
+        pts=[(x+15,yy+7),(x+19,yy+4),(x+23,yy+6),(x+28,yy+1)] if r==0 else [(x+15,yy+2),(x+19,yy+5),(x+23,yy+4),(x+28,yy+8)]
+        for p,q in zip(pts,pts[1:]): d.line([p,q],fill=GR if r==0 else RD)
+tiles=[("«el 3 de marzo»","CALENDARIO",CY,i_cal),("«según un diario»","PERIÓDICO",(60,170,255),i_news),
+       ("«el dólar»","BILLETES",GR,i_money),("«un 5 %»","PORCENTAJE",YE,i_pct),
+       ("«el riesgo»","AVISO",RD,i_risk),("«déjame un comentario»","BOCADILLO",MG,i_chat),
+       ("«mercados emergentes»","GLOBO",PU,i_globe),("«Alemania, España»","BANDERAS",CY,i_flags)]
+tw_,th_,gx,gy=98,60,6,6
+for k,(said,name,c,icon) in enumerate(tiles):
+    x=12+(k%4)*(tw_+gx); y=24+(k//4)*(th_+gy)
+    frame(d,x,y,x+tw_,y+th_,c,c)
+    icon(x+(tw_-(30 if icon is i_flags else 22))//2,y+6,c)
+    txt(d,(x+tw_//2,y+35),name,WH,8,True,"ma"); txt(d,(x+tw_//2,y+47),said,GY,7,False,"ma")
+txt(d,(W//2,160),"detecta la mención  →  elige la escena del catálogo  →  entra con la palabra",YE,7,False,"ma")
+for i,(c,l) in enumerate(((CY,"sin modelo: reglas deterministas"),(GR,"texto en pantalla = literal de la fuente"))):
+    dot(d,14+i*190,172,c); txt(d,(20+i*190,169),l,GY,8)
+save(img,"animaciones-pixel.png")
