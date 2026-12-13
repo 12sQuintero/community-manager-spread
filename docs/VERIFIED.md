@@ -2867,3 +2867,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Qué:** en cada subtítulo, la primera cifra (o, sin cifra, la primera palabra de tesis: «no», «nunca», «cae», «riesgo»…) va marcada (`k: 1`, `packages/renderer/src/native/domain/caption-key.ts`) y `cms-render` (`draw.rs`, nodo `words`) la hace crecer hasta ×1,28 y volver durante 0,45 s desde que se dice, centrada en sí misma y en el color de acento. Una sola por subtítulo. Aplica a noticias, Tema, tutorial y dossier. Las palabras de tesis las comparte la portada (`THESIS_WORDS`).
 - **Observado:** Short de Roblox: «36» y «72» crecen al decirse (fotogramas a 5,08 s y 7,55 s); «98» no, porque comparte subtítulo con «72». `cargo test` (33), tests del renderer (test nuevo) y trinquete pasan.
 - **Límites:** a ×1,28 la palabra roza a sus vecinas en el pico; sin plan de HyperFrames. NOT_RUN: render desde el panel con la imagen de Docker reconstruida (el binario se compila dentro de la imagen).
+
+### V-321t · Demo de motion graphics con Rust → Wasm + WebGL2 + Canvas 2D
+
+- **Qué:** `tools/motion-webgl/` (motor `no_std` de 8,1 KB en Wasm que genera la geometría de cada fotograma; WebGL2 la dibuja; Canvas 2D pinta el texto). Recrea el Short de Roblox (serie real de RBLX, 90 cierres de Yahoo Finance pasados al construir, no guardados en el repo): línea que se dibuja, cámara al mínimo y al último cierre con ondas, subtítulos con «36», «72» y «no» que golpean, y la firma final del «?».
+- **Observado:** `rustup target add wasm32-unknown-unknown` y compilación correctas; abierta en Chromium headless (WebGL2 por SwiftShader) sin errores de consola; fotogramas a 1,0 / 3,0 / 5,0 / 7,75 / 8,75 / 9,5 s revisados.
+- **Límites:** demo en el navegador, no integrada: los MP4 siguen saliendo de `cms-render` (CPU, tiny-skia). Usarla para producir vídeo exigiría capturar el canvas (navegador sin cabeza o `wgpu`/OpenGL fuera de pantalla). Sin pruebas en un navegador real del usuario ni en GPU real.

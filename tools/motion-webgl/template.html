@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Motion graphics en WebGL</title>
+    <style>
+      :root {
+        --bg: #05070b;
+        --ink: #e8eaed;
+        --dim: #8a93a6;
+        --a: #ffb000;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.4 system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          sans-serif;
+      }
+      .wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        box-sizing: border-box;
+        height: 100%;
+      }
+      .stage {
+        position: relative;
+        flex: 1;
+        aspect-ratio: 9/16;
+        max-width: 100%;
+        min-height: 0;
+      }
+      .stage canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 12px;
+      }
+      .bar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        color: var(--dim);
+        font-size: 13px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      button {
+        background: #131722;
+        color: var(--ink);
+        border: 1px solid #2a3142;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font: inherit;
+        cursor: pointer;
+      }
+      input[type="range"] {
+        width: 220px;
+        accent-color: var(--a);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="stage">
+        <canvas id="gl" width="1080" height="1920"></canvas><canvas id="c2" width="1080" height="1920"></canvas>
+      </div>
+      <div class="bar">
+        <button id="pp">Pausa</button><input id="tl" type="range" min="0" max="11" step="0.01" value="0" /><span id="tt"
+          >0,0 s</span
+        >
+        <span>Motor: Rust → Wasm (__KB__ KB) · WebGL2 (geometría) + Canvas 2D (texto)</span>
+      </div>
+    </div>
+    <script>
+      const WASM = "__WASM__";
+      const PTS = __PTS__;
+      const LOOP = 11;
+      const gl = document.getElementById("gl").getContext("webgl2", { antialias: true, premultipliedAlpha: false });
+      const c2 = document.getElementById("c2").getContext("2d");
+      const bin = Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0));
+      WebAssembly.instantiate(bin, {}).then(({ instance }) => {
+        const X = instance.exports,
+          mem = X.memory;
+        new Float32Array(mem.buffer, X.series(), PTS.length).set(PTS);
+        X.set_len(PTS.length);
+        const sh = (t, s) => {
+          const o = gl.createShader(t);
+          gl.shaderSource(o, s);
+          gl.compileShader(o);
+          return o;
+        };
+        const pr = gl.createProgram();
+        gl.attachShader(
+          pr,
+          sh(
+            gl.VERTEX_SHADER,
+            `#version 300 es
+ in vec2 p;in vec4 c;out vec4 v;void main(){v=c;gl_Position=vec4(p.x/540.0-1.0,1.0-p.y/960.0,0,1);}`
+          )
+        );
+        gl.attachShader(
+          pr,
+          sh(
+            gl.FRAGMENT_SHADER,
+            `#version 300 es
+ precision mediump float;in vec4 v;out vec4 o;void main(){o=v;}`
+          )
+        );
+        gl.linkProgram(pr);
+        gl.useProgram(pr);
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        const lp = gl.getAttribLocation(pr, "p"),
+          lc = gl.getAttribLocation(pr, "c");
+        gl.enableVertexAttribArray(lp);
+        gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 24, 0);
+        gl.enableVertexAttribArray(lc);
+        gl.vertexAttribPointer(lc, 4, gl.FLOAT, false, 24, 8);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        const SUBS = [
+          [0.2, 2.6, "Roblox casi duplicó su cotización en cuatro meses.", null],
+          [2.6, 4.6, "Pasó de unos 36 dólares el cinco de agosto", ["36", 2.85]],
+          [4.6, 6.8, "a unos 72 el once de diciembre", ["72", 4.85]],
+          [6.8, 8.6, "El gráfico dice cuánto sube, no por qué.", ["no", 7.7]]
+        ];
+        const cam = (x, y) => [(x - X.cam_x()) * X.cam_s() + 540, (y - X.cam_y()) * X.cam_s() + 960];
+        const sans = "system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
+        function text(t) {
+          c2.clearRect(0, 0, 1080, 1920);
+          if (t < 8.6) {
+            c2.fillStyle = "#ffb000";
+            c2.fillRect(64, 90, 190, 52);
+            c2.fillStyle = "#0b0e14";
+            c2.font = `800 30px ${sans}`;
+            c2.textBaseline = "middle";
+            c2.fillText("ECONOMÍA", 82, 117);
+            c2.fillStyle = "#e8eaed";
+            c2.font = `800 62px ${sans}`;
+            c2.textBaseline = "top";
+            c2.fillText("Roblox: cuatro meses", 64, 180);
+            c2.fillText("de subida", 64, 252);
+            if (t > 1.5) {
+              const m = X.min_i(),
+                [ax, ay] = cam(X.pt_x(m), X.pt_y(m)),
+                [bx, by] = cam(X.pt_x(PTS.length - 1), X.pt_y(PTS.length - 1));
+              c2.font = `700 34px ${sans}`;
+              c2.textBaseline = "top";
+              c2.fillStyle = "#ef5350";
+              c2.fillText("Mín 35,54 · 12 ago", ax + 16, ay + 22);
+              c2.fillStyle = "#26a69a";
+              c2.textAlign = "right";
+              c2.fillText("71,58 $ · 11 dic", bx - 10, by - 60);
+              c2.textAlign = "left";
+            }
+            c2.fillStyle = "#8a93a6";
+            c2.font = `500 28px ${sans}`;
+            c2.fillText("Datos: Yahoo Finance · cierres diarios · No es asesoramiento financiero", 64, 1840);
+            const s = SUBS.find((x) => t >= x[0] && t < x[1]);
+            if (s) {
+              // subtítulo centrado con la palabra clave que golpea (Canvas 2D)
+              const words = s[2].split(" "),
+                fs = 56;
+              c2.font = `800 ${fs}px ${sans}`;
+              c2.textBaseline = "middle";
+              const sp = c2.measureText(" ").width,
+                ws = words.map((w) => c2.measureText(w).width);
+              const lines = [];
+              let cur = [],
+                wd = 0;
+              words.forEach((w, i) => {
+                if (wd + ws[i] > 900 && cur.length) {
+                  lines.push(cur);
+                  cur = [];
+                  wd = 0;
+                }
+                cur.push(i);
+                wd += ws[i] + sp;
+              });
+              lines.push(cur);
+              lines.forEach((ln, li) => {
+                const tot = ln.reduce((a, i) => a + ws[i] + sp, -sp);
+                let x = 540 - tot / 2;
+                const y = 1500 + li * fs * 1.25;
+                ln.forEach((i) => {
+                  const w = words[i],
+                    key = s[3] && w.replace(/[.,]/g, "") === s[3][0];
+                  let k = 1;
+                  if (key) {
+                    const d = (t - s[3][1]) / 0.45;
+                    if (d > 0 && d < 1) k = 1 + 0.28 * Math.sin(Math.PI * d);
+                  }
+                  c2.save();
+                  c2.translate(x + ws[i] / 2, y);
+                  c2.scale(k, k);
+                  c2.fillStyle = key && t >= s[3][1] ? "#ffb000" : "#ffffff";
+                  c2.shadowColor = "rgba(0,0,0,.85)";
+                  c2.shadowBlur = 14;
+                  c2.shadowOffsetY = 3;
+                  c2.textAlign = "center";
+                  c2.fillText(w, 0, 0);
+                  c2.restore();
+                  x += ws[i] + sp;
+                });
+              });
+            }
+          } else if (t > 9.2) {
+            c2.globalAlpha = Math.min(1, (t - 9.2) / 0.25);
+            c2.fillStyle = "#fff";
+            c2.font = `900 84px ${sans}`;
+            c2.textAlign = "center";
+            c2.textBaseline = "top";
+            c2.fillText("Canal de Ejemplo", 540, 1130 + 24 * (1 - c2.globalAlpha));
+            c2.globalAlpha = 1;
+            c2.textAlign = "left";
+          }
+          c2.fillStyle = "rgba(255,255,255,.16)";
+          c2.fillRect(0, 0, 1080, 12);
+          c2.fillStyle = "#ffb000";
+          c2.fillRect(0, 0, 1080 * Math.min(1, t / LOOP), 12);
+        }
+        function draw(t) {
+          const n = X.frame(t);
+          gl.viewport(0, 0, 1080, 1920);
+          gl.clearColor(0, 0, 0, 1);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mem.buffer, X.verts(), n * 6), gl.STREAM_DRAW);
+          gl.drawArrays(gl.TRIANGLES, 0, n);
+          text(t);
+        }
+        window.__draw = draw;
+        let play = true,
+          t0 = performance.now(),
+          off = 0;
+        const tl = document.getElementById("tl"),
+          tt = document.getElementById("tt"),
+          pp = document.getElementById("pp");
+        pp.onclick = () => {
+          play = !play;
+          pp.textContent = play ? "Pausa" : "Reproducir";
+          if (play) t0 = performance.now() - off * 1000;
+        };
+        tl.oninput = () => {
+          off = +tl.value;
+          t0 = performance.now() - off * 1000;
+          if (!play) draw(off);
+        };
+        (function loop(now) {
+          if (play && !window.__frozen) {
+            off = ((now - t0) / 1000) % LOOP;
+            tl.value = off;
+          }
+          if (!window.__frozen) {
+            draw(off);
+            tt.textContent = off.toFixed(1).replace(".", ",") + " s";
+          }
+          requestAnimationFrame(loop);
+        })(performance.now());
+      });
+    </script>
+  </body>
+</html>
