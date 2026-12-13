@@ -255,6 +255,16 @@ export {
   type ProductScriptResult
 } from "./product.js";
 export { extractHtml, generateWebglScene, THREE_REV, WEBGL_SYSTEM, type WebglOptions } from "./webgl.js";
+export {
+  ActPlan,
+  actsClient,
+  assembleActs,
+  extractJs,
+  ACT_PLAN_SYSTEM,
+  PARTS_SYSTEM,
+  planJson,
+  WEBGL_TEMPLATE_HTML
+} from "./webgl-acts.js";
 
 import { literalScript } from "./literal.js";
 import { squashLower as norm } from "@cms/domain/text";

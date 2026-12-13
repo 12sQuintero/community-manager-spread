@@ -10,10 +10,15 @@ import { buildServer } from "../src/server.js";
 /** Sección «WebGL» (libertad creativa): modelo SIMULADO; base de datos de pruebas. */
 const m = vi.hoisted(() => ({
   gen: vi.fn(),
+  acts: vi.fn(),
   probe: vi.fn(async () => [] as string[]),
   chrome: vi.fn(() => undefined as string | undefined)
 }));
-vi.mock("@cms/ai", async (orig) => ({ ...(await orig<typeof import("@cms/ai")>()), generateWebglScene: m.gen }));
+vi.mock("@cms/ai", async (orig) => ({
+  ...(await orig<typeof import("@cms/ai")>()),
+  generateWebglScene: m.gen,
+  actsClient: m.acts
+}));
 vi.mock("@cms/renderer", async (orig) => ({
   ...(await orig<typeof import("@cms/renderer")>()),
   probeWebgl: m.probe,
@@ -243,6 +248,75 @@ describe.skipIf(!DB)("sección WebGL del panel", () => {
       ).statusCode
     ).toBe(502);
     expect((await srv.inject({ url: "/v1/admin/webgl/history" })).statusCode).toBe(401);
+  });
+
+  it("por actos: plan → mundo → un acto por llamada, probado por partes; corrige solo el acto que falla y cachea por modo", async () => {
+    const { ActPlan } = await import("@cms/ai");
+    const plan = ActPlan.parse({
+      title: "Manzana",
+      duration: 6,
+      actors: [{ id: "manzana", desc: "roja" }],
+      acts: [
+        { title: "Cae", from: 0, to: 3, action: "cae" },
+        { title: "Rueda", from: 3, to: 6, action: "rueda" }
+      ],
+      lines: [],
+      sfx: []
+    });
+    const client = {
+      plan: vi.fn(async () => ({ plan })),
+      world: vi.fn(async () => "const manzana = new THREE.Group();"),
+      act: vi.fn(async (_p: unknown, _w: string, i: number, _prev?: string, fix?: unknown) =>
+        fix ? `function act${i}(t, k) { /* corregido */ }` : `function act${i}(t, k) {}`
+      )
+    };
+    m.acts.mockReturnValue(client);
+    m.chrome.mockReturnValue("/chrome");
+    // mundo OK, acto 1 OK, acto 2 falla una vez y luego OK
+    m.probe
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce(["colaRata is not defined"])
+      .mockResolvedValueOnce([]);
+    const srv = fresh();
+    const idea = "De la manzana al agujero negro, por actos";
+    const r = await srv.inject({
+      method: "POST",
+      url: "/v1/admin/webgl/generate",
+      headers: h,
+      payload: { prompt: idea, mode: "acts" }
+    });
+    expect(r.statusCode).toBe(200);
+    const d = r.json();
+    expect(d.mode).toBe("acts");
+    expect(d.plan).toEqual({ title: "Manzana", duration: 6, acts: ["Cae", "Rueda"] });
+    expect(d.repairs).toBe(1);
+    expect(d.html).toContain("[0, 3, act0], [3, 6, act1]");
+    expect(d.html).toContain("/* corregido */");
+    expect(client.act).toHaveBeenCalledTimes(3);
+    expect(client.act.mock.calls[2]![4]).toEqual({
+      code: "function act1(t, k) {}",
+      errors: ["colaRata is not defined"]
+    });
+    // misma idea por actos → caché; la misma idea en modo normal es otra escena (llama al modelo)
+    const again = await srv.inject({
+      method: "POST",
+      url: "/v1/admin/webgl/generate",
+      headers: h,
+      payload: { prompt: idea, mode: "acts" }
+    });
+    expect(again.json().cached).toBe(true);
+    m.gen.mockResolvedValueOnce({ html: HTML });
+    const single = await srv.inject({
+      method: "POST",
+      url: "/v1/admin/webgl/generate",
+      headers: h,
+      payload: { prompt: idea }
+    });
+    expect(single.json().cached).toBeUndefined();
+    expect(m.gen).toHaveBeenLastCalledWith(idea, expect.anything(), undefined, expect.anything());
+    m.chrome.mockReturnValue(undefined);
+    await srv.close();
   });
 });
 

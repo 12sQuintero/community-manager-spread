@@ -8,6 +8,7 @@ import type { z } from "zod";
 import { generateWebglScene } from "@cms/ai";
 import { getSetting, setSetting } from "@cms/database";
 import { probeWebgl, webglChrome, withThree } from "@cms/renderer";
+import { produceActs } from "./admin-webgl-acts.js";
 import { publishRoute, renderRoute } from "./admin-webgl-record.js";
 import {
   Body,
@@ -85,9 +86,12 @@ type Emit = (e: Record<string, unknown>) => void;
 
 /** Genera (con autocorrección) y guarda en el historial. `emit` recibe el progreso si la petición es en streaming. */
 /** Escena ya generada con la misma idea (sin iteraciones), si la hay. */
-async function cachedScene(c: Ctx, prompt: string) {
+async function cachedScene(c: Ctx, prompt: string, mode?: string) {
   const key = samePrompt(prompt);
-  const item = (await history(c)).find((x) => !x.parent && samePrompt(x.prompt) === key);
+  const acts = mode === "acts";
+  const item = (await history(c)).find(
+    (x) => !x.parent && samePrompt(x.prompt) === key && (x.mode === "acts") === acts
+  );
   const html = item ? await getSetting<string>(c.pool, htmlKey(item.id)) : undefined;
   return item && html ? { item, html } : undefined;
 }
@@ -95,10 +99,9 @@ async function cachedScene(c: Ctx, prompt: string) {
 async function produce(c: Ctx, body: z.infer<typeof Body>, emit: Emit = () => undefined) {
   // AHORRO DE MODELO: la misma idea (sin iterar) reutiliza la escena ya generada en vez de volver a llamar al LLM
   if (!body.from && !body.force) {
-    const key = samePrompt(body.prompt);
-    const hit = (await history(c)).find((x) => !x.parent && samePrompt(x.prompt) === key);
-    const html = hit ? await getSetting<string>(c.pool, htmlKey(hit.id)) : undefined;
-    if (hit && html) {
+    const cached = await cachedScene(c, body.prompt, body.mode);
+    if (cached) {
+      const { item: hit, html } = cached;
       emit({ step: "cache" });
       return {
         ...hit,
@@ -119,12 +122,20 @@ async function produce(c: Ctx, body: z.infer<typeof Body>, emit: Emit = () => un
     numCtx: config.OLLAMA_NUM_CTX,
     allowRemote: config.ALLOW_REMOTE_OLLAMA
   };
-  const first = await generateWebglScene(body.prompt, opts, previous, (p) => emit({ step: "model", round: 0, ...p }));
-  const r = await selfRepair(first, opts, emit);
+  // por actos solo al crear: iterar una versión ya montada se hace sobre la página entera
+  const acts = body.mode === "acts" && !previous;
+  const r = acts
+    ? await produceActs(body.prompt, opts, emit)
+    : await selfRepair(
+        await generateWebglScene(body.prompt, opts, previous, (p) => emit({ step: "model", round: 0, ...p })),
+        opts,
+        emit
+      );
   const item: Item = {
     id: randomUUID(),
     prompt: body.prompt,
     at: new Date().toISOString(),
+    ...(acts ? { mode: "acts" as const } : {}),
     ...(body.from ? { parent: body.from } : {})
   };
   await setSetting(c.pool, htmlKey(item.id), r.html);
@@ -137,6 +148,7 @@ async function produce(c: Ctx, body: z.infer<typeof Body>, emit: Emit = () => un
     stats: r.stats,
     repairs: r.repairs,
     errors: r.errors,
+    ...("plan" in r ? { plan: r.plan } : {}),
     frameUrl: signed(c, "frame", item.id),
     videoUrl: null
   };
@@ -150,7 +162,7 @@ function generateRoute(c: Ctx) {
     if (!b.success)
       return reply.code(400).send({ error: "invalid_body", message: b.error.issues.map((i) => i.message).join("; ") });
     // el límite solo cuenta las llamadas al modelo: una idea repetida (caché) no lo consume
-    const willCallModel = !!b.data.from || !!b.data.force || !(await cachedScene(c, b.data.prompt));
+    const willCallModel = !!b.data.from || !!b.data.force || !(await cachedScene(c, b.data.prompt, b.data.mode));
     const now = Date.now();
     calls = calls.filter((t) => now - t < 60_000);
     if (willCallModel && calls.length >= 6)

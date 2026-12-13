@@ -41,6 +41,7 @@ REGLAS DE PROGRAMACIÓN (para que funcione a la primera; se prueba en un navegad
 5. Usa las ayudas de la plantilla (clamp, lerp, ease, seg, voxel, mascot3d, text2d) en lugar de reescribirlas. Las sombras ya están activadas: pon castShadow/receiveShadow en las mallas que las proyectan o reciben.
 6. Si THREE o el contexto WebGL no existen, la plantilla ya dibuja un aviso en Canvas 2D: no lo quites.
 7. Cierra todas las llaves y paréntesis; no dejes código a medias ni comentarios con «…».
+8. visible solo con booleanos (mesh.visible = t > 3), nunca 0/1: Three.js solo oculta con false exacto.
 
 PLANTILLA (rellena «TU ESCENA»):
 <!doctype html>

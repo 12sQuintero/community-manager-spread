@@ -7,6 +7,9 @@ const sec = (ms) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
 const TYPICAL_TOKENS = 3000;
 const STEP = {
   model: "El modelo escribe la escena",
+  plan: "Planificando los actos",
+  world: "Construyendo el mundo (personajes y escenario)",
+  act: "Escribiendo el acto",
   probe: "Probando la escena en el navegador aislado",
   repair: "Corrigiendo errores"
 };
@@ -29,8 +32,9 @@ function metric(label, value, title) {
 
 export function paintProgress(L, e) {
   const round = e.round ? ` (corrección ${e.round})` : "";
-  L.phase.textContent = `${STEP[e.step] ?? "Trabajando"}${round}`;
-  if (e.step === "model") {
+  const part = e.part ? ` · acto ${e.part}/${e.parts}` : "";
+  L.phase.textContent = `${STEP[e.step] ?? "Trabajando"}${round}${part}`;
+  if (e.phase) {
     const pct = e.phase === "waiting" ? undefined : Math.min(95, Math.round((e.tokens / TYPICAL_TOKENS) * 95));
     if (pct === undefined) L.bar.removeAttribute("value");
     else L.bar.value = pct;

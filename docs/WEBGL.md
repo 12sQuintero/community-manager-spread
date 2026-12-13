@@ -71,6 +71,28 @@ cubre la API de Three.js solo en parte (más errores → más rondas de correcci
 | Errores de JavaScript | Se evitan con la plantilla (renderer, cámara, luces y ayudas ya escritas: el modelo solo escribe la escena) y las reglas de programación. |
 | Contexto del prompt | ≈ 2 700 tokens fijos (reglas + plantilla), idénticos en cada llamada: Ollama/llama.cpp reutilizan su caché de prefijo y el modelo se queda cargado 30 min (TTL). |
 
+## Historias largas: modo «por actos» (`packages/ai/src/webgl-acts.ts`, `apps/api/src/admin-webgl-acts.ts`)
+
+Un guion de 30–40 s con varios actos es demasiado para un modelo local de una sola vez: se corta por longitud o pierde la
+coherencia. En vez de pedirle «trocea y envía las partes» con texto libre, el sistema impone la estructura:
+
+| Paso | Llamada | Qué devuelve | Qué hace nuestro código |
+| --- | --- | --- | --- |
+| 1. Plan | 1 (JSON) | actores con id, 2–6 actos contiguos con tiempos, acción y cámara, frases y efectos, datos para publicar | Lo valida (zod: actos contiguos desde 0, ids JavaScript, ≤ 40 s). |
+| 2. Mundo | 1 | Fragmento JS que crea UNA vez todos los actores | Lo monta con la plantilla y lo prueba; si falla, corrige solo el mundo. |
+| 3. Actos | 1 por acto, en orden | `function actN(t, k)` (k = 0→1 en el acto) con el plan, el mundo y el acto anterior como contexto | Monta mundo + actos hechos y prueba; si falla, corrige **solo ese acto** (máx. 2). |
+
+La página final la monta `assembleActs`: `__duration`, `__audio`, `__meta`, subtítulos y `drawScene` son nuestros. En cada
+fotograma se ejecutan los actos pasados en su final (`k = 1`) y el actual en su progreso: la continuidad entre actos es
+determinista (cada acto arranca donde terminó el anterior) y `__render(t)` puede saltar a cualquier instante. Ventajas frente
+a enviar el guion entero: respuestas cortas (no se cortan), errores localizados (se corrige un acto, no la escena), el prefijo
+de sistema es el mismo en todas las llamadas (caché KV) y el progreso se ve por partes en el panel. Se activa con la casilla
+«Por actos» (se marca sola con guiones de ≥ 1500 caracteres); iterar sobre una versión ya montada usa el modo normal.
+
+Aprendido al escribir la escena de referencia «De la manzana al agujero negro» (35 s, 6 actos): `visible = 0` NO oculta en
+Three.js (solo `false` exacto), ahora es la regla 8 del prompt; y el guion de sonido aceptaba frases solo hasta el segundo 30
+(corregido a 40).
+
 ## Sonido, vídeos creados y publicación
 
 - **Guion de sonido**: el modelo declara en la página `window.__audio = { lines: [{ t, who, text }], sfx: [{ t, k }] }`, sincronizado con

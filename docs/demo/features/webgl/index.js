@@ -16,8 +16,12 @@ function makeView() {
   V.hist = el("ol", { class: "wg-hist", "aria-label": "Historial de prompts" });
   V.ta = el("textarea", {
     rows: 5,
-    maxlength: 4000,
+    maxlength: 12000,
     "aria-label": "Idea visual",
+    // un guion largo (≥ 1500 caracteres) marca «Por actos» la primera vez: de una sola vez el modelo local se corta o se pierde
+    oninput: () => {
+      if (V.ta.value.length >= 1500 && !V.actsAuto) V.actsChk.checked = V.actsAuto = true;
+    },
     placeholder: "Ej.: el «?» cae por una escalera de velas rojas, rebota y señala un −52 % que golpea en el centro"
   });
   V.frame = el("iframe", {
@@ -53,6 +57,11 @@ function makeView() {
     el("option", { value: "none" }, "Sin voz")
   );
   V.sfxChk = el("input", { type: "checkbox", checked: true });
+  // historias largas: plan → mundo → un acto por llamada (el modelo local no se corta ni pierde el hilo)
+  V.actsChk = el("input", {
+    type: "checkbox",
+    title: "Plan → mundo → un acto por llamada, probado y corregido por partes"
+  });
   V.list = el("div", { class: "wg-cards" });
   V.fixBtn = el("button", { hidden: true, onclick: () => fixError(V) }, "Pedir al modelo que corrija el error");
   // la escena (iframe aislado) avisa de sus errores de JavaScript con postMessage; solo se aceptan los de NUESTRO iframe
@@ -183,7 +192,12 @@ async function generate(V, iterate, force = false) {
   let result = null;
   try {
     await streamGenerate(
-      { prompt, ...(iterate && V.cur ? { from: V.cur.id } : {}), ...(force ? { force: true } : {}) },
+      {
+        prompt,
+        ...(iterate && V.cur ? { from: V.cur.id } : {}),
+        ...(force ? { force: true } : {}),
+        ...(V.actsChk.checked && !iterate ? { mode: "acts" } : {})
+      },
       (e) => {
         if (e.type === "progress") paintProgress(L, e);
         else if (e.type === "error") throw new Error(e.message);
@@ -205,7 +219,7 @@ async function generate(V, iterate, force = false) {
       : "";
     V.status.textContent = d.errors?.length
       ? `Sigue con errores tras ${d.repairs} correcciones automáticas: ${d.errors[0]}`
-      : `Lista${d.repairs ? ` (el modelo corrigió ${d.repairs} vez/veces sus errores)` : ""}${speed}. Si no te convence, itera.`;
+      : `Lista${d.plan ? ` por actos: ${d.plan.acts.join(" → ")}` : ""}${d.repairs ? ` (el modelo corrigió ${d.repairs} vez/veces sus errores)` : ""}${speed}. Si no te convence, itera.`;
   } catch (e) {
     toast(e.message, true);
     V.status.textContent = "No se pudo generar.";
@@ -277,6 +291,7 @@ export async function webgl() {
         ),
         V.ta,
         el("div", { class: "row" }, V.genBtn, V.againBtn, V.iterBtn, V.fixBtn),
+        el("label", { class: "row" }, V.actsChk, "Por actos (historias largas: plan → mundo → un acto por llamada)"),
         el(
           "div",
           { class: "row wg-rec" },

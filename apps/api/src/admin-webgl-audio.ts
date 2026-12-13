@@ -11,7 +11,7 @@ export const AudioScript = z.object({
   lines: z
     .array(
       z.object({
-        t: z.number().min(0).max(30),
+        t: z.number().min(0).max(40),
         who: z.string().max(20).default("narrador"),
         text: z.string().trim().min(1).max(220)
       })
@@ -19,7 +19,7 @@ export const AudioScript = z.object({
     .max(24)
     .default([]),
   sfx: z
-    .array(z.object({ t: z.number().min(0).max(30), k: z.enum(["whoosh", "pop", "hit"]) }))
+    .array(z.object({ t: z.number().min(0).max(40), k: z.enum(["whoosh", "pop", "hit"]) }))
     .max(12)
     .default([])
 });

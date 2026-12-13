@@ -12,6 +12,8 @@ export interface Item {
   prompt: string;
   at: string;
   parent?: string;
+  /** "acts" = generada por actos (plan → mundo → actos). */
+  mode?: "acts";
   video?: boolean;
   /** Datos del vídeo grabado: duración, título/descripción para publicar, texto narrado y opciones de sonido usadas. */
   seconds?: number;
@@ -36,7 +38,9 @@ export const KEEP = 40;
 export const htmlKey = (id: string) => `webgl:html:${id}`;
 export const ID = /^[0-9a-f-]{36}$/;
 export const Body = z.object({
-  prompt: z.string().trim().min(3, "describe la idea (mín. 3 caracteres)").max(4000),
+  prompt: z.string().trim().min(3, "describe la idea (mín. 3 caracteres)").max(12_000),
+  /** "acts": historias largas por partes (plan → mundo → un acto por llamada). */
+  mode: z.enum(["single", "acts"]).optional(),
   from: z.string().regex(ID).optional(),
   /** true = llamar al modelo aunque ya exista una escena con la misma idea («Generar de nuevo»). */
   force: z.boolean().optional()
