@@ -1,101 +1,12 @@
 /** Sección «WebGL»: idea visual → el modelo escribe la escena (HTML con su motor gráfico) → vista previa aislada → vídeo. */
-import { api, post } from "../core/api.js";
-import { ui } from "../core/state.js";
-import { el, toast } from "../core/dom.js";
+import { api, post } from "../../core/api.js";
+import { el, toast } from "../../core/dom.js";
+import { loader, paintProgress, streamGenerate } from "./stream.js";
 
 /*
  * Libertad creativa: aquí el modelo SÍ escribe código, pero se ejecuta siempre aislado (iframe en origen opaco, sin red ni acceso
  * al panel; la grabación, en un navegador sin red). A la izquierda, el historial de prompts para reutilizarlos o iterar sobre una versión.
  */
-const sec = (ms) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
-/** Tokens que suele ocupar una escena completa: solo para estimar la barra mientras escribe (nunca llega al 100 % hasta terminar). */
-const TYPICAL_TOKENS = 3000;
-const STEP = {
-  model: "El modelo escribe la escena",
-  probe: "Probando la escena en el navegador aislado",
-  repair: "Corrigiendo errores"
-};
-
-/** Tarjeta de carga con las métricas reales del streaming: fase, espera hasta el primer token (TTFT), tokens, velocidad y duración. */
-function loader() {
-  const L = {
-    phase: el("strong", {}, "Conectando con el modelo…"),
-    bar: el("progress", { max: 100, class: "pg-b", "aria-label": "Progreso de la generación" }),
-    metrics: el("div", { class: "wg-metrics" }),
-    note: el("small", { class: "dim" })
-  };
-  L.node = el("div", { class: "wg-loader", role: "status", "aria-live": "polite" }, L.phase, L.bar, L.metrics, L.note);
-  return L;
-}
-
-function metric(label, value, title) {
-  return el("span", { class: "wg-m", title }, el("small", { class: "dim" }, label), el("b", {}, value));
-}
-
-function paintProgress(L, e) {
-  const round = e.round ? ` (corrección ${e.round})` : "";
-  L.phase.textContent = `${STEP[e.step] ?? "Trabajando"}${round}`;
-  if (e.step === "model") {
-    const pct = e.phase === "waiting" ? undefined : Math.min(95, Math.round((e.tokens / TYPICAL_TOKENS) * 95));
-    if (pct === undefined) L.bar.removeAttribute("value");
-    else L.bar.value = pct;
-    L.metrics.replaceChildren(
-      metric(
-        "TTFT",
-        e.ttftMs === undefined ? "…" : sec(e.ttftMs),
-        "Espera hasta el primer token (el modelo lee el contexto)"
-      ),
-      metric("Tokens", String(e.tokens), "Tokens generados hasta ahora"),
-      metric(
-        "Generación",
-        e.tokensPerSec ? `${String(e.tokensPerSec).replace(".", ",")} tok/s` : "…",
-        "Velocidad de escritura"
-      ),
-      metric("Duración", sec(e.elapsedMs), "Tiempo total de esta petición"),
-      ...(e.keepAliveSec
-        ? [
-            metric(
-              "TTL",
-              `${Math.round(e.keepAliveSec / 60)} min`,
-              "El modelo se queda cargado en memoria este tiempo tras la petición"
-            )
-          ]
-        : [])
-    );
-    L.note.textContent =
-      e.phase === "waiting" ? "Esperando el primer token: el modelo está leyendo las reglas y la plantilla." : "";
-  } else {
-    L.bar.value = e.step === "probe" ? 97 : 90;
-    L.note.textContent = e.step === "repair" ? `Error encontrado: ${e.errors?.[0] ?? ""}` : "";
-  }
-}
-
-/** POST en streaming (SSE sobre fetch, con la clave en la cabecera): llama a `onEvent` con cada evento. */
-async function streamGenerate(body, onEvent) {
-  const r = await fetch("/v1/admin/webgl/generate?stream=1", {
-    method: "POST",
-    headers: { "x-api-key": ui.key, "content-type": "application/json" },
-    body: JSON.stringify(body)
-  });
-  if (!r.ok || !r.body) {
-    const j = await r.json().catch(() => ({}));
-    throw new Error(j.message || j.error || `HTTP ${r.status}`);
-  }
-  const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buf = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buf += value;
-    let i;
-    while ((i = buf.indexOf("\n\n")) >= 0) {
-      const line = buf.slice(0, i).replace(/^data:\s*/, "");
-      buf = buf.slice(i + 2);
-      if (line) onEvent(JSON.parse(line));
-    }
-  }
-}
-
 const fmt = (iso) =>
   new Date(iso).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -124,6 +35,16 @@ function makeView() {
     "Iterar sobre esta versión"
   );
   V.recBtn = el("button", { disabled: true, onclick: () => record(V) }, "Grabar vídeo");
+  // sonido: voz en off o voces de los personajes (Edge TTS) y efectos sintetizados; nunca música ambiente
+  V.voiceSel = el(
+    "select",
+    { "aria-label": "Voz" },
+    el("option", { value: "narrator" }, "Voz en off (narrador)"),
+    el("option", { value: "characters" }, "Voces de los personajes"),
+    el("option", { value: "none" }, "Sin voz")
+  );
+  V.sfxChk = el("input", { type: "checkbox", checked: true });
+  V.list = el("div", { class: "wg-cards" });
   V.fixBtn = el("button", { hidden: true, onclick: () => fixError(V) }, "Pedir al modelo que corrija el error");
   // la escena (iframe aislado) avisa de sus errores de JavaScript con postMessage; solo se aceptan los de NUESTRO iframe
   V.onMsg = (e) => {
@@ -167,9 +88,49 @@ function historyItem(V, it) {
   );
 }
 
+/** Tarjeta de un vídeo grabado: verlo, descargarlo, abrir su escena o publicarlo en redes (pasa a «Vídeos»). */
+function videoCard(V, it) {
+  const audio = it.audio
+    ? `${{ narrator: "voz en off", characters: "voces de personajes", none: "sin voz" }[it.audio.voice] ?? ""}${it.audio.sfx ? " · efectos" : ""}`
+    : "";
+  const meta = [it.seconds ? `${Math.round(it.seconds)} s` : "", audio].filter(Boolean).join(" · ");
+  return el(
+    "article",
+    { class: "wg-card" },
+    el("video", { src: it.videoUrl, controls: true, playsinline: true, preload: "metadata" }),
+    el("strong", {}, it.title || it.prompt),
+    el("small", { class: "dim" }, meta),
+    el(
+      "div",
+      { class: "row" },
+      el("button", { class: "ghost", onclick: () => open(V, it.id) }, "Abrir escena"),
+      el("a", { class: "btn ghost", href: it.videoUrl, download: `webgl-${it.id}.mp4` }, "Descargar"),
+      it.articleId
+        ? el("a", { class: "btn", href: `#/videos/${it.articleId}` }, "Ver en Vídeos")
+        : el("button", { class: "on", onclick: () => toVideos(it.id) }, "Publicar en redes")
+    )
+  );
+}
+
+async function toVideos(id) {
+  try {
+    const r = await post(`/v1/admin/webgl/${id}/to-videos`);
+    toast("Vídeo enviado a «Vídeos»: elige allí las cuentas y publica.");
+    location.hash = `#/videos/${r.articleId}`;
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
 async function loadHistory(V) {
   const r = await api("/v1/admin/webgl/history");
   V.canRender = r.canRender;
+  const vids = r.items.filter((it) => it.videoUrl);
+  V.list.replaceChildren(
+    ...(vids.length
+      ? vids.map((it) => videoCard(V, it))
+      : [el("p", { class: "dim" }, "Aún no hay vídeos. Genera una escena y pulsa «Grabar vídeo».")])
+  );
   V.hist.replaceChildren(
     ...(r.items.length ? r.items.map((it) => historyItem(V, it)) : [el("li", { class: "dim" }, "Aún no hay prompts.")])
   );
@@ -256,12 +217,12 @@ async function pollRender(V, id) {
 async function record(V) {
   if (!V.cur) return;
   try {
-    await post(`/v1/admin/webgl/${V.cur.id}/render`);
+    await post(`/v1/admin/webgl/${V.cur.id}/render`, { voice: V.voiceSel.value, sfx: V.sfxChk.checked });
   } catch (e) {
     return toast(e.message, true);
   }
   V.recBtn.disabled = true;
-  V.status.textContent = "Grabando fotograma a fotograma en un navegador aislado…";
+  V.status.textContent = "Grabando fotograma a fotograma en un navegador aislado y poniendo voz y efectos…";
   const id = V.cur.id;
   clearInterval(V.poll);
   V.poll = setInterval(() => pollRender(V, id), 3000);
@@ -297,15 +258,19 @@ export async function webgl() {
           "Libertad creativa: el modelo escribe la escena completa (personajes, gráficos, cámara) con WebGL y Canvas 2D. Se ejecuta aislada, sin red ni acceso al panel, y se graba a vídeo vertical."
         ),
         V.ta,
-        el("div", { class: "row" }, V.genBtn, V.iterBtn, V.recBtn, V.fixBtn),
+        el("div", { class: "row" }, V.genBtn, V.iterBtn, V.fixBtn),
+        el(
+          "div",
+          { class: "row wg-rec" },
+          V.voiceSel,
+          el("label", { class: "row" }, V.sfxChk, "Efectos de sonido (sin música)"),
+          V.recBtn
+        ),
         V.status
       ),
-      el(
-        "div",
-        { class: "wg-out" },
-        el("div", { class: "card wg-preview" }, V.frame),
-        el("div", { class: "card" }, el("h2", {}, "Vídeo"), V.video)
-      )
-    )
+      el("div", { class: "card wg-preview" }, V.frame),
+      el("div", { class: "card" }, el("h2", {}, "Vídeo de esta escena"), V.video)
+    ),
+    el("aside", { class: "card wg-side wg-videos" }, el("h2", {}, "Vídeos creados"), V.list)
   );
 }

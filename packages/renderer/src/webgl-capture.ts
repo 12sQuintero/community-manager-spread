@@ -101,11 +101,15 @@ function frameAt(t: number): string {
   return o.toDataURL("image/png").split(",")[1] ?? "";
 }
 
-export async function captureWebgl(
-  html: string,
-  out: string,
-  o: CaptureOptions = {}
-): Promise<{ seconds: number; frames: number }> {
+/** Guion de sonido que declara la página (`window.__audio`) y datos para publicar (`window.__meta`); se validan en la API. */
+export interface CaptureResult {
+  seconds: number;
+  frames: number;
+  audio?: unknown;
+  meta?: unknown;
+}
+
+export async function captureWebgl(html: string, out: string, o: CaptureOptions = {}): Promise<CaptureResult> {
   const exe = o.chrome ?? webglChrome();
   if (!exe)
     throw new Error("No hay navegador para grabar: construye la imagen con HYPERFRAMES=true o define CHROME_PATH");
@@ -139,7 +143,14 @@ export async function captureWebgl(
     }
     ff.stdin.end();
     await done;
-    return { seconds, frames };
+    const extra = await page.evaluate(() => {
+      const w = window as unknown as { __audio?: unknown; __meta?: unknown };
+      return JSON.parse(JSON.stringify({ audio: w.__audio ?? null, meta: w.__meta ?? null })) as {
+        audio: unknown;
+        meta: unknown;
+      };
+    });
+    return { seconds, frames, audio: extra.audio ?? undefined, meta: extra.meta ?? undefined };
   } finally {
     await browser.close().catch(() => undefined);
     await rm(dir, { recursive: true, force: true }).catch(() => undefined);
@@ -198,4 +209,66 @@ export async function probeWebgl(html: string, o: { chrome?: string } = {}): Pro
     await rm(dir, { recursive: true, force: true }).catch(() => undefined);
   }
   return [...new Set(errors)].slice(0, 5);
+}
+
+export interface MixInput {
+  video: string;
+  out: string;
+  duration: number;
+  /** Locuciones ya sintetizadas, cada una en su instante. */
+  voices: { t: number; file: string }[];
+  /** Efectos sintetizados por FFmpeg (sin ficheros ni licencias, como en el motor nativo). */
+  sfx: { t: number; k: "whoosh" | "pop" | "hit" }[];
+  ffmpeg?: string;
+}
+
+const SFX_SRC: Record<MixInput["sfx"][number]["k"], string> = {
+  pop: "sine=f=880:d=0.14,afade=t=out:st=0.04:d=0.1,volume=0.5",
+  hit: "sine=f=96:d=0.3,afade=t=out:st=0.04:d=0.26,volume=0.9",
+  whoosh:
+    "anoisesrc=d=0.45:c=pink:a=0.6,highpass=f=350,lowpass=f=5500,afade=t=in:d=0.18,afade=t=out:st=0.18:d=0.27,volume=0.7"
+};
+
+/** Pone voz en off / voces de personajes y efectos de sonido (sin música) sobre el vídeo grabado. Sin nada que mezclar, copia el vídeo. */
+export async function mixWebglAudio(m: MixInput): Promise<void> {
+  const args = ["-v", "error", "-y", "-i", m.video];
+  for (const v of m.voices) args.push("-i", v.file);
+  for (const s of m.sfx) args.push("-f", "lavfi", "-i", SFX_SRC[s.k]);
+  const n = m.voices.length + m.sfx.length;
+  if (!n) args.push("-c", "copy", m.out);
+  else {
+    const parts: string[] = [];
+    const labels: string[] = [];
+    [...m.voices.map((v) => ({ t: v.t, vol: 1 })), ...m.sfx.map((s) => ({ t: s.t, vol: 0.35 }))].forEach((x, i) => {
+      const ms = Math.max(0, Math.round(x.t * 1000));
+      parts.push(`[${i + 1}:a]adelay=${ms}|${ms},volume=${x.vol}[a${i}]`);
+      labels.push(`[a${i}]`);
+    });
+    const graph = `${parts.join(";")};anullsrc=r=48000:cl=stereo,atrim=0:${m.duration}[base];[base]${labels.join("")}amix=inputs=${n + 1}:duration=first:normalize=0[aout]`;
+    args.push(
+      "-filter_complex",
+      graph,
+      "-map",
+      "0:v",
+      "-map",
+      "[aout]",
+      "-c:v",
+      "copy",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "160k",
+      "-t",
+      m.duration.toFixed(3),
+      "-movflags",
+      "+faststart",
+      m.out
+    );
+  }
+  await new Promise<void>((res, rej) => {
+    const p = spawn(m.ffmpeg ?? "ffmpeg", args, { stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    p.stderr.on("data", (d) => (err += String(d)));
+    p.on("close", (code) => (code === 0 ? res() : rej(new Error(`ffmpeg (audio): ${err.slice(0, 300)}`))));
+  });
 }

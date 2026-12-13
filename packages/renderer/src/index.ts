@@ -42,4 +42,12 @@ export { PALETTES, pickPalette, type Pal } from "./design.js";
 export { lintVideo, lintCoherence } from "./video-lint.js";
 export * from "./retention.js";
 export * from "./powerlaw.js";
-export { captureWebgl, probeWebgl, webglChrome, type CaptureOptions } from "./webgl-capture.js";
+export {
+  captureWebgl,
+  mixWebglAudio,
+  probeWebgl,
+  webglChrome,
+  type CaptureOptions,
+  type CaptureResult,
+  type MixInput
+} from "./webgl-capture.js";

@@ -3,71 +3,34 @@ import type { Pool } from "pg";
 import type { Config } from "@cms/config";
 import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, rm, stat } from "node:fs/promises";
-import path from "node:path";
-import { z } from "zod";
+import { rm, stat } from "node:fs/promises";
+import type { z } from "zod";
 import { generateWebglScene } from "@cms/ai";
 import { getSetting, setSetting } from "@cms/database";
-import { captureWebgl, probeWebgl, webglChrome } from "@cms/renderer";
-import { safeEq } from "./safe-eq.js";
+import { probeWebgl, webglChrome } from "@cms/renderer";
+import { publishRoute, renderRoute } from "./admin-webgl-record.js";
+import {
+  Body,
+  type Ctx,
+  FRAME_CSP,
+  HISTORY,
+  history,
+  htmlKey,
+  ID,
+  type Item,
+  KEEP,
+  mp4,
+  okSig,
+  REPAIRS,
+  signed,
+  withRelay
+} from "./admin-webgl-store.js";
 
 /**
  * Sección «WebGL» (libertad creativa): idea visual → el modelo escribe una página HTML con su motor gráfico → vista previa aislada
  * en el panel → grabación a MP4 en un navegador sin red. Historial de prompts (los últimos 40) para reutilizarlos.
  * Excepción deliberada y acotada a esta sección de la regla «la IA no escribe código que se ejecute» (ver docs/WEBGL.md).
  */
-interface Item {
-  id: string;
-  prompt: string;
-  at: string;
-  parent?: string;
-  video?: boolean;
-}
-type Job = { state: "running" | "done" | "error"; message?: string };
-interface Ctx {
-  app: FastifyInstance;
-  config: Config;
-  pool: Pool;
-  sign: (id: string, exp: number) => string;
-  jobs: Map<string, Job>;
-}
-const HISTORY = "webgl:history";
-const KEEP = 40;
-const htmlKey = (id: string) => `webgl:html:${id}`;
-const ID = /^[0-9a-f-]{36}$/;
-const Body = z.object({
-  prompt: z.string().trim().min(3, "describe la idea (mín. 3 caracteres)").max(4000),
-  from: z.string().regex(ID).optional()
-});
-/** CSP de la vista previa: la página del modelo corre en un origen opaco (sandbox), sin red ni acceso al panel. */
-const FRAME_CSP =
-  "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
-
-/** Avisa al panel de los errores de JavaScript de la escena (el iframe aislado no se puede leer desde fuera: se lo cuenta él). */
-const RELAY =
-  '<script>addEventListener("error",function(e){parent.postMessage({webglError:String(e.message||e)},"*")});</script>';
-const withRelay = (html: string) =>
-  /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + RELAY) : RELAY + html;
-/** Rondas de autocorrección: si la escena falla al probarla, el modelo recibe el error y la corrige (con navegador disponible). */
-const REPAIRS = 2;
-
-const mp4 = (c: Ctx, id: string) => path.join(c.config.DATA_ROOT, "webgl", `${id}.mp4`);
-const history = async (c: Ctx) => (await getSetting<Item[]>(c.pool, HISTORY)) ?? [];
-const signed = (c: Ctx, kind: "frame" | "media", id: string) => {
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  return `/webgl-${kind}/${id}${kind === "media" ? ".mp4" : ""}?exp=${exp}&sig=${c.sign(id, exp)}`;
-};
-const okSig = (c: Ctx, id: string, q: { exp?: string; sig?: string }) => {
-  const exp = Number(q.exp);
-  return (
-    ID.test(id) &&
-    Number.isInteger(exp) &&
-    exp >= Date.now() / 1000 &&
-    typeof q.sig === "string" &&
-    safeEq(q.sig, c.sign(id, exp))
-  );
-};
-
 export function registerAdminWebgl(
   app: FastifyInstance,
   config: Config,
@@ -78,11 +41,15 @@ export function registerAdminWebgl(
   historyRoutes(c);
   generateRoute(c);
   renderRoute(c);
+  publishRoute(c);
   signedRoutes(c);
 }
 
 function historyRoutes(c: Ctx) {
-  c.app.get("/v1/admin/webgl/history", async () => ({ items: await history(c), canRender: !!webglChrome() }));
+  c.app.get("/v1/admin/webgl/history", async () => ({
+    items: (await history(c)).map((x) => ({ ...x, videoUrl: x.video ? signed(c, "media", x.id) : null })),
+    canRender: !!webglChrome()
+  }));
   c.app.get<{ Params: { id: string } }>("/v1/admin/webgl/:id", async (req, reply) => {
     const { id } = req.params;
     if (!ID.test(id)) return reply.code(400).send({ error: "bad_id" });
@@ -185,43 +152,6 @@ function generateRoute(c: Ctx) {
       send({ type: "error", message: e instanceof Error ? e.message : String(e) });
     }
     raw.end();
-  });
-}
-
-/** Grabación a MP4 en segundo plano (una a la vez); el panel consulta el estado en GET /v1/admin/webgl/:id. */
-function renderRoute(c: Ctx) {
-  let busy = false;
-  const run = async (id: string, html: string) => {
-    try {
-      await mkdir(path.dirname(mp4(c, id)), { recursive: true });
-      await captureWebgl(html, mp4(c, id), { ffmpeg: c.config.FFMPEG_PATH });
-      c.jobs.set(id, { state: "done" });
-      await setSetting(
-        c.pool,
-        HISTORY,
-        (await history(c)).map((x) => (x.id === id ? { ...x, video: true } : x))
-      );
-    } catch (e) {
-      c.jobs.set(id, { state: "error", message: e instanceof Error ? e.message : String(e) });
-    } finally {
-      busy = false;
-    }
-  };
-  c.app.post<{ Params: { id: string } }>("/v1/admin/webgl/:id/render", async (req, reply) => {
-    const { id } = req.params;
-    if (!ID.test(id)) return reply.code(400).send({ error: "bad_id" });
-    const html = await getSetting<string>(c.pool, htmlKey(id));
-    if (!html) return reply.code(404).send({ error: "not_found" });
-    if (!webglChrome())
-      return reply.code(409).send({
-        error: "no_browser",
-        message: "Para grabar hace falta la imagen con HYPERFRAMES=true (o CHROME_PATH)."
-      });
-    if (busy) return reply.code(409).send({ error: "busy", message: "Ya se está grabando otra escena." });
-    busy = true;
-    c.jobs.set(id, { state: "running" });
-    void run(id, html);
-    return reply.code(202).send({ state: "running" });
   });
 }
 

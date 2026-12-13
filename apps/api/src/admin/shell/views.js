@@ -10,7 +10,7 @@ import { clips } from "../features/clips.js";
 import { retencion } from "../features/analytics.js";
 import { auditoria } from "../features/audit.js";
 import { producto } from "../features/product.js";
-import { webgl } from "../features/webgl.js";
+import { webgl } from "../features/webgl/index.js";
 
 export const views = {
   nueva,

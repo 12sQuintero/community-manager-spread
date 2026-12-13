@@ -1,6 +1,6 @@
 import path from "node:path";
 import os from "node:os";
-import { mkdtemp } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "@cms/config";
@@ -29,8 +29,9 @@ const HTML =
 describe.skipIf(!DB)("sección WebGL del panel", () => {
   const pool = createPool(DB ? assertTestDatabase(DB) : "");
   let app: ReturnType<typeof buildServer>;
+  let root = "";
   beforeAll(async () => {
-    const root = await mkdtemp(path.join(os.tmpdir(), "cms-webgl-"));
+    root = await mkdtemp(path.join(os.tmpdir(), "cms-webgl-"));
     app = buildServer(
       loadConfig({
         APP_ENV: "test",
@@ -128,6 +129,52 @@ describe.skipIf(!DB)("sección WebGL del panel", () => {
     expect(ev.at(-1)).toMatchObject({ type: "done", result: { prompt: "una idea" } });
   });
 
+  it("publicar en redes: el vídeo grabado pasa a «Vídeos» como vídeo aprobado (RENDERED), con su título y su texto", async () => {
+    m.gen.mockResolvedValueOnce({ html: HTML });
+    const g = (
+      await app.inject({
+        method: "POST",
+        url: "/v1/admin/webgl/generate",
+        headers: h,
+        payload: { prompt: "una escena para publicar" }
+      })
+    ).json() as { id: string };
+    // sin vídeo grabado todavía → 404
+    expect(
+      (await app.inject({ method: "POST", url: `/v1/admin/webgl/${g.id}/to-videos`, headers: h })).statusCode
+    ).toBe(404);
+    await mkdir(path.join(root, "webgl"), { recursive: true });
+    await writeFile(path.join(root, "webgl", `${g.id}.mp4`), Buffer.from("mp4"));
+    const r = await app.inject({ method: "POST", url: `/v1/admin/webgl/${g.id}/to-videos`, headers: h });
+    expect(r.statusCode).toBe(200);
+    const { articleId } = r.json() as { articleId: string };
+    const a = await pool.query("SELECT status, title FROM articles WHERE id=$1", [articleId]);
+    expect(a.rows[0]).toMatchObject({ status: "RENDERED", title: "una escena para publicar" });
+    const v = await pool.query("SELECT path FROM media_assets WHERE article_id=$1 AND kind='video'", [articleId]);
+    expect(v.rows[0].path).toBe(path.join(root, "webgl", `${g.id}.mp4`));
+    // idempotente: segunda vez, mismo artículo
+    const r2 = (await app.inject({ method: "POST", url: `/v1/admin/webgl/${g.id}/to-videos`, headers: h })).json() as {
+      articleId: string;
+      created: boolean;
+    };
+    expect(r2).toMatchObject({ articleId, created: false });
+    const hist = (await app.inject({ url: "/v1/admin/webgl/history", headers: h })).json() as {
+      items: { id: string; articleId?: string }[];
+    };
+    expect(hist.items.find((x) => x.id === g.id)?.articleId).toBe(articleId);
+    // grabar: opciones de sonido inválidas → 400
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: `/v1/admin/webgl/${g.id}/render`,
+          headers: h,
+          payload: { voice: "música" }
+        })
+      ).statusCode
+    ).toBe(400);
+  });
+
   it("valida: prompt corto → 400; error del modelo → 502; vídeo inexistente → 404; sin clave → 401", async () => {
     expect(
       (await app.inject({ method: "POST", url: "/v1/admin/webgl/generate", headers: h, payload: { prompt: "x" } }))
@@ -145,5 +192,22 @@ describe.skipIf(!DB)("sección WebGL del panel", () => {
       ).statusCode
     ).toBe(502);
     expect((await app.inject({ url: "/v1/admin/webgl/history" })).statusCode).toBe(401);
+  });
+});
+
+describe("sonido de las escenas WebGL", () => {
+  it("voz por línea: narrador con la del canal; con «personajes», una voz distinta por personaje y estable", async () => {
+    const { voiceFor, AudioScript, CHARACTER_VOICES } = await import("../src/admin-webgl-audio.js");
+    const cast = new Map<string, string>();
+    expect(voiceFor("narrador", "characters", "es-ES-AlvaroNeural", cast)).toBe("es-ES-AlvaroNeural");
+    const p1 = voiceFor("personaje1", "characters", "es-ES-AlvaroNeural", cast);
+    const p2 = voiceFor("personaje2", "characters", "es-ES-AlvaroNeural", cast);
+    expect(p1).toBe(CHARACTER_VOICES[0]);
+    expect(p2).not.toBe(p1);
+    expect(voiceFor("personaje1", "characters", "es-ES-AlvaroNeural", cast)).toBe(p1);
+    expect(voiceFor("personaje1", "narrator", "es-ES-AlvaroNeural", new Map())).toBe("es-ES-AlvaroNeural");
+    // guion que declara la página: efectos fuera de catálogo (música) no pasan
+    expect(AudioScript.safeParse({ sfx: [{ t: 1, k: "music" }] }).success).toBe(false);
+    expect(AudioScript.parse({ lines: [{ t: 0.5, text: "Hola" }] }).lines[0]!.who).toBe("narrador");
   });
 });

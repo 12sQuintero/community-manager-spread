@@ -24,6 +24,18 @@ Lo que sale de aquí es un MP4 que se descarga; no entra en el pipeline de notic
 fotograma a 24 fps, funde las capas y FFmpeg monta el vídeo (`packages/renderer/src/webgl-capture.ts`). Si la página no cumple el
 contrato, la grabación falla con un mensaje y basta con iterar pidiendo que lo corrija.
 
+## Sonido, vídeos creados y publicación
+
+- **Guion de sonido**: el modelo declara en la página `window.__audio = { lines: [{ t, who, text }], sfx: [{ t, k }] }`, sincronizado con
+  su animación, y `window.__meta = { title, description, hashtags }` para publicar.
+- **Al grabar** eliges: «Voz en off (narrador)» (todo con la voz del canal, `TTS_VOICE`), «Voces de los personajes» (el narrador con la
+  del canal y cada personaje con una voz distinta: Elvira, Jorge, Dalia, Tomás) o «Sin voz»; y «Efectos de sonido (sin música)»:
+  whoosh, pop y hit sintetizados por FFmpeg (sin ficheros ni licencias). **Nunca hay música ambiente.** La voz es Edge TTS: el texto
+  de las frases se envía al servicio de Microsoft.
+- **Vídeos creados** (columna derecha): tarjetas con el vídeo, título, duración y sonido usado; «Abrir escena», «Descargar» y
+  **«Publicar en redes»**, que lo pasa a «Vídeos» como vídeo aprobado (`importExternalVideo`, idempotente) para publicarlo con las cuentas
+  y opciones de siempre; después la tarjeta muestra «Ver en Vídeos».
+
 ## Requisitos
 
 - Modelo local configurado (`OLLAMA_MODEL`). Cuanto más capaz, mejor código: con modelos pequeños la página puede salir en blanco.
