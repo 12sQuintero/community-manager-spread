@@ -7,6 +7,7 @@ import {
   sourceMention
 } from "../src/native/domain/context-mention.js";
 import { BRAND_CAPTION, brandSpan, keyed } from "../src/native/domain/caption-key.js";
+import { mentionScenes } from "../src/native/application/build/mentions.js";
 import { SCENE_LAYOUTS } from "../src/native/composition/layouts/index.js";
 
 describe("menciones con escena propia: fuente citada y moneda", () => {
@@ -60,5 +61,19 @@ describe("menciones con escena propia: fuente citada y moneda", () => {
     expect(commentMention("Coméntame qué harías")).toBe(true);
     expect(commentMention("El mercado cae")).toBe(false);
     expect(SCENE_LAYOUTS.comment).toBeTypeOf("function");
+  });
+  it("mercados emergentes y dos menciones en una frase: cada una su escena, en el orden en que se dicen", () => {
+    const ms = mentionScenes("en el 5,092 por ciento restan atractivo a los mercados emergentes.", "2026-12-11");
+    expect(ms.map((m) => m.scene.layout)).toEqual(["percent", "emerging"]);
+    expect(ms[1]!.at).toBeGreaterThan(0.6); // «emergentes» se dice al final: su escena entra entonces
+    expect(mentionScenes("Los países emergentes sufren.", "2026-12-11")[0]!.scene.layout).toBe("emerging");
+    // como mucho dos por texto, y por orden de aparición (no por tipo)
+    const many = mentionScenes(
+      "Según Reuters, el 3 de diciembre el dólar subió un 2 % y crece el riesgo.",
+      "2026-12-11"
+    );
+    expect(many.map((m) => m.scene.layout)).toEqual(["source", "date"]);
+    expect(mentionScenes("La bolsa sube.", "2026-12-11")).toEqual([]);
+    expect(SCENE_LAYOUTS.emerging).toBeTypeOf("function");
   });
 });

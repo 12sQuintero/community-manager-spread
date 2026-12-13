@@ -3148,3 +3148,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Qué:** a petición del usuario, escena «comment» cuando la voz pide comentar: tres bocadillos de chat con barras que saltan alternando lados y un cuarto en el color del canal con los puntos de «escribiendo…».
 - **Observado:** vídeo del peso, «Te leo en comentarios» (42–43 s): los bocadillos entran en cascada y el dorado con los tres puntos queda botando. El motor no toma el giro de `st.rot` (solo de animaciones): el pico del bocadillo se gira con una animación instantánea. Tests de detección y registro. Enviado por Telegram.
 - **NOT_RUN:** en el modo noticia, la llamada a comentar suele caer en el cierre («cta»), que ya tiene su tarjeta; esta escena se ve cuando la frase va antes del cierre.
+
+### V-321ω8 · Mercados emergentes y dos escenas por frase
+
+- **Qué:** a petición del usuario, escena «emerging» (globo de líneas con barras que brotan). Como «mercados emergentes» iba en la misma frase que un porcentaje, las menciones pasan a ordenarse por dónde se dicen y un tramo puede llevar dos escenas (`mentions.ts`).
+- **Observado:** vídeo del peso por fotogramas: 25 s medidor del porcentaje → 27–28,5 s globo con las barras brotando al decirse «mercados emergentes» → 32 s medidor de riesgo. El resto (periódico, calendario, moneda, comentarios) igual que antes. Tests de orden, tope de dos y detección. Enviado por Telegram.
+- **NOT_RUN:** el reparto del tiempo entre dos escenas es proporcional a la posición en el texto (no a la hora exacta de la palabra).

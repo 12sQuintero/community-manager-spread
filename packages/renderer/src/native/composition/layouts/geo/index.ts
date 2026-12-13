@@ -2,3 +2,4 @@
 export { sceneQuake } from "./quake.js";
 export { sceneMap } from "./map.js";
 export { sceneLocal } from "./local.js";
+export { sceneEmerging } from "./emerging.js";

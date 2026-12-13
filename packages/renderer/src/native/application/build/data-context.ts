@@ -15,6 +15,8 @@ const CLOSING = new Set(["summary", "compare", "databars", "cta", "change"]);
 export const MIN_CONTEXT = 3;
 /** Cada escena de iconos dura al menos esto (las ideas se agrupan hasta llegar): una idea, una escena. */
 const MIN_ICON_SCENE = 2.2;
+/** Con dos menciones en un tramo, cada una tiene al menos esto. */
+const MIN_SPLIT = 1.7;
 
 /** Conectores donde se puede partir una cláusula larga de contexto (cada trozo, una idea: «la Fed sube los tipos» | «justo cuando…»). */
 const JOINT = /^(?:justo|cuando|mientras|porque|pero|aunque|que|y|e)$/i;
@@ -114,6 +116,8 @@ export function alternateDataContext(
     timeline: Timeline;
     names: string[];
     infer: Infer;
+    /** Escenas propias de lo que menciona el texto (fuente, fecha, porcentaje…), por orden; ver mentions.ts. */
+    mentions?: (text: string) => { at: number; scene: Omit<PlannedScene, "start" | "end"> }[];
     /** Lo graficado (rango y variación): las cifras ajenas a él son contexto. */
     chart?: ChartFacts;
   }
@@ -164,8 +168,15 @@ export function alternateDataContext(
       const long = next - acc.start >= MIN_ICON_SCENE && s.end - next >= MIN_ICON_SCENE * 0.6;
       if (long || k === s.parts.length - 1) {
         const end = k === s.parts.length - 1 ? s.end : next;
-        const sc = o.infer(acc.text);
-        add(sc ?? chart, acc.start, end);
+        // lo que se MENCIONA manda (una o dos escenas, repartiendo el tramo por dónde se dice cada cosa); si no, los iconos
+        const ms = o.mentions?.(acc.text) ?? [];
+        const cut = ms[1]
+          ? Math.max(acc.start + MIN_SPLIT, Math.min(end - MIN_SPLIT, acc.start + (end - acc.start) * ms[1].at))
+          : 0;
+        if (ms[1] && end - acc.start >= 2 * MIN_SPLIT) {
+          add(ms[0]!.scene, acc.start, cut);
+          add(ms[1].scene, cut, end);
+        } else add(ms[0]?.scene ?? o.infer(acc.text) ?? chart, acc.start, end);
         acc = undefined;
       }
     });

@@ -17,31 +17,7 @@ import type { alignVoice } from "./captions.js";
 import type { chooseScenes } from "./scene-specs.js";
 import { alternateDataContext, spokenClauses } from "./data-context.js";
 import { chartSync } from "./chart-sync.js";
-import { dateMention } from "../../domain/date-mention.js";
-import {
-  commentMention,
-  currencyMention,
-  percentMention,
-  riskMention,
-  sourceMention
-} from "../../domain/context-mention.js";
-
-/**
- * Escena propia de lo que se menciona en un texto de contexto: la FUENTE citada (publicación modelada), una FECHA (calendario) o
- * un PORCENTAJE (medidor), el RIESGO (aguja en la zona roja) o una MONEDA (dinero); undefined si no menciona nada de eso. Ver date-mention.ts y context-mention.ts.
- */
-function mentionScene(text: string, ref: string): Omit<PlannedScene, "start" | "end"> | undefined {
-  const source = sourceMention(text);
-  if (source) return { layout: "source", icons: [], source };
-  if (commentMention(text)) return { layout: "comment", icons: [] };
-  const iso = dateMention(text, ref);
-  if (iso) return { layout: "date", icons: [], date: iso };
-  const pct = percentMention(text);
-  if (pct) return { layout: "percent", icons: [], percent: { value: pct.value, dec: pct.dec } };
-  if (riskMention(text)) return { layout: "risk", icons: [] };
-  const money = currencyMention(text);
-  return money ? { layout: "money", icons: [], money } : undefined;
-}
+import { mentionScenes } from "./mentions.js";
 
 export function planTimeline(
   i: BuildProjectInput,
@@ -118,7 +94,9 @@ export function planTimeline(
       }
       // una fecha dicha («el 3 de diciembre») se enseña en el calendario, con el día marcado
       const dt =
-        span >= 2.5 ? mentionScene(sentence, i.market?.asOf ?? new Date().toISOString().slice(0, 10)) : undefined;
+        span >= 2.5
+          ? mentionScenes(sentence, i.market?.asOf ?? new Date().toISOString().slice(0, 10))[0]?.scene
+          : undefined;
       if (dt) return dt;
       const g = inferScenes(sentence, { language: lang, category: cat, location: i.location })
         .map((x) => normalizeScene(x))
@@ -250,12 +228,12 @@ export function planTimeline(
       sentences,
       timeline,
       names,
+      mentions: (text) => mentionScenes(text, m.asOf),
       chart: { lo: Math.min(...m.points), hi: Math.max(...m.points), changePct: m.changePct },
       infer: (text) =>
-        mentionScene(text, m.asOf) ??
-        (inferScenes(text, { language: lang, category: cat, location: i.location })
+        inferScenes(text, { language: lang, category: cat, location: i.location })
           .map((x) => normalizeScene(x))
-          .find((x): x is SceneBase => !!x) as Omit<PlannedScene, "start" | "end"> | undefined)
+          .find((x): x is SceneBase => !!x) as Omit<PlannedScene, "start" | "end"> | undefined
     });
     planned.splice(0, planned.length, ...next);
     // y cada gráfico se completa al ritmo de la voz, señalando las cifras que se dicen (ver chart-sync.ts)

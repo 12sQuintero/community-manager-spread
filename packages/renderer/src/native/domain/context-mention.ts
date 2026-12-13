@@ -69,6 +69,12 @@ export const commentMention = (text: string): boolean =>
     text.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   );
 
+/** ¿El texto habla de los mercados (países, economías) emergentes? */
+export const emergingMention = (text: string): boolean =>
+  /\b(mercados?|paises|economias?|divisas?|bolsas?)\s+emergentes?\b|\bemergentes\b/i.test(
+    text.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  );
+
 /** Datos de las escenas de contexto en una escena planificada: «date» (ISO), «source», «money» (símbolo) y «percent». */
 export interface ContextScene {
   date?: string;

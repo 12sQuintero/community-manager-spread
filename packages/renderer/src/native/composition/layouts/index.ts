@@ -37,7 +37,7 @@ import {
   sceneMoves,
   sceneRound
 } from "./sports/index.js";
-import { sceneQuake, sceneMap, sceneLocal } from "./geo/index.js";
+import { sceneQuake, sceneMap, sceneLocal, sceneEmerging } from "./geo/index.js";
 import { sceneConcept, sceneRank, sceneFlow, sceneCode } from "./tech/index.js";
 import { sceneSummary, sceneDatabars, sceneCta } from "./closing/index.js";
 import type { SceneLayout } from "./context.js";
@@ -62,6 +62,7 @@ export const SCENE_LAYOUTS: Partial<Record<string, SceneLayout>> = {
   percent: scenePercent,
   risk: sceneRisk,
   comment: sceneComment,
+  emerging: sceneEmerging,
   rise: sceneRise,
   fall: sceneRise,
   chart: sceneChart,

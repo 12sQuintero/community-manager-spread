@@ -282,7 +282,12 @@ no ha llegado); fechas imposibles no cuentan. En las frases de datos manda el gr
   bocadillos que saltan alternando lados (el texto son barras: no se inventa ningún comentario) y, el último, en el color del canal,
   con los tres puntos de «escribiendo…» botando: el que falta es el del espectador.
 
-Prioridad en un tramo de contexto: fuente → comentario → fecha (calendario) → porcentaje → riesgo → moneda → iconos. En las frases de datos manda
+- **Mercados emergentes** («mercados/países/economías emergentes»): escena «emerging», un globo de líneas que parece girar (los
+  meridianos se estrechan y ensanchan) del que van brotando barras con un destello y un anillo que late. No señala países ni da cifras.
+
+En un tramo de contexto manda lo que se MENCIONA, en el orden en que se dice, y como mucho dos escenas por tramo (el tiempo se
+reparte según dónde se dice cada cosa, con 1,7 s como mínimo para cada una): «en el 5,092 por ciento restan atractivo a los mercados
+emergentes» → medidor y, después, globo. Sin menciones, iconos. Código: `native/application/build/mentions.ts`. En las frases de datos manda
 el gráfico.
 
 **Nombre del canal en los subtítulos:** si un subtítulo dice el nombre del canal («¿Por qué baja?»), va con los colores del banner:

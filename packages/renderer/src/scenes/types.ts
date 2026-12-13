@@ -35,6 +35,7 @@ export type Layout =
   | "percent"
   | "risk"
   | "comment"
+  | "emerging"
   | "map"
   | "concept"
   | "local"
