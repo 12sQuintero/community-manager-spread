@@ -37,7 +37,9 @@ se lea incluso en la cuadrícula. El destello de acento golpea en el segundo fot
 toman de miniatura si no se elige otra) sale limpio. Como el cierre, la portada lleva las diagonales de la marca: de fondo y quietas desde el
 fotograma 0, más los dos barridos en sentidos opuestos. Y el «?» del canal en GRANDE abajo: ya asoma en el fotograma 0 y termina de salir
 desde fuera de la pantalla, con un rebote, hasta quedar justo debajo del titular (si el titular es tan largo que no cabe la cara, no se
-pone). Código: `brandCover`, `brandHeader` y `bigMascot` en `native/composition/opener.ts`; las líneas, `diagonalSvg` en `brand/sting.ts`.
+pone). Ese «?» es la misma marioneta del narrador en grande: habla con la voz que suena durante la portada (boca palabra a palabra),
+respira y parpadea. La portada se va con un fundido suave de 0,45 s (antes un corte de 0,2 s) mientras el «?» vuelve a bajar y aparece el
+narrador pequeño arriba a la derecha. Código: `native/composition/brand-cover.ts`; las líneas, `diagonalSvg` en `brand/sting.ts`.
 
 ## Portadas (miniaturas) con el título
 

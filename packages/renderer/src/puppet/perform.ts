@@ -21,6 +21,8 @@ export interface PuppetPlacement {
   height: number;
   /** Dibujo: «pixel» (el del canal, por defecto) o «gummy». */
   skin?: SkinName;
+  /** false: sin la entrada con fundido (ya está en pantalla desde el fotograma 0, p. ej. en la portada). */
+  appear?: boolean;
 }
 
 export function performPuppet(perf: Performance, at: PuppetPlacement): N {
@@ -46,7 +48,7 @@ export function performPuppet(perf: Performance, at: PuppetPlacement): N {
   // lo involuntario: patógrafos palabra a palabra (y sus parpadeos nerviosos, que se suman al parpadeo normal)
   blinks(r, perf.duration, pathographs(r, sorted));
   // entrada: aparece con un pequeño bote
-  anim(r.root, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 0);
+  if (at.appear !== false) anim(r.root, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 0);
   for (const b of beats) {
     const s = stateAt(beats, b.t);
     if (b.mood) poseMood(r, b.mood, b.t);

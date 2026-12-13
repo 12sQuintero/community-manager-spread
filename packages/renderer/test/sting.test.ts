@@ -100,17 +100,25 @@ describe("primer fotograma de marca (feed uniforme)", () => {
     expect(diag.filter((n) => n.tw?.some((t) => t.p === "x"))).toHaveLength(2); // los barridos
     expect(cover().some((n) => String(n.st?.svg).includes("<line"))).toBe(false);
   });
-  it("el «?» grande emerge desde fuera por abajo hasta quedar bajo el titular (y ya asoma en el fotograma 0)", async () => {
-    const { bigMascot } = await import("../src/native/composition/opener.js");
-    const { PALETTES } = await import("../src/design.js");
-    const m = bigMascot(900, { width: 1080, height: 1920, pal: PALETTES.gold })!;
-    expect(m.y).toBe(960);
-    expect(m.y! + m.h!).toBeGreaterThan(1920); // se sale por abajo
-    const rise = m.tw!.find((t) => t.p === "y")!;
-    expect(rise.f).toBeGreaterThan(0);
-    expect(m.y! + rise.f!).toBeLessThan(1920); // en el fotograma 0 ya se ve
-    expect(rise.t).toBe(0);
-    expect(bigMascot(1500, { width: 1080, height: 1920, pal: PALETTES.gold })).toBeUndefined(); // sin sitio para la cara, no se pone
-    expect(cover("Canal de Ejemplo").some((n) => n.k === "svg" && n.w! > 600)).toBe(true);
+  it("el «?» grande es la marioneta: emerge desde abajo, habla con la voz de la portada y vuelve a bajar al irse", async () => {
+    const { bigMascot, EXIT_S } = await import("../src/native/composition/brand-cover.js");
+    const speech = [
+      { start: 0.2, end: 0.6 },
+      { start: 0.7, end: 1.1 },
+      { start: 2.9, end: 3.3 } // suena ya fuera de la portada: no cuenta
+    ];
+    const m = bigMascot(900, { width: 1080, height: 1920, intro: 3, speech })!;
+    const ys = m.tw!.filter((t) => t.p === "y");
+    expect(ys[0]).toMatchObject({ t: 0, at: 0.08 }); // sube desde abajo…
+    expect(ys[0]!.f).toBeGreaterThan(0);
+    expect(ys[0]!.f!).toBeLessThan(1920 - 960); // …y en el fotograma 0 ya asoma
+    expect(ys[1]).toMatchObject({ at: 3 - EXIT_S }); // al irse la portada, vuelve a bajar
+    const root = m.kids![0]!;
+    expect((root.tw ?? []).some((t) => t.p === "op" && t.f === 0)).toBe(false); // sin fundido de entrada: visible desde el 0
+    const mouths = all(root).filter((n) => n.k === "svg" && (n.tw ?? []).some((t) => t.p === "op" && t.d === 0.001));
+    const opens = mouths.flatMap((n) => n.tw!.filter((t) => t.d === 0.001 && t.t === 1).map((t) => t.at));
+    expect(opens).toEqual(expect.arrayContaining([0.2, 0.7])); // habla con las palabras de la portada
+    expect(opens.some((t) => t >= 2.9)).toBe(false);
+    expect(bigMascot(1500, { width: 1080, height: 1920 })).toBeUndefined(); // sin sitio para la cara, no se pone
   });
 });

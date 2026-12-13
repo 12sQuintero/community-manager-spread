@@ -3074,3 +3074,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
   - **Recolector:** una cuenta sin lectura de métricas se anota con su motivo y respeta el hueco de 6 h, en lugar de pedirse en cada ronda y quitar sitio (`LIMIT 25`) a las demás.
 - **Observado:** tests con Postgres real: una noticia de las 00:30 en Madrid cuenta en su día (y en UTC en el anterior); rechazada con guion = «con guion»; compactación de un día viejo con 3 buenas + 1 error → queda la última buena, y lo reciente intacto; e2e del recolector: el error no borra las vistas medidas y la cuenta sin métricas no se vuelve a pedir dentro de las 6 h. Suite completa: 157 archivos, 1387 tests.
 - **NOT_RUN:** migración 0010 sobre la base de datos real del usuario (se aplica sola con el servicio `migrate` de Docker al actualizar).
+
+### V-321υ · El «?» de la portada habla y la salida es suave
+
+- **Qué:** el «?» grande de la portada pasa a ser la marioneta del narrador (piel pixel, sin fundido de entrada) con las palabras de la voz que suenan durante la portada; la portada sale con un fundido de 0,45 s (`sine.inOut`) en lugar de 0,2 s, y el «?» baja mientras tanto. El código de marca de la portada sale a `brand-cover.ts` (opener.ts pasaba de 300 líneas).
+- **Observado:** Short del Ibex v6: fotogramas 0 / 0,75 / 1,75 s con la boca en «o», abierta y en sonrisa según la voz; 2,6–3,1 s: fundido con el «?» bajando y el narrador pequeño apareciendo arriba a la derecha. Con la emoción «alegre» la boca de reposo ya es «abierta» y no se veía hablar: se usa «neutral». Tests: subida desde abajo (asoma en el fotograma 0), sin fundido de entrada, boca en las palabras de la portada y no después, bajada al salir; la salida de la portada a 0,45 s.
+- **NOT_RUN:** opinión del público.
