@@ -34,6 +34,7 @@ export type Layout =
   | "money"
   | "percent"
   | "risk"
+  | "comment"
   | "map"
   | "concept"
   | "local"

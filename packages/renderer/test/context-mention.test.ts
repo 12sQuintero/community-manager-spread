@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { currencyMention, percentMention, riskMention, sourceMention } from "../src/native/domain/context-mention.js";
+import {
+  commentMention,
+  currencyMention,
+  percentMention,
+  riskMention,
+  sourceMention
+} from "../src/native/domain/context-mention.js";
 import { BRAND_CAPTION, brandSpan, keyed } from "../src/native/domain/caption-key.js";
 import { SCENE_LAYOUTS } from "../src/native/composition/layouts/index.js";
 
@@ -47,5 +53,12 @@ describe("menciones con escena propia: fuente citada y moneda", () => {
       { t: "qué", s: 0.3, e: 0.55 },
       { t: "cae?", s: 0.6, e: 0.85, k: 1 }
     ]);
+  });
+  it("pedir un comentario tiene su escena (conversación que se llena)", () => {
+    expect(commentMention("Te leo en comentarios.")).toBe(true);
+    expect(commentMention("Déjame un comentario")).toBe(true);
+    expect(commentMention("Coméntame qué harías")).toBe(true);
+    expect(commentMention("El mercado cae")).toBe(false);
+    expect(SCENE_LAYOUTS.comment).toBeTypeOf("function");
   });
 });

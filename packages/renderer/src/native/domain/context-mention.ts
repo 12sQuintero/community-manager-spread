@@ -63,6 +63,12 @@ export const riskMention = (text: string): boolean =>
     text.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   );
 
+/** ¿El texto pide comentar? («déjame un comentario», «te leo en comentarios», «cuéntamelo abajo», «comenta»). */
+export const commentMention = (text: string): boolean =>
+  /\b(comentarios?|comenta|comentame|comentalo|opina|cuentamelo|cuentanoslo)\b/i.test(
+    text.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  );
+
 /** Datos de las escenas de contexto en una escena planificada: «date» (ISO), «source», «money» (símbolo) y «percent». */
 export interface ContextScene {
   date?: string;

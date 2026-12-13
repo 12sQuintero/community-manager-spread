@@ -278,7 +278,11 @@ no ha llegado); fechas imposibles no cuentan. En las frases de datos manda el gr
 - **Riesgo** («riesgo país», «incertidumbre», «volatilidad»): escena «risk», un medidor en tres zonas con una aguja que entra en la
   roja y tiembla, y la señal de aviso latiendo. Ilustra el concepto: sin cifras ni niveles.
 
-Prioridad en un tramo de contexto: fuente → fecha (calendario) → porcentaje → riesgo → moneda → iconos. En las frases de datos manda
+- **Pedir un comentario** («te leo en comentarios», «déjame un comentario»): escena «comment», una conversación que se llena con
+  bocadillos que saltan alternando lados (el texto son barras: no se inventa ningún comentario) y, el último, en el color del canal,
+  con los tres puntos de «escribiendo…» botando: el que falta es el del espectador.
+
+Prioridad en un tramo de contexto: fuente → comentario → fecha (calendario) → porcentaje → riesgo → moneda → iconos. En las frases de datos manda
 el gráfico.
 
 **Nombre del canal en los subtítulos:** si un subtítulo dice el nombre del canal («¿Por qué baja?»), va con los colores del banner:

@@ -3142,3 +3142,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Qué:** a petición del usuario: escena «percent» (contador + anillo de marcas proporcional), escena «risk» (medidor con aguja en la zona roja) y, cuando la voz dice «¿Por qué baja?», el subtítulo con los colores del canal (blanco y «cae?» en rojo #ef5350 con golpe). El motor admite color propio por palabra (`c`) y que se mantenga (`h`).
 - **Observado:** vídeo del peso por fotogramas: 15,4 s «¿Por qué **cae?**» con «cae?» en rojo; 24,6 s «5,092 %» con 3 de 50 marcas encendidas (5 % real); 31 s medidor de riesgo con la aguja temblando en el rojo. Motor recompilado (33 tests de Rust). Enviado por Telegram.
 - **NOT_RUN:** el medidor de riesgo no representa un nivel medido (es ilustrativo); porcentajes de más de 100 llenan el anillo entero.
+
+### V-321ω7 · Escena de comentarios
+
+- **Qué:** a petición del usuario, escena «comment» cuando la voz pide comentar: tres bocadillos de chat con barras que saltan alternando lados y un cuarto en el color del canal con los puntos de «escribiendo…».
+- **Observado:** vídeo del peso, «Te leo en comentarios» (42–43 s): los bocadillos entran en cascada y el dorado con los tres puntos queda botando. El motor no toma el giro de `st.rot` (solo de animaciones): el pico del bocadillo se gira con una animación instantánea. Tests de detección y registro. Enviado por Telegram.
+- **NOT_RUN:** en el modo noticia, la llamada a comentar suele caer en el cierre («cta»), que ya tiene su tarjeta; esta escena se ve cuando la frase va antes del cierre.

@@ -18,7 +18,13 @@ import type { chooseScenes } from "./scene-specs.js";
 import { alternateDataContext, spokenClauses } from "./data-context.js";
 import { chartSync } from "./chart-sync.js";
 import { dateMention } from "../../domain/date-mention.js";
-import { currencyMention, percentMention, riskMention, sourceMention } from "../../domain/context-mention.js";
+import {
+  commentMention,
+  currencyMention,
+  percentMention,
+  riskMention,
+  sourceMention
+} from "../../domain/context-mention.js";
 
 /**
  * Escena propia de lo que se menciona en un texto de contexto: la FUENTE citada (publicación modelada), una FECHA (calendario) o
@@ -27,6 +33,7 @@ import { currencyMention, percentMention, riskMention, sourceMention } from "../
 function mentionScene(text: string, ref: string): Omit<PlannedScene, "start" | "end"> | undefined {
   const source = sourceMention(text);
   if (source) return { layout: "source", icons: [], source };
+  if (commentMention(text)) return { layout: "comment", icons: [] };
   const iso = dateMention(text, ref);
   if (iso) return { layout: "date", icons: [], date: iso };
   const pct = percentMention(text);
