@@ -8,7 +8,7 @@ import { gzipSync } from "node:zlib";
 import type { z } from "zod";
 import { generateWebglScene } from "@cms/ai";
 import { getSetting, setSetting } from "@cms/database";
-import { probeWebgl, webglChrome, withThree } from "@cms/renderer";
+import { closeWebglBrowser, probeWebgl, webglChrome, withThree } from "@cms/renderer";
 import { produceActs } from "./admin-webgl-acts.js";
 import { publishRoute, renderRoute } from "./admin-webgl-record.js";
 import {
@@ -46,6 +46,8 @@ export function registerAdminWebgl(
   renderRoute(c);
   publishRoute(c);
   signedRoutes(c);
+  // el navegador compartido de pruebas y grabaciones se cierra con el servidor
+  app.addHook("onClose", async () => closeWebglBrowser());
 }
 
 function historyRoutes(c: Ctx) {

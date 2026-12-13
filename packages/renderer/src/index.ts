@@ -51,4 +51,5 @@ export {
   type CaptureResult,
   type MixInput
 } from "./webgl-capture.js";
+export { closeWebglBrowser } from "./webgl-browser.js";
 export { THREE_VERSION, threeBundle, withThree } from "./three-engine.js";

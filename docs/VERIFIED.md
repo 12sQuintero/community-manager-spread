@@ -2941,3 +2941,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Qué:** la grabación WebGL llamaba a Edge TTS como `edge-tts` (PATH) y en la imagen Docker está en `TTS_COMMAND=/opt/tts/bin/edge-tts` → «spawn edge-tts ENOENT» (informado por el usuario). Ahora usa `TTS_COMMAND`/`TTS_PYTHON`/`TTS_RATE`/`TTS_PITCH` como el vídeo normal, y si la voz falla el vídeo se graba igual (efectos, sin esas frases) con un aviso. El panel sondeaba `GET /v1/admin/webgl/:id` cada 3 s (≈ 36 KB: escena + prompt): ahora `GET /v1/admin/webgl/:id/job` (estado, < 40 bytes) y la escena se pide una vez al terminar. `/webgl-frame/:id` se sirve con gzip si el navegador lo acepta.
 - **Observado:** test con un ejecutable de TTS inexistente: MP4 final creado y aviso «SIN 1 de 1 frase». Vista previa de la escena de 35 s con Three.js: 764 KB → 198 KB con gzip (19 ms); test: el contenido descomprimido es idéntico. Estado del sondeo: `{"state":"none"}`.
 - **NOT_RUN:** en el Docker del usuario.
+
+### V-321ζ · WebGL: navegador reutilizado y fotogramas JPEG
+
+- **Qué:** `withIsolatedContext` (packages/renderer/src/webgl-browser.ts): un Chrome compartido, contexto de incógnito nuevo por prueba/grabación, relanzado si muere, cerrado tras 5 min sin uso. Fotogramas JPEG 0,95 (`image2pipe` + `mjpeg`). Pestañas = mitad de núcleos (2–6).
+- **Observado (sandbox, 4 núcleos, SwiftShader):** desglose de un fotograma de la escena de 35 s: dibujo + composición ≈ 156 ms, PNG 25 ms (511 KB), JPEG 21 ms (109 KB); arrancar navegador + página 2,2 s. Prueba de escena: 4 096 ms la primera y 2 191–2 265 ms con el navegador ya abierto. Grabación de 8 s: 129–132 ms/fotograma (antes 132–140), total 151–153 ms/fotograma: sin ganancia real del JPEG. Calidad frente al vídeo PNG anterior: PSNR medio 51,8 dB (mínimo 50,5).
+- **NOT_RUN:** en el equipo del usuario (más núcleos → más pestañas).

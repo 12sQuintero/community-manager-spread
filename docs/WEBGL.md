@@ -48,6 +48,12 @@ Lo que NO sirvió: componer los textos dentro de WebGL como textura (271 ms: sub
 del usuario) el dibujo baja a unos pocos ms y el cuello de botella pasa a ser la codificación (≈ 16 ms/fotograma). La vista previa del panel
 sigue a resolución completa y con antialias; solo la grabación usa el modo rápido (`__cmsCapture`).
 
+Navegador «caliente» (`webgl-browser.ts`): un solo Chrome reutilizado, cada prueba o grabación en un contexto de incógnito nuevo
+(sin compartir almacenamiento) y cierre tras 5 min sin uso. Prueba de escena: 4,1 s → 2,2 s (lo nota sobre todo el modo por
+actos, que prueba cada parte). Fotogramas en JPEG 0,95 en vez de PNG (511 → 109 KB): misma calidad (PSNR medio 51,8 dB) pero
+sin ganancia de tiempo medible (129–132 ms/fotograma): el 85 % del fotograma es el dibujo WebGL por CPU. Pestañas de grabación:
+la mitad de los núcleos (2–6). Ojo: en Docker Chrome tampoco usa la GPU del equipo, así que allí también dibuja por CPU.
+
 Mascota «?» con `InstancedMesh` (4 mallas en vez de 75 cubos): las llamadas de dibujo de la escena de prueba bajan de 119 a 26
 por fotograma, con la imagen igual (PSNR medio 50 dB), pero el tiempo de grabación no cambia (132/140 → 133/138 ms en dos rondas):
 sin GPU manda el rasterizado de píxeles, no el número de mallas. Se mantiene porque no cuesta nada y con GPU real (o con muchas

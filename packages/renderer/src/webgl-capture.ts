@@ -4,13 +4,13 @@
  * se congela su bucle (`__frozen`) y se le pide cada fotograma con `__render(t)`; se lee el canvas (más la capa de texto) como
  * PNG y FFmpeg monta el vídeo. Si la página no cumple el contrato (`__render`, `__duration`), falla con un mensaje claro.
  */
-import type { Browser as PuppeteerBrowser } from "puppeteer-core";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import type { BrowserContext } from "puppeteer-core";
+import { writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import os from "node:os";
-import path from "node:path";
 import { chromeFromImage } from "./hyperframes.js";
 import { withThree } from "./three-engine.js";
+import { withIsolatedContext } from "./webgl-browser.js";
 
 export interface CaptureOptions {
   ffmpeg?: string;
@@ -24,33 +24,12 @@ export const webglChrome = (): string | undefined => chromeFromImage()?.exe ?? p
 
 type Win = { __frozen?: boolean; __render: (t: number) => void; __duration?: unknown };
 
-/** Lanza el navegador sin red: solo se sirve la propia página en memoria; cualquier petición se bloquea. */
-async function isolatedPage(exe: string, dir: string) {
-  const { default: puppeteer } = await import("puppeteer-core");
-  const browser = await puppeteer.launch({
-    executablePath: exe,
-    headless: true,
-    userDataDir: path.join(dir, "profile"),
-    args: [
-      "--no-sandbox",
-      "--use-gl=angle",
-      "--use-angle=swiftshader",
-      "--enable-unsafe-swiftshader",
-      "--disable-extensions",
-      "--mute-audio"
-    ]
-  });
-  return { browser, page: await isolatedTab(browser) };
-}
-
-type Browser = PuppeteerBrowser;
-
 /**
  * Pestaña aislada: TODA petición de red se bloquea (solo la propia página en memoria). `capture` marca la grabación antes de que corra la
  * escena: la plantilla 3D dibuja entonces a 720×1280 y sin antialias (WebGL por CPU: ≈ 2× más rápido; FFmpeg escala a 1080×1920).
  */
-async function isolatedTab(browser: Browser, capture = false) {
-  const page = await browser.newPage();
+async function isolatedTab(ctx: BrowserContext, capture = false) {
+  const page = await ctx.newPage();
   await page.setViewport({ width: 540, height: 960 });
   await page.setRequestInterception(true);
   page.on("request", (r) => void (r.url().startsWith("data:") ? r.continue() : r.abort("blockedbyclient")));
@@ -61,10 +40,13 @@ async function isolatedTab(browser: Browser, capture = false) {
   return page;
 }
 
-/** Pestañas que graban a la vez (cada fotograma depende solo de t: se reparten sin coordinación). Medido: 2 → −23 %, 4 → −29 %. */
-const TABS = 2;
+/**
+ * Pestañas que graban a la vez (cada fotograma depende solo de t: se reparten sin coordinación). Medido con 4 núcleos: 2 → −23 %,
+ * 4 → −29 %. Con más núcleos se usan más (la mitad, entre 2 y 6).
+ */
+const TABS = Math.min(6, Math.max(2, Math.floor(os.availableParallelism() / 2)));
 
-/** FFmpeg que recibe PNG por la entrada estándar y escribe el MP4 vertical. */
+/** FFmpeg que recibe JPEG por la entrada estándar y escribe el MP4 vertical. */
 function encoder(ffmpeg: string, fps: number, out: string) {
   const ff = spawn(
     ffmpeg,
@@ -74,6 +56,8 @@ function encoder(ffmpeg: string, fps: number, out: string) {
       "-y",
       "-f",
       "image2pipe",
+      "-c:v",
+      "mjpeg",
       "-framerate",
       String(fps),
       "-i",
@@ -102,7 +86,7 @@ function encoder(ffmpeg: string, fps: number, out: string) {
   return { ff, done };
 }
 
-/** Dibuja el instante t en la página y devuelve las capas de canvas fundidas en un PNG (base64). Se ejecuta DENTRO del navegador. */
+/** Dibuja el instante t en la página y devuelve las capas de canvas fundidas en un JPEG (base64). Se ejecuta DENTRO del navegador. */
 function frameAt(t: number): string {
   const w = window as unknown as Win & { __cmsOut?: HTMLCanvasElement; __cmsLayers?: HTMLCanvasElement[] };
   w.__frozen = true;
@@ -122,7 +106,8 @@ function frameAt(t: number): string {
   g.fillStyle = "#0b0e14";
   g.fillRect(0, 0, o.width, o.height);
   for (const c of w.__cmsLayers) g.drawImage(c, 0, 0, o.width, o.height);
-  return o.toDataURL("image/png").split(",")[1] ?? "";
+  // JPEG de alta calidad: el vídeo final ya es H.264 con pérdida, y pesa ≈ 5× menos que PNG (menos transferencia y decodificación)
+  return o.toDataURL("image/jpeg", 0.95).split(",")[1] ?? "";
 }
 
 /** Guion de sonido que declara la página (`window.__audio`) y datos para publicar (`window.__meta`); se validan en la API. */
@@ -137,75 +122,72 @@ export async function captureWebgl(html: string, out: string, o: CaptureOptions 
   const exe = o.chrome ?? webglChrome();
   if (!exe)
     throw new Error("No hay navegador para grabar: construye la imagen con HYPERFRAMES=true o define CHROME_PATH");
-  const dir = await mkdtemp(path.join(os.tmpdir(), "webgl-"));
-  const { browser, page } = await isolatedPage(exe, dir);
-  try {
-    const src = await withThree(html);
-    await page.setContent(src, { waitUntil: "load", timeout: 20_000 });
-    const dur = await page
-      .waitForFunction(
-        () =>
-          typeof (window as unknown as Win).__render === "function" &&
-          Number((window as unknown as Win).__duration) > 0,
-        { timeout: 15_000 }
-      )
-      .then(
-        () => page.evaluate(() => Number((window as unknown as Win).__duration)),
-        () => {
-          throw new Error(
-            "La página no define window.__render(t) y window.__duration: pide al modelo que respete el contrato"
-          );
-        }
-      );
-    const fps = o.fps ?? 24;
-    const seconds = Math.min(o.maxSeconds ?? 40, Math.max(1, dur));
-    const frames = Math.round(seconds * fps);
-    // pestañas de grabación (modo rápido) con la misma página; la primera solo sirvió para validar y leer el guion
-    const tabs = await Promise.all(
-      Array.from({ length: TABS }, async () => {
-        const t = await isolatedTab(browser, true);
-        await t.setContent(src, { waitUntil: "load", timeout: 20_000 });
-        await t.waitForFunction(() => typeof (window as unknown as Win).__render === "function", { timeout: 15_000 });
-        return t;
-      })
-    );
-    const { ff, done } = encoder(o.ffmpeg ?? "ffmpeg", fps, out);
-    const ready = new Map<number, Buffer>();
-    let next = 0;
-    const flush = async () => {
-      while (ready.has(next)) {
-        const buf = ready.get(next)!;
-        ready.delete(next++);
-        if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
+  return withIsolatedContext(exe, (ctx) => captureIn(ctx, html, out, o));
+}
+
+async function captureIn(ctx: BrowserContext, html: string, out: string, o: CaptureOptions): Promise<CaptureResult> {
+  const page = await isolatedTab(ctx);
+  const src = await withThree(html);
+  await page.setContent(src, { waitUntil: "load", timeout: 20_000 });
+  const dur = await page
+    .waitForFunction(
+      () =>
+        typeof (window as unknown as Win).__render === "function" && Number((window as unknown as Win).__duration) > 0,
+      { timeout: 15_000 }
+    )
+    .then(
+      () => page.evaluate(() => Number((window as unknown as Win).__duration)),
+      () => {
+        throw new Error(
+          "La página no define window.__render(t) y window.__duration: pide al modelo que respete el contrato"
+        );
       }
-    };
-    const t0 = Date.now();
-    await Promise.all(
-      tabs.map(async (tab, k) => {
-        for (let f = k; f < frames; f += TABS) {
-          const b64 = await tab.evaluate(frameAt, f / fps);
-          if (!b64) throw new Error("La página no tiene un canvas que grabar");
-          ready.set(f, Buffer.from(b64, "base64"));
-          await flush();
-        }
-      })
     );
-    await flush();
-    if (process.env.CMS_PROF) console.log("PROF ms/fotograma", Math.round((Date.now() - t0) / frames));
-    ff.stdin.end();
-    await done;
-    const extra = await page.evaluate(() => {
-      const w = window as unknown as { __audio?: unknown; __meta?: unknown };
-      return JSON.parse(JSON.stringify({ audio: w.__audio ?? null, meta: w.__meta ?? null })) as {
-        audio: unknown;
-        meta: unknown;
-      };
-    });
-    return { seconds, frames, audio: extra.audio ?? undefined, meta: extra.meta ?? undefined };
-  } finally {
-    await browser.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
-  }
+  const fps = o.fps ?? 24;
+  const seconds = Math.min(o.maxSeconds ?? 40, Math.max(1, dur));
+  const frames = Math.round(seconds * fps);
+  // pestañas de grabación (modo rápido) con la misma página; la primera solo sirvió para validar y leer el guion
+  const tabs = await Promise.all(
+    Array.from({ length: TABS }, async () => {
+      const t = await isolatedTab(ctx, true);
+      await t.setContent(src, { waitUntil: "load", timeout: 20_000 });
+      await t.waitForFunction(() => typeof (window as unknown as Win).__render === "function", { timeout: 15_000 });
+      return t;
+    })
+  );
+  const { ff, done } = encoder(o.ffmpeg ?? "ffmpeg", fps, out);
+  const ready = new Map<number, Buffer>();
+  let next = 0;
+  const flush = async () => {
+    while (ready.has(next)) {
+      const buf = ready.get(next)!;
+      ready.delete(next++);
+      if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
+    }
+  };
+  const t0 = Date.now();
+  await Promise.all(
+    tabs.map(async (tab, k) => {
+      for (let f = k; f < frames; f += TABS) {
+        const b64 = await tab.evaluate(frameAt, f / fps);
+        if (!b64) throw new Error("La página no tiene un canvas que grabar");
+        ready.set(f, Buffer.from(b64, "base64"));
+        await flush();
+      }
+    })
+  );
+  await flush();
+  if (process.env.CMS_PROF) console.log("PROF ms/fotograma", Math.round((Date.now() - t0) / frames));
+  ff.stdin.end();
+  await done;
+  const extra = await page.evaluate(() => {
+    const w = window as unknown as { __audio?: unknown; __meta?: unknown };
+    return JSON.parse(JSON.stringify({ audio: w.__audio ?? null, meta: w.__meta ?? null })) as {
+      audio: unknown;
+      meta: unknown;
+    };
+  });
+  return { seconds, frames, audio: extra.audio ?? undefined, meta: extra.meta ?? undefined };
 }
 
 /** Guarda el HTML junto al vídeo (para descargarlo o depurarlo). */
@@ -218,8 +200,11 @@ export const saveHtml = (file: string, html: string) => writeFile(file, html, "u
 export async function probeWebgl(html: string, o: { chrome?: string } = {}): Promise<string[]> {
   const exe = o.chrome ?? webglChrome();
   if (!exe) return [];
-  const dir = await mkdtemp(path.join(os.tmpdir(), "webgl-probe-"));
-  const { browser, page } = await isolatedPage(exe, dir);
+  return withIsolatedContext(exe, (ctx) => probeIn(ctx, html));
+}
+
+async function probeIn(ctx: BrowserContext, html: string): Promise<string[]> {
+  const page = await isolatedTab(ctx);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e instanceof Error ? e.message : String(e)));
   try {
@@ -255,9 +240,6 @@ export async function probeWebgl(html: string, o: { chrome?: string } = {}): Pro
       }
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
-  } finally {
-    await browser.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
   }
   return [...new Set(errors)].slice(0, 5);
 }
