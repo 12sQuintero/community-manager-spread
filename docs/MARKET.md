@@ -29,6 +29,16 @@ Solo con el motor de render nativo. Los datos son informativos, pueden tener ret
 
 Stooq se descartó: bloquea las peticiones automáticas con una comprobación de JavaScript.
 
+## Primer fotograma de marca (feed uniforme)
+
+Con `CHANNEL_BRAND` (o `brand` en `buildNativePlan`), la portada de apertura lleva arriba una cabecera FIJA: el «?» del canal en pixel-art y
+el nombre en el color de acento, en el mismo sitio y tamaño en todos los vídeos y sin animar, para que el perfil se vea uniforme y la marca
+se lea incluso en la cuadrícula. El destello de acento golpea en el segundo fotograma, así que el fotograma 0 (el que muchas plataformas
+toman de miniatura si no se elige otra) sale limpio. Como el cierre, la portada lleva las diagonales de la marca: de fondo y quietas desde el
+fotograma 0, más los dos barridos en sentidos opuestos. Y el «?» del canal en GRANDE abajo: ya asoma en el fotograma 0 y termina de salir
+desde fuera de la pantalla, con un rebote, hasta quedar justo debajo del titular (si el titular es tan largo que no cabe la cara, no se
+pone). Código: `brandCover`, `brandHeader` y `bigMascot` en `native/composition/opener.ts`; las líneas, `diagonalSvg` en `brand/sting.ts`.
+
 ## Portadas (miniaturas) con el título
 
 En `/admin → Vídeos → (un vídeo)`, tarjeta **Portada (miniatura)**: escribe el título que quieres sobre la imagen (por defecto, el del vídeo),

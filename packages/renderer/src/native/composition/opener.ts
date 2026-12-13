@@ -7,6 +7,8 @@ import { anim } from "../../motion.js";
 import { alpha, circ, grad, mixHex } from "./paint.js";
 import { keyWords } from "../domain/editorial.js";
 import { grainNode } from "./effects.js";
+import { mascotSvg } from "../../brand/mascot.js";
+import { diagonals, diagonalSvg } from "../../brand/sting.js";
 
 /** Segundos que la miniatura ocupa la apertura antes de que la cámara la atraviese (el titular disruptivo arranca entonces). */
 export const OPENER_LEAD = 0.9;
@@ -80,6 +82,100 @@ export function openerGroup(
 }
 
 /**
+ * Cabecera de marca de la portada: el «?» del canal y su nombre, centrados arriba (entre el 3,5 % y el 12 % del alto), quietos desde el fotograma 0.
+ * Es lo que hace reconocible el feed: todos los vídeos abren con la marca en el mismo sitio, con la misma letra y color.
+ */
+export function brandHeader(brand: string, width: number, height: number, pal: Pal): N[] {
+  const cell = Math.round(height / 175); // 11 px en 1920: se lee en la cuadrícula del perfil
+  const mw = 9 * cell,
+    mh = 14 * cell;
+  const fs = Math.round(height / 26); // 74 px en 1920
+  const tw = Math.round(brand.length * fs * 0.58);
+  const x0 = Math.round(width / 2 - (mw + 20 + tw) / 2);
+  const y = Math.round(height * 0.035);
+  return [
+    { k: "svg", x: x0, y, w: mw, h: mh, st: { svg: mascotSvg(cell, pal.bg0, false) } },
+    {
+      k: "text",
+      x: x0 + mw + 20,
+      y: Math.round(y + mh * 0.32),
+      w: 0,
+      st: { text: brand, fs, fw: 900, lh: 1, color: pal.a, ha: "left", va: "middle", ls: 0.01 }
+    }
+  ];
+}
+
+/** Tween del plan: [propiedad, desde, hasta, instante, duración, curva]. */
+const tw = (...[p, f, to, at, d, e = "power2.out"]: [string, number, number, number, number, string?]) => ({
+  p,
+  f,
+  t: to,
+  at: r3(at),
+  d,
+  e
+});
+
+/**
+ * Fondo de marca de la portada, la misma firma visual que el cierre: las diagonales de la marca quietas desde el fotograma 0
+ * (feed uniforme), los dos barridos en sentidos opuestos del cierre, la cabecera con el «?» y el nombre y el «?» grande abajo.
+ */
+function brandCover(
+  g: N,
+  brand: string,
+  f: { width: number; height: number; pal: Pal; t0: number; under: number; titleEnd: number }
+) {
+  const { width, height, pal, t0 } = f;
+  const lines: N = {
+    k: "svg",
+    x: -width * 0.55,
+    y: 0,
+    w: width * 2,
+    h: height,
+    st: { svg: diagonalSvg(width * 2, height), stretch: true }
+  };
+  anim(lines, { opacity: 0.22 }, { opacity: 0.22, duration: 0 }, 0);
+  // barridos y cabecera por debajo del titular (tras el destello); las líneas quietas, justo encima del fondo
+  g.kids!.splice(
+    f.under,
+    0,
+    diagonals(width, height, t0 + 0.06, 1, tw),
+    diagonals(width, height, t0 + 0.46, -1, tw),
+    ...brandHeader(brand, width, height, pal)
+  );
+  g.kids!.splice(1, 0, lines);
+  // el «?» grande sale por abajo hasta el titular, delante de todo
+  const big = bigMascot(f.titleEnd, f);
+  if (big) g.kids!.push(big);
+}
+
+/**
+ * El «?» grande de la portada: centrado, con la cabeza a 60 px bajo el titular y el resto saliéndose por abajo. En el fotograma 0 ya
+ * asoma (la miniatura lo lleva) y termina de emerger con un rebote. Sin sitio para enseñar al menos ojos y boca, no se pone.
+ */
+export function bigMascot(
+  titleBottom: number,
+  f: { width: number; height: number; pal: Pal; t0?: number }
+): N | undefined {
+  const { width, height, pal, t0 = 0 } = f;
+  const cell = Math.round(width * 0.075); // 81 px en 1080: 729 × 1134
+  const top = Math.round(titleBottom + 60);
+  const visible = height - top;
+  if (visible < 7 * cell) return undefined;
+  const mw = 9 * cell,
+    mh = 14 * cell;
+  const n: N = {
+    k: "svg",
+    x: Math.round(width / 2 - mw / 2),
+    y: top,
+    w: mw,
+    h: mh,
+    st: { svg: mascotSvg(cell, pal.bg0, false) }
+  };
+  anim(n, { y: Math.round(visible * 0.3) }, { y: 0, duration: 0.6, ease: "back.out(1.6)" }, r3(t0 + 0.08));
+  return n;
+}
+
+/**
  * Portada de apertura «disruptiva». El PRIMER fotograma ya trae contenido (no hay entrada desde vacío):
  *  fase 1 (0 s)   : la palabra/cifra principal enorme, con golpe de escala y destello de acento;
  *  fase 2 (0,45 s): la segunda palabra principal, si la hay;
@@ -98,6 +194,8 @@ export function coverGroup(o: {
   grain?: boolean;
   /** Inicio de las fases (s): con apertura de miniatura, el titular arranca cuando la cámara la atraviesa. */
   t0?: number;
+  /** Nombre del canal: cabecera FIJA de marca (el «?» + el nombre) en el mismo sitio en todos los vídeos (feed uniforme). */
+  brand?: string;
 }): N {
   const { width, height, pal, intro } = o;
   const t0 = o.t0 ?? 0;
@@ -129,10 +227,13 @@ export function coverGroup(o: {
   g.kids!.push(circ(width / 2, height * 0.3, width * 0.95, pal.a, 0.18));
   const grainC = o.grain === false ? undefined : grainNode(width, height, 0.55);
   if (grainC) g.kids!.push(grainC);
-  // destello de acento en el primer instante: el golpe que para el scroll
+  // destello de acento justo DESPUÉS del primer fotograma: el golpe que para el scroll, pero el fotograma 0 (el que muchas
+  // plataformas usan de miniatura) sale limpio, igual en todos los vídeos
   const flash: N = { k: "rect", x: 0, y: 0, w: width, h: height, st: { fill: alpha(pal.a, "44") } };
-  anim(flash, { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "power2.out" }, t0);
+  anim(flash, { opacity: 0 }, { opacity: 0, duration: 0 }, 0);
+  anim(flash, { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "power2.out" }, r3(t0 + 1 / 24));
   g.kids!.push(flash);
+  const under = g.kids!.length; // lo de la marca va aquí debajo del titular (ver brandCover)
 
   const avail = (width - 2 * o.pad) * 0.9; // el golpe de escala (1,12×) sigue cabiendo en el ancho
   const sizes = keys.map((kw, n) =>
@@ -194,6 +295,7 @@ export function coverGroup(o: {
     g.kids!.push(node);
     y += fs * 1.05;
   });
+  let titleEnd = y; // dónde acaba el titular (debajo emerge el «?» grande)
   if (rest || !keys.length) {
     const flow: N = {
       k: "flow",
@@ -218,7 +320,10 @@ export function coverGroup(o: {
     // el titular completo ya está en el primer fotograma: las palabras no se animan (cada una va recortada en su máscara)
     flowWs.forEach((_, k) => flow.kids!.push({ k: "flowword", st: { i: k } }));
     g.kids!.push(flow);
+    titleEnd = flow.y! + flowLines * fsz * 1.1;
   }
+  // con marca: el «?» del canal en GRANDE abajo, saliendo de fuera de la pantalla hasta quedar justo debajo del titular
+  if (o.brand?.trim()) brandCover(g, o.brand.trim(), { width, height, pal, t0, under, titleEnd });
   // salida corta (0,2 s): cuantos menos fotogramas mezclen portada y escena, menos probable que la plataforma elija uno
   // «desvaído» como miniatura (pasaba con 0,5 s: «Precios de la ram»)
   anim(g, { opacity: 1, scale: 1 }, { opacity: 0, scale: 1.06, duration: 0.2, ease: "power2.in" }, r3(intro - 0.2));

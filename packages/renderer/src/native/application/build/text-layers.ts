@@ -116,7 +116,8 @@ export function paintTextLayers(
         intro: INTRO,
         center: 0.3,
         grain: i.grain,
-        t0: opLead
+        t0: opLead,
+        brand: i.brand
       })
     );
     const op = opLead ? openerGroup(i.opener!, width, height, pal) : undefined;

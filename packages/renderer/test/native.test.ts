@@ -522,10 +522,10 @@ describe("portada disruptiva: palabra principal enorme desde el primer fotograma
     const tw = key.tw ?? [];
     expect(tw.some((t) => t.p === "op" && t.at === 0)).toBe(false);
     expect(tw.find((t) => t.p === "s")).toMatchObject({ at: 0, f: 1.12, t: 1 }); // golpe de escala en el instante 0
-    // destello de acento en el primer instante
+    // destello de acento en el SEGUNDO fotograma (el 0 sale limpio para la miniatura del feed)
     expect(
       (g.kids ?? []).some(
-        (n) => n.k === "rect" && (n.tw ?? []).some((t) => t.p === "op" && t.f === 1 && t.t === 0 && t.at === 0)
+        (n) => n.k === "rect" && (n.tw ?? []).some((t) => t.p === "op" && t.f === 1 && t.t === 0 && t.at === 0.042)
       )
     ).toBe(true);
   });

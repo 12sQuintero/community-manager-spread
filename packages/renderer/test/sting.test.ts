@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildNativePlan } from "../src/index.js";
+import type { N } from "../src/native/domain/plan.js";
 import { STING_SEC } from "../src/brand/sting.js";
 
 const base = {
@@ -62,5 +63,54 @@ describe("palabra clave cinética de los subtítulos", () => {
     });
     expect(heights[0]).toBeLessThan(heights[1]!);
     expect(heights[1]).toBeLessThan(heights[2]!);
+  });
+});
+
+/** Todos los nodos de un árbol. */
+const all = (n: N, out: N[] = []): N[] => {
+  out.push(n);
+  for (const k of n.kids ?? []) all(k, out);
+  return out;
+};
+
+/** Nodos de la portada de apertura (con o sin marca). */
+const cover = (brand?: string) => {
+  const plan = buildNativePlan({ ...base, brand, viral: { hook: true } }).plan;
+  return all(plan.root.kids!.find((n) => n.st?.layer && n.vis?.[0] === 0)!);
+};
+
+describe("primer fotograma de marca (feed uniforme)", () => {
+  it("con marca: el «?» y el nombre del canal, quietos y visibles desde el fotograma 0; sin marca, nada", () => {
+    const nodes = cover("Canal de Ejemplo");
+    const name = nodes.find((n) => n.st?.text === "Canal de Ejemplo")!;
+    expect(name.tw ?? []).toEqual([]); // no se anima: igual en todos los vídeos
+    expect(name.y!).toBeLessThan(1920 * 0.15);
+    expect(nodes.some((n) => n.k === "svg" && String(n.st?.svg).includes("crispEdges"))).toBe(true);
+    expect(cover().some((n) => n.st?.text === "Canal de Ejemplo")).toBe(false);
+  });
+  it("el destello golpea en el segundo fotograma: el fotograma 0 sale limpio", () => {
+    const flash = cover("Canal de Ejemplo").find((n) => n.k === "rect" && n.tw?.some((t) => t.p === "op" && t.f === 1))!;
+    expect(flash.tw![0]).toMatchObject({ p: "op", t: 0, at: 0, d: 0 });
+    expect(flash.tw!.find((t) => t.f === 1)!.at).toBeGreaterThan(0);
+  });
+  it("como el cierre: diagonales de la marca de fondo desde el fotograma 0 y dos barridos en sentidos opuestos", () => {
+    const nodes = cover("Canal de Ejemplo");
+    const diag = nodes.filter((n) => n.k === "svg" && String(n.st?.svg).includes("<line"));
+    expect(diag).toHaveLength(3);
+    expect(diag.filter((n) => n.tw?.some((t) => t.p === "x"))).toHaveLength(2); // los barridos
+    expect(cover().some((n) => String(n.st?.svg).includes("<line"))).toBe(false);
+  });
+  it("el «?» grande emerge desde fuera por abajo hasta quedar bajo el titular (y ya asoma en el fotograma 0)", async () => {
+    const { bigMascot } = await import("../src/native/composition/opener.js");
+    const { PALETTES } = await import("../src/design.js");
+    const m = bigMascot(900, { width: 1080, height: 1920, pal: PALETTES.gold })!;
+    expect(m.y).toBe(960);
+    expect(m.y! + m.h!).toBeGreaterThan(1920); // se sale por abajo
+    const rise = m.tw!.find((t) => t.p === "y")!;
+    expect(rise.f).toBeGreaterThan(0);
+    expect(m.y! + rise.f!).toBeLessThan(1920); // en el fotograma 0 ya se ve
+    expect(rise.t).toBe(0);
+    expect(bigMascot(1500, { width: 1080, height: 1920, pal: PALETTES.gold })).toBeUndefined(); // sin sitio para la cara, no se pone
+    expect(cover("Canal de Ejemplo").some((n) => n.k === "svg" && n.w! > 600)).toBe(true);
   });
 });

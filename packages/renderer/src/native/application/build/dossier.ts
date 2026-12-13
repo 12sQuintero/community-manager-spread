@@ -75,7 +75,8 @@ export function buildDossierNativePlan(
         intro: r3(3.0 + opLead * 0.6),
         center: 0.3,
         grain: i.grain,
-        t0: opLead
+        t0: opLead,
+        brand: i.brand
       })
     );
     const op = opLead ? openerGroup(i.opener!, width, height, pal) : undefined;

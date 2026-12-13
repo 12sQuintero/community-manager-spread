@@ -14,11 +14,29 @@ interface StingPal {
   bad: string;
 }
 
+/** Trazos de la firma (dorados y blancos, inclinados): los comparten el cierre y la apertura del canal. */
+const LINES = [
+  [0.12, 10, "#ffb000", 0.9],
+  [0.3, 3, "#ffffff", 0.35],
+  [0.46, 18, "#ffb000", 0.55],
+  [0.62, 4, "#ffffff", 0.5],
+  [0.8, 8, "#ffb000", 0.35]
+] as const;
+
+/** SVG de `sw` × `H` con las líneas diagonales de la marca. */
+export function diagonalSvg(sw: number, H: number): string {
+  const body = LINES.map(([f, w, c, o]) => {
+    const x = f * sw;
+    return `<line x1="${x}" y1="${H}" x2="${x + H * 0.58}" y2="0" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round"/>`;
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sw} ${H}" width="${sw}" height="${H}">${body}</svg>`;
+}
+
 /**
  * Líneas diagonales de transición sobre el fondo de la firma: trazos dorados y blancos que barren en diagonal (dos tandas en
  * sentidos opuestos), por detrás del «?». Dan movimiento al fondo negro sin quitarle protagonismo al logo.
  */
-function diagonals(
+export function diagonals(
   W: number,
   H: number,
   at: number,
@@ -26,20 +44,7 @@ function diagonals(
   t: (...a: [string, number, number, number, number, string?]) => Tw
 ): N {
   const sw = W * 2;
-  const lines = [
-    [0.12, 10, "#ffb000", 0.9],
-    [0.3, 3, "#ffffff", 0.35],
-    [0.46, 18, "#ffb000", 0.55],
-    [0.62, 4, "#ffffff", 0.5],
-    [0.8, 8, "#ffb000", 0.35]
-  ] as const;
-  const body = lines
-    .map(([f, w, c, o]) => {
-      const x = f * sw;
-      return `<line x1="${x}" y1="${H}" x2="${x + H * 0.58}" y2="0" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round"/>`;
-    })
-    .join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sw} ${H}" width="${sw}" height="${H}">${body}</svg>`;
+  const svg = diagonalSvg(sw, H);
   return {
     k: "svg",
     x: dir > 0 ? -sw : W,
