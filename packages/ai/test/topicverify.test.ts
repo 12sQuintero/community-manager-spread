@@ -170,3 +170,15 @@ describe("apertura única del guion de un informe verificado", () => {
     expect(contrastPrompt("texto normal")).not.toMatch(/APERTURA Y CIERRE/);
   });
 });
+
+describe("sección WebGL: extracción del HTML del modelo", () => {
+  it("quita vallas de código y texto alrededor; sin documento devuelve undefined", async () => {
+    const { extractHtml, WEBGL_SYSTEM } = await import("../src/webgl.js");
+    expect(extractHtml("Aquí va:\n```html\n<!doctype html><html><body>x</body></html>\n```\nListo")).toBe(
+      "<!doctype html><html><body>x</body></html>"
+    );
+    expect(extractHtml("solo texto")).toBeUndefined();
+    expect(WEBGL_SYSTEM).toMatch(/window\.__render/);
+    expect(WEBGL_SYSTEM).toMatch(/Sin recursos externos/);
+  });
+});

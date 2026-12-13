@@ -10,6 +10,7 @@ import { clips } from "../features/clips.js";
 import { retencion } from "../features/analytics.js";
 import { auditoria } from "../features/audit.js";
 import { producto } from "../features/product.js";
+import { webgl } from "../features/webgl.js";
 
 export const views = {
   nueva,
@@ -23,5 +24,6 @@ export const views = {
   clips,
   retencion,
   auditoria,
-  producto
+  producto,
+  webgl
 };

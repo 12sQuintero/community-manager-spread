@@ -3604,3 +3604,91 @@ select[aria-label="Ejemplo real con velas de un valor"] {
 .ret-notes li {
   margin: 0.25rem 0;
 }
+
+/* Sección WebGL (creativa): historial a la izquierda, prompt y vista previa aislada */
+.wg {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.wg-side {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+}
+.wg-hist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.wg-hist li {
+  border: 1px solid var(--line, #2a3142);
+  border-radius: 10px;
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+}
+.wg-hist li.on {
+  border-color: var(--a, #ffb000);
+}
+.wg-open {
+  all: unset;
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+}
+.wg-open span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wg-open:focus-visible {
+  outline: 2px solid var(--a, #ffb000);
+  outline-offset: 2px;
+}
+.wg-main {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.wg-main textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.wg-out {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.wg-frame {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border: 0;
+  border-radius: 10px;
+  background: #0b0e14;
+  display: block;
+}
+.wg-video video {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 9 / 16;
+  border-radius: 10px;
+  background: #000;
+  display: block;
+}
+@media (max-width: 860px) {
+  .wg,
+  .wg-out {
+    grid-template-columns: 1fr;
+  }
+  .wg-side {
+    position: static;
+    max-height: none;
+  }
+}

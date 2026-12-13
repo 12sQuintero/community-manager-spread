@@ -10,6 +10,7 @@
     "gsap": "3.12.5",
     "hyperframes": "0.10.12",
     "@cms/icons": "*",
-    "@cms/domain": "*"
+    "@cms/domain": "*",
+    "puppeteer-core": "25.19.0"
   }
 }

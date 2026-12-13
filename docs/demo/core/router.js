@@ -24,6 +24,7 @@ export const NAV = [
       ["videos", "Vídeos"],
       ["noticias", "Noticias"],
       ["producto", "Guion de producto"],
+      ["webgl", "WebGL (creativo)"],
       ["clips", "Clips de vídeo"]
     ]
   ],

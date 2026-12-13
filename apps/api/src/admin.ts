@@ -24,6 +24,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 import { registerAdminNet } from "./admin-net.js";
 import { registerAdminOllama } from "./admin-ollama.js";
 import { registerAdminProduct } from "./admin-product.js";
+import { registerAdminWebgl } from "./admin-webgl.js";
 import { safeEq } from "./safe-eq.js";
 import { ADMIN_DIR, panelScripts } from "./admin-files.js";
 
@@ -43,10 +44,14 @@ export const PANEL_BUILD = createHash("sha1")
   .slice(0, 7);
 /** Rutas que no llevan x-api-key: el HTML/JS/CSS (inertes, sin datos) y los vídeos con enlace firmado y caducable. */
 export const isPublicAdminPath = (url: string) =>
-  Object.hasOwn(STATIC, url) || url.startsWith("/media/") || url.startsWith("/oauth/callback/");
+  Object.hasOwn(STATIC, url) ||
+  url.startsWith("/media/") ||
+  url.startsWith("/oauth/callback/") ||
+  url.startsWith("/webgl-frame/") ||
+  url.startsWith("/webgl-media/");
 
 const CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src 'self'; frame-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const sign = (key: string, id: string, exp: number) =>
   createHmac("sha256", key).update(`media:${id}:${exp}`).digest("hex");
 const lim = (v: unknown, d = 50, max = 200) => {
@@ -167,6 +172,7 @@ export function registerAdmin(app: FastifyInstance, config: Config, pool: Pool) 
   registerAdminFeeds(app, pool);
   registerAdminOllama(app, config, pool);
   registerAdminProduct(app, config);
+  registerAdminWebgl(app, config, pool, (id, exp) => sign(config.API_KEY, `webgl-${id}`, exp));
   registerAdminNet(app);
   registerAdminSources(app, config, pool);
   registerAdminDossier(app, config, pool);

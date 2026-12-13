@@ -167,6 +167,7 @@ export const ICONS = {
   videos: "M4 5h16v14H4zM10 9l5 3-5 3z",
   noticias: "M5 4h12v16H7a2 2 0 01-2-2zM17 8h3v10a2 2 0 01-2 2M8 8h6M8 12h6M8 16h4",
   producto: "M4 9h16v10a1 1 0 01-1 1H5a1 1 0 01-1-1zM4 9l2-4 2.7 4M8.7 9l2-4 2.7 4M13.4 9l2-4 2.7 4",
+  webgl: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5",
   clips: "M4 6h12a2 2 0 012 2v8a2 2 0 01-2 2H4zM18 10l4-2v8l-4-2",
   publicaciones: "M21 3L3 11l7 3 3 7zM10 14l11-11",
   cuentas:

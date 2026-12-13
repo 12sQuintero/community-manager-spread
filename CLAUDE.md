@@ -22,6 +22,7 @@ Clips de vídeo en escenas (Pixabay/NASA/biblioteca/Telegram): ya implementado, 
 Reglas que ya se decidieron (no reabrir sin motivo):
 
 - La IA **no escribe HTML/JS** que se ejecute en el render: produce un plan JSON validado que compila nuestro código.
+  Excepción decidida por el propietario: la sección «WebGL (creativo)» del panel, siempre aislada (ver [docs/WEBGL.md](docs/WEBGL.md)).
 - Todo texto mostrado en el vídeo debe figurar **literalmente** en la fuente; nunca se retrata a personas reales.
 - Los commits siguen Conventional Commits; los scripts `.ps1` deben funcionar en Windows PowerShell 5.1 (UTF-8 con BOM).
 - Sandbox: Openverse y Wikimedia están bloqueados; usa `curl` desde el contenedor para webs permitidas (el agente

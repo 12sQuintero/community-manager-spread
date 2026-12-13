@@ -253,6 +253,7 @@ export {
   type ProductScriptOptions,
   type ProductScriptResult
 } from "./product.js";
+export { extractHtml, generateWebglScene, WEBGL_SYSTEM, type WebglOptions } from "./webgl.js";
 
 import { literalScript } from "./literal.js";
 import { squashLower as norm } from "@cms/domain/text";
