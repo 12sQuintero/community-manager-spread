@@ -76,6 +76,7 @@ const r = buildNativePlan({
   images: [],
   ...(indicator ? { indicator } : { market }),
   tutorial: true,
+  brand: process.env.BRAND,
   direction: { palette: "terminal", background: "grid" },
   viral: { hook: false, punch: false, sfx: false, cta: false }
 } as never);

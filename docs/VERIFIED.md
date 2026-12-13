@@ -2855,3 +2855,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Cambio (decisión del usuario: queda el titular animado):** `RENDER_OPENER` pasa a `false` por defecto en `packages/config`, `docker.env.example` y `docker-compose.full.yml`; `docs/NATIVE.md` lo explica. Con `true` vuelve la miniatura. El dossier con cifra de gancho ya no usaba portada (V-321o).
 - **Observado:** `tsc`, tests de config y workers pasan. Un `docker.env` existente con `RENDER_OPENER=true` mantiene la miniatura: hay que cambiarlo a mano.
 - **NOT_RUN:** render real de un vídeo normal tras el cambio.
+
+### V-321r · Firma final del canal (la «guinda» de motion graphics)
+
+- **Qué:** `withSting` (`packages/renderer/src/brand/sting.ts`) añade a TODOS los planes nativos (noticias, Tema, dossier, tutorial) 1,2 s tras el final: fondo oscuro, el «?» del narrador entra con la mueca (golpe `back.out`), se endereza a los 0,5 s y aparece el nombre del canal (`CHANNEL_BRAND`) debajo, con un «pop». La barra de progreso sigue encima y llega al último fotograma. `sting: false` la quita; sin `viral.sfx` no suena. El «?» vive ahora en `packages/renderer/src/brand/mascot.ts` (los scripts del logo y el banner lo reexportan). Idea de referencia: el artículo de Domestika sobre motion graphics (el movimiento para destacar y hacer memorable el logo).
+- **Observado:** render del Short del S&P 500: vídeo de 31,2 s (antes 30,0); fotogramas a 30,0 / 30,3 / 30,6 / 31,0 s: mueca → enderezado → «Canal de Ejemplo». Tests del renderer (2 nuevos), workers y trinquete pasan.
+- **NOT_RUN:** render desde el panel con Docker reconstruido; HyperFrames no lleva firma (solo motor nativo).

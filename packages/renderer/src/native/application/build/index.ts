@@ -20,6 +20,8 @@ import { paintNarrator } from "./narrator.js";
 import { paintTextLayers } from "./text-layers.js";
 import { paintFooter } from "./footer.js";
 import { assemble } from "./assemble.js";
+import { withSting } from "../../../brand/sting.js";
+import { PALETTES } from "../../../design.js";
 
 export { buildDossierNativePlan } from "./dossier.js";
 export { writeNativePlan } from "./write.js";
@@ -30,7 +32,16 @@ export interface NativeBuildOut {
 }
 
 export function buildNativePlan(i: BuildProjectInput): NativeBuildOut {
-  return goldenTap("buildNativePlan", buildNativePlanImpl(i));
+  return goldenTap("buildNativePlan", signed(i, buildNativePlanImpl(i)));
+}
+
+/** Firma final del canal (el «?» animado, 1,2 s) detrás de la voz; `sting: false` la quita. */
+function signed(i: BuildProjectInput, out: NativeBuildOut): NativeBuildOut {
+  if (i.sting === false) return out;
+  const pal = PALETTES[out.result.palette as keyof typeof PALETTES];
+  if (!pal) return out;
+  const plan = withSting(out.plan, pal, i.brand ?? "", i.viral?.sfx !== false);
+  return { plan, result: { ...out.result, durationSec: plan.duration } };
 }
 
 export function buildNativePlanImpl(i: BuildProjectInput): NativeBuildOut {
