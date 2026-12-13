@@ -3136,3 +3136,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Qué:** a petición del usuario, dos escenas de contexto nuevas: «source» (periódico o informe con el nombre literal de la fuente que cita la voz) y «money» (moneda con su símbolo y billetes cayendo cuando se nombra una divisa).
 - **Observado:** vídeo del peso por fotogramas: «Según The Rio Times» → periódico con la cabecera «The Rio Times» y una línea subrayada; «el 3 de diciembre» → calendario; «un dólar más fuerte» → moneda «$» girando y billetes cayendo; «la caída del peso» → «$». Primer intento: la expresión regular no reconocía «Según» con mayúscula ni «el análisis de XTB» (corregido). Tests de detección (prensa/informe, sin nombre propio → nada; primera moneda nombrada) y del plan. Enviado por Telegram.
 - **NOT_RUN:** logotipo real de la cabecera (se usa solo el nombre, en letra del canal); otras monedas más allá de dólar, euro, libra, yen, bolívar, real y peso.
+
+### V-321ω6 · Porcentaje, riesgo y el nombre del canal en los subtítulos
+
+- **Qué:** a petición del usuario: escena «percent» (contador + anillo de marcas proporcional), escena «risk» (medidor con aguja en la zona roja) y, cuando la voz dice «¿Por qué baja?», el subtítulo con los colores del canal (blanco y «cae?» en rojo #ef5350 con golpe). El motor admite color propio por palabra (`c`) y que se mantenga (`h`).
+- **Observado:** vídeo del peso por fotogramas: 15,4 s «¿Por qué **cae?**» con «cae?» en rojo; 24,6 s «5,092 %» con 3 de 50 marcas encendidas (5 % real); 31 s medidor de riesgo con la aguja temblando en el rojo. Motor recompilado (33 tests de Rust). Enviado por Telegram.
+- **NOT_RUN:** el medidor de riesgo no representa un nivel medido (es ilustrativo); porcentajes de más de 100 llenan el anillo entero.

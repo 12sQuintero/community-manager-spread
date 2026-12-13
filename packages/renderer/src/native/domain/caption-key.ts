@@ -28,10 +28,45 @@ export function captionKeyIndex(words: string[]): number {
   return num >= 0 ? num : clean.findIndex((w) => THESIS_WORDS.has(w));
 }
 
-/** Palabras de un subtítulo para el motor, con la palabra clave marcada (`k: 1`). */
+const bare = (w: string) =>
+  w
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "");
+
+/** Colores del nombre del canal (los del banner): blanco y, en la última palabra, el rojo de marca. */
+export const BRAND_CAPTION = { ink: "#ffffff", punch: "#ef5350" };
+
+/** Dónde aparece el nombre del canal (≥ 2 palabras) dentro de un subtítulo: [primera, última] palabra; undefined si no está. */
+export function brandSpan(words: string[], brand?: string): [number, number] | undefined {
+  const b = (brand ?? "").split(/\s+/).map(bare).filter(Boolean);
+  if (b.length < 2) return undefined;
+  const w = words.map(bare);
+  for (let k = 0; k + b.length <= w.length; k++) if (b.every((x, j) => w[k + j] === x)) return [k, k + b.length - 1];
+  return undefined;
+}
+
+/**
+ * Palabras de un subtítulo para el motor, con la palabra clave marcada (`k: 1`). Si el subtítulo dice el NOMBRE DEL CANAL
+ * («¿Por qué baja?»), va con sus colores: en blanco y la última palabra en el rojo de marca, con golpe, y el color se queda (`h`).
+ */
 export function keyed(
-  ws: { text: string; start: number; end: number }[]
-): { t: string; s: number; e: number; k?: 1 }[] {
-  const key = captionKeyIndex(ws.map((w) => w.text));
-  return ws.map((w, j) => ({ t: w.text, s: r3(w.start), e: r3(w.end), ...(j === key ? { k: 1 as const } : {}) }));
+  ws: { text: string; start: number; end: number }[],
+  brand?: string
+): { t: string; s: number; e: number; k?: 1; c?: string; h?: 1 }[] {
+  const span = brandSpan(
+    ws.map((w) => w.text),
+    brand
+  );
+  const key = span ? span[1] : captionKeyIndex(ws.map((w) => w.text));
+  return ws.map((w, j) => ({
+    t: w.text,
+    s: r3(w.start),
+    e: r3(w.end),
+    ...(j === key ? { k: 1 as const } : {}),
+    ...(span && j >= span[0] && j <= span[1]
+      ? { c: j === span[1] ? BRAND_CAPTION.punch : BRAND_CAPTION.ink, h: 1 as const }
+      : {})
+  }));
 }

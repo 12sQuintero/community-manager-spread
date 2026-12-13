@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 pub struct Sprite { pub pm: Pixmap, pub ox: f32, pub oy: f32, pub sc: f32, pub soft: bool }
 
-pub struct WordPrep { pub white: Sprite, pub acc: Sprite, pub x: f32, pub y: f32, pub s: f32, pub e: f32, pub key: bool }
+pub struct WordPrep { pub white: Sprite, pub acc: Sprite, pub x: f32, pub y: f32, pub s: f32, pub e: f32, pub key: bool, pub hold: bool }
 
 pub enum Extra {
     Fx(String),
@@ -299,9 +299,12 @@ pub fn prepare(n: &Node, f: &Fonts, fps: u32, dur: f32, w: u32, h: u32) -> Prep 
         "words" => {
             // línea de subtítulos con palabra activa resaltada: cada palabra tiene su sprite blanco (con sombra) y su sprite de acento
             let st = tstyle(n);
-            let words: Vec<(String, f32, f32, bool)> = n.v("words").and_then(|v| v.as_array()).map(|a| a.iter().map(|e| (
+            // por palabra: texto, inicio, fin, `k` (clave: golpe), `c` (color propio al decirse, en vez del acento) y `h` (ese color se queda)
+            let words: Vec<(String, f32, f32, bool, Option<String>, bool)> = n.v("words").and_then(|v| v.as_array()).map(|a| a.iter().map(|e| (
                 e.get("t").and_then(|x| x.as_str()).unwrap_or("").to_string(), e.get("s").and_then(|x| x.as_f64()).unwrap_or(0.0) as f32, e.get("e").and_then(|x| x.as_f64()).unwrap_or(0.0) as f32,
-                e.get("k").and_then(|x| x.as_f64()).unwrap_or(0.0) > 0.0)).collect()).unwrap_or_default();
+                e.get("k").and_then(|x| x.as_f64()).unwrap_or(0.0) > 0.0,
+                e.get("c").and_then(|x| x.as_str()).map(|x| x.to_string()),
+                e.get("h").and_then(|x| x.as_f64()).unwrap_or(0.0) > 0.0)).collect()).unwrap_or_default();
             let text = words.iter().map(|w| w.0.as_str()).collect::<Vec<_>>().join(" ");
             let lay = f.layout(&text, &st);
             let lh = st.lh * st.fs;
@@ -312,9 +315,10 @@ pub fn prepare(n: &Node, f: &Fonts, fps: u32, dur: f32, w: u32, h: u32) -> Prep 
             let mut out = vec![];
             for (i, wb) in lay.words.iter().enumerate() {
                 let (wp, wx, wy) = f.render_run(&wb.text, &st, "#ffffff");
-                let (ap, ax, ay) = f.render_run(&wb.text, &acc_st, &accent);
-                let (s, e, key) = words.get(i).map(|w| (w.1, w.2, w.3)).unwrap_or((0.0, 0.0, false));
-                out.push(WordPrep { white: Sprite { pm: wp, ox: wx, oy: wy, sc: 1.0, soft: false }, acc: Sprite { pm: ap, ox: ax, oy: ay, sc: 1.0, soft: false }, x: wb.x, y: wb.line as f32 * lh, s, e, key });
+                let own = words.get(i).and_then(|w| w.4.clone());
+                let (ap, ax, ay) = f.render_run(&wb.text, &acc_st, own.as_deref().unwrap_or(&accent));
+                let (s, e, key, hold) = words.get(i).map(|w| (w.1, w.2, w.3, w.5)).unwrap_or((0.0, 0.0, false, false));
+                out.push(WordPrep { white: Sprite { pm: wp, ox: wx, oy: wy, sc: 1.0, soft: false }, acc: Sprite { pm: ap, ox: ax, oy: ay, sc: 1.0, soft: false }, x: wb.x, y: wb.line as f32 * lh, s, e, key, hold });
             }
             extra = Extra::Words(out);
         }
@@ -625,7 +629,7 @@ fn draw_self(p: &Prep, cv: &mut Pixmap, tf: Transform, a: f32, mask: Option<&Mas
         Extra::Words(ws) => {
             for wd in ws {
                 let (s, e) = (wd.s, wd.e.max(wd.s + 0.08));
-                let (white_a, acc_a) = if t < s { (0.72, 0.0) } else if t < s + 0.07 { let k = (t - s) / 0.07; (0.72 + 0.28 * k, k) } else if t < e { (1.0, 1.0) } else if t < e + 0.2 { (1.0, 1.0 - (t - e) / 0.2) } else { (1.0, 0.0) };
+                let (white_a, acc_a) = if t < s { (0.72, 0.0) } else if t < s + 0.07 { let k = (t - s) / 0.07; (0.72 + 0.28 * k, k) } else if t < e || wd.hold { (1.0, 1.0) } else if t < e + 0.2 { (1.0, 1.0 - (t - e) / 0.2) } else { (1.0, 0.0) };
                 // palabra clave (cifra o tesis): crece y golpea mientras se dice (≈ 0,45 s), centrada en sí misma
                 let mut wtf = tf;
                 let pop = 0.45;

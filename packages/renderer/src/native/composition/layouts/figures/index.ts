@@ -5,3 +5,4 @@ export { sceneIndic } from "./indic.js";
 export { sceneChange } from "./change.js";
 export { sceneStat } from "./stat.js";
 export { sceneCompare } from "./compare.js";
+export { scenePercent } from "./percent.js";

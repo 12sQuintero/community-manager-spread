@@ -1,6 +1,6 @@
 /** Tipos de las escenas planificadas (los comparten los dos motores). */
 import type { ChartSync } from "../native/domain/chart-reveal.js";
-import type { SourceMention } from "../native/domain/context-mention.js";
+import type { ContextScene } from "../native/domain/context-mention.js";
 import type { ScoreData } from "./score.js";
 export type { ScoreData };
 import type { Mood, Pal, TransitionName } from "../design.js";
@@ -32,6 +32,8 @@ export type Layout =
   | "date"
   | "source"
   | "money"
+  | "percent"
+  | "risk"
   | "map"
   | "concept"
   | "local"
@@ -284,7 +286,7 @@ export interface PersonScene {
   source: string;
 }
 
-export interface PlannedScene {
+export interface PlannedScene extends ContextScene {
   layout: Layout;
   /** Gráfico al ritmo de la voz (ver native/application/build/chart-sync.ts). */
   sync?: ChartSync;
@@ -292,10 +294,7 @@ export interface PlannedScene {
   art?: ArtResult;
   chart?: ChartSeries;
   score?: ScoreData;
-  /** Fecha dicha (ISO), fuente citada y símbolo de la moneda para las escenas «date», «source» y «money». */
-  date?: string;
-  source?: SourceMention;
-  money?: string;
+
   indicator?: IndicatorScene;
   quake?: QuakeScene;
   /** Concepto de bolsa ilustrado (id del registro y rótulo literal del texto). Solo motor nativo. */

@@ -273,7 +273,17 @@ no ha llegado); fechas imposibles no cuentan. En las frases de datos manda el gr
 - **Moneda nombrada** («un dólar más fuerte», «el euro», «el bolívar»): escena «money», una moneda con su símbolo que gira sobre su
   canto y billetes con ese símbolo que caen detrás.
 
-Prioridad en un tramo de contexto: fuente → fecha (calendario) → moneda → iconos. En las frases de datos manda el gráfico.
+- **Porcentaje dicho** que no es del gráfico («el bono en el 5,092 por ciento»): escena «percent», un contador que sube hasta la cifra
+  con sus decimales dentro de un anillo de 50 marcas que se encienden hasta la proporción real (cada marca = 2 %), con un «%» detrás.
+- **Riesgo** («riesgo país», «incertidumbre», «volatilidad»): escena «risk», un medidor en tres zonas con una aguja que entra en la
+  roja y tiembla, y la señal de aviso latiendo. Ilustra el concepto: sin cifras ni niveles.
+
+Prioridad en un tramo de contexto: fuente → fecha (calendario) → porcentaje → riesgo → moneda → iconos. En las frases de datos manda
+el gráfico.
+
+**Nombre del canal en los subtítulos:** si un subtítulo dice el nombre del canal («¿Por qué baja?»), va con los colores del banner:
+blanco y la última palabra («cae?») en el rojo de marca, con el golpe de palabra clave, y el color se queda (palabras con `c` y `h`
+en el motor).
 Código: `native/domain/context-mention.ts`, `layouts/narrative/source.ts` y `money.ts` (escenas internas: el modelo no las pide).
 
 ## Panel de empresas (logotipo + gráfico al nombrarlas)

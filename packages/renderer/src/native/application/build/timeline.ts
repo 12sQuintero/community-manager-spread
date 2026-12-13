@@ -18,17 +18,20 @@ import type { chooseScenes } from "./scene-specs.js";
 import { alternateDataContext, spokenClauses } from "./data-context.js";
 import { chartSync } from "./chart-sync.js";
 import { dateMention } from "../../domain/date-mention.js";
-import { currencyMention, sourceMention } from "../../domain/context-mention.js";
+import { currencyMention, percentMention, riskMention, sourceMention } from "../../domain/context-mention.js";
 
 /**
  * Escena propia de lo que se menciona en un texto de contexto: la FUENTE citada (publicación modelada), una FECHA (calendario) o
- * una MONEDA (dinero); undefined si no menciona nada de eso. Ver date-mention.ts y context-mention.ts.
+ * un PORCENTAJE (medidor), el RIESGO (aguja en la zona roja) o una MONEDA (dinero); undefined si no menciona nada de eso. Ver date-mention.ts y context-mention.ts.
  */
 function mentionScene(text: string, ref: string): Omit<PlannedScene, "start" | "end"> | undefined {
   const source = sourceMention(text);
   if (source) return { layout: "source", icons: [], source };
   const iso = dateMention(text, ref);
   if (iso) return { layout: "date", icons: [], date: iso };
+  const pct = percentMention(text);
+  if (pct) return { layout: "percent", icons: [], percent: { value: pct.value, dec: pct.dec } };
+  if (riskMention(text)) return { layout: "risk", icons: [] };
   const money = currencyMention(text);
   return money ? { layout: "money", icons: [], money } : undefined;
 }

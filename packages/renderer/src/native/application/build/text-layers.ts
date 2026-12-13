@@ -99,7 +99,7 @@ export function paintTextLayers(
         align: "center",
         accent: pal.a,
         tsh: { dx: 0, dy: 3, b: 14, c: "rgba(0,0,0,.85)" },
-        words: keyed(ch.words)
+        words: keyed(ch.words, i.brand)
       }
     };
     anim(cap, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: "power2.out" }, from);

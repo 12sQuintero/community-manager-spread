@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { currencyMention, sourceMention } from "../src/native/domain/context-mention.js";
+import { currencyMention, percentMention, riskMention, sourceMention } from "../src/native/domain/context-mention.js";
+import { BRAND_CAPTION, brandSpan, keyed } from "../src/native/domain/caption-key.js";
 import { SCENE_LAYOUTS } from "../src/native/composition/layouts/index.js";
 
 describe("menciones con escena propia: fuente citada y moneda", () => {
@@ -21,5 +22,30 @@ describe("menciones con escena propia: fuente citada y moneda", () => {
   it("las escenas «source» y «money» están registradas", () => {
     expect(SCENE_LAYOUTS.source).toBeTypeOf("function");
     expect(SCENE_LAYOUTS.money).toBeTypeOf("function");
+  });
+  it("porcentaje dicho (con sus decimales) y riesgo", () => {
+    expect(percentMention("a diez años en el 5,092 por ciento restan")).toEqual({ value: 5.092, dec: 3, raw: "5,092" });
+    expect(percentMention("sube un 3 %")).toEqual({ value: 3, dec: 0, raw: "3" });
+    expect(percentMention("cerró en 1.628")).toBeUndefined();
+    expect(riskMention("Y el riesgo país argentino seguía")).toBe(true);
+    expect(riskMention("mucha incertidumbre y volatilidad")).toBe(true);
+    expect(riskMention("la bolsa sube")).toBe(false);
+    expect(SCENE_LAYOUTS.percent).toBeTypeOf("function");
+    expect(SCENE_LAYOUTS.risk).toBeTypeOf("function");
+  });
+  it("subtítulo con el nombre del canal: en blanco y «cae?» en el rojo de marca, con golpe y sin apagarse", () => {
+    const ws = ["¿Por", "qué", "cae?"].map((text, k) => ({ text, start: k * 0.3, end: k * 0.3 + 0.25 }));
+    expect(brandSpan(["Y", "¿por", "qué", "cae?"], "Canal de Ejemplo")).toEqual([1, 3]);
+    expect(keyed(ws, "Canal de Ejemplo")).toEqual([
+      { t: "¿Por", s: 0, e: 0.25, c: BRAND_CAPTION.ink, h: 1 },
+      { t: "qué", s: 0.3, e: 0.55, c: BRAND_CAPTION.ink, h: 1 },
+      { t: "cae?", s: 0.6, e: 0.85, k: 1, c: "#ef5350", h: 1 }
+    ]);
+    // sin marca (o si el subtítulo no la dice), la regla de siempre: «cae» es palabra de tesis en el acento
+    expect(keyed(ws)).toEqual([
+      { t: "¿Por", s: 0, e: 0.25 },
+      { t: "qué", s: 0.3, e: 0.55 },
+      { t: "cae?", s: 0.6, e: 0.85, k: 1 }
+    ]);
   });
 });

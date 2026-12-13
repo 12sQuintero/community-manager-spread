@@ -14,9 +14,18 @@ import {
   sceneAlert,
   sceneDate,
   sceneSource,
-  sceneMoney
+  sceneMoney,
+  sceneRisk
 } from "./narrative/index.js";
-import { sceneRise, sceneChart, sceneIndic, sceneChange, sceneStat, sceneCompare } from "./figures/index.js";
+import {
+  sceneRise,
+  sceneChart,
+  sceneIndic,
+  sceneChange,
+  sceneStat,
+  sceneCompare,
+  scenePercent
+} from "./figures/index.js";
 import {
   sceneScore,
   sceneTable,
@@ -49,6 +58,8 @@ export const SCENE_LAYOUTS: Partial<Record<string, SceneLayout>> = {
   date: sceneDate,
   source: sceneSource,
   money: sceneMoney,
+  percent: scenePercent,
+  risk: sceneRisk,
   rise: sceneRise,
   fall: sceneRise,
   chart: sceneChart,

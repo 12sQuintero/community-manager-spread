@@ -48,3 +48,25 @@ export function currencyMention(text: string): string | undefined {
   }
   return best?.symbol;
 }
+
+/** Porcentaje dicho en el texto («en el 5,092 por ciento», «un 3 %»): valor, decimales y texto literal; undefined si no hay. */
+export function percentMention(text: string): { value: number; dec: number; raw: string } | undefined {
+  const m = /(?<![\d.,])(\d{1,3}(?:,\d+)?)\s*(?:%|por\s*ciento)/i.exec(text);
+  if (!m) return undefined;
+  const raw = m[1]!;
+  return { value: Number(raw.replace(",", ".")), dec: raw.includes(",") ? raw.split(",")[1]!.length : 0, raw };
+}
+
+/** ¿El texto habla de riesgo (riesgo país, peligro, incertidumbre, volatilidad…)? */
+export const riskMention = (text: string): boolean =>
+  /\b(riesgos?|peligros?|amenazas?|incertidumbre|volatilidad|turbulencias?)\b/i.test(
+    text.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  );
+
+/** Datos de las escenas de contexto en una escena planificada: «date» (ISO), «source», «money» (símbolo) y «percent». */
+export interface ContextScene {
+  date?: string;
+  source?: SourceMention;
+  money?: string;
+  percent?: { value: number; dec: number };
+}
