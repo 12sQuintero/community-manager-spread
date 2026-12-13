@@ -48,6 +48,24 @@ function shrug(r: Rig, t: number, browY: number) {
   for (const b of [r.part.browL!, r.part.browR!]) to(b, { y: browY }, t + 0.8, 0.25);
 }
 
+/** Triunfo: brazos arriba en «V», se yergue y da un bote. */
+function cheer(r: Rig, t: number) {
+  to(r.part.armL!, { rotation: 155 }, t, 0.2, "back.out(2)");
+  to(r.part.armR!, { rotation: -155 }, t, 0.2, "back.out(2)");
+  hop(r, t + 0.05, 80, 0.7);
+  to(r.part.armL!, { rotation: ARM_REST.L }, t + 1.2, 0.3);
+  to(r.part.armR!, { rotation: ARM_REST.R }, t + 1.2, 0.3);
+}
+
+/** Dolor: se encoge de golpe, aprieta los ojos y tiembla; luego se recompone (la boca la pone mouthTrack). */
+function wince(r: Rig, t: number) {
+  to(r.squash, { scaleY: 0.9, scaleX: 1.06 }, t, 0.07, "power3.out");
+  for (const l of [r.lidL, r.lidR]) to(l, { scaleY: 0.25 }, t, 0.07, "power3.out");
+  for (let i = 0; i < 6; i++) to(r.tic, { rotation: i % 2 ? -3 : 3 }, t + 0.07 + i * 0.045, 0.045);
+  to(r.tic, { rotation: 0 }, t + 0.34, 0.1);
+  to(r.squash, { scaleY: 1, scaleX: 1 }, t + 0.6, 0.35, "elastic.out(1,0.5)");
+}
+
 function nod(r: Rig, t: number) {
   for (let i = 0; i < 2; i++) {
     to(r.face, { y: 14 }, t + i * 0.3, 0.14, "power2.out");
@@ -61,7 +79,7 @@ function shake(r: Rig, t: number, turn: number) {
 }
 
 /** Aplica un gesto en el segundo t; `ctx` trae lo que el gesto necesita conservar (giro y cejas de la expresión vigente). */
-export function act(r: Rig, action: Action, t: number, ctx: { turn: number; browY: number }) {
+export function act(r: Rig, action: Action, t: number, ctx: { turn: number; browY: number; lid: number }) {
   if (action === "jump") hop(r, t, 170);
   else if (action === "bounce") {
     hop(r, t, 55, 0.6);
@@ -70,5 +88,9 @@ export function act(r: Rig, action: Action, t: number, ctx: { turn: number; brow
   else if (action === "point") point(r, t);
   else if (action === "shrug") shrug(r, t, ctx.browY);
   else if (action === "nod") nod(r, t);
-  else shake(r, t, ctx.turn);
+  else if (action === "cheer") cheer(r, t);
+  else if (action === "wince") {
+    wince(r, t);
+    for (const l of [r.lidL, r.lidR]) to(l, { scaleY: ctx.lid }, t + 0.6, 0.25);
+  } else shake(r, t, ctx.turn);
 }

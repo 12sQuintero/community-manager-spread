@@ -1,6 +1,7 @@
 /**
  * Jerarquía de la marioneta (como los «huesos» de Rive, pero con grupos del motor nativo):
- *   personaje → sombra (en el suelo) + salto → pie + torso (aplastar/estirar, inclinarse) → brazos, cuerpo, brillo, cara → ojos…
+ *   personaje → sombra + salto → aplastar/estirar → pie + respiración → postura → tics → torso → brazos, cuerpo, brillo,
+ *   cara → ojo (giro, parpadeo, abrir mucho) → párpado (apertura) → blanco + pupila…
  * Devuelve el nodo raíz y las referencias a cada pieza para que la actuación (perform.ts) les ponga movimiento.
  */
 import type { N } from "../native/domain/plan.js";
@@ -13,10 +14,16 @@ export interface Rig {
   jump: N;
   squash: N;
   breath: N;
+  /** Postura de la emoción (hundirse, echarse atrás) y tics involuntarios (patógrafos): grupos propios para no pisarse. */
+  posture: N;
+  tic: N;
   torso: N;
   face: N;
   eyeL: N;
   eyeR: N;
+  /** Apertura de cada ojo (párpados): entornar en la ira, caer en la tristeza; independiente del parpadeo y del giro. */
+  lidL: N;
+  lidR: N;
   shadow: N;
   /** Piezas sueltas por nombre (pupilas, cejas, bocas, brazos, brillo…). */
   part: Record<string, N>;
@@ -43,12 +50,11 @@ const group = (kids: N[], ox: number, oy: number, x = 0, y = 0): N => ({
 });
 
 /** Ojo con su pupila en un grupo propio: el parpadeo aplasta el grupo; la pupila se mueve dentro para mirar. */
-function eyeGroup(eye: Part, pupil: N): { g: N; eye: N } {
-  const e = node(eye);
-  return {
-    g: group([e, pupil], (eye.x + eye.w / 2) / BOX.w, (eye.y + eye.h * 0.55) / BOX.h),
-    eye: e
-  };
+function eyeGroup(eye: Part, pupil: N): { g: N; lid: N } {
+  const ox = (eye.x + eye.w / 2) / BOX.w;
+  const oy = (eye.y + eye.h * 0.55) / BOX.h;
+  const lid = group([node(eye), pupil], ox, oy);
+  return { g: group([lid], ox, oy), lid };
 }
 
 /** Monta la marioneta con los pies en (x, y) del lienzo y altura `height` px. */
@@ -77,12 +83,29 @@ export function buildRig(x: number, y: number, height: number): Rig {
   );
   // el torso se inclina desde la base del cuerpo (donde nace el tallo del «?»); respira y se aplasta desde los pies
   const torso = group([part.armL!, part.armR!, part.body!, part.shine!, face], 0.5, 0.8);
-  const breath = group([torso], 0.5, 0.8);
+  const tic = group([torso], 0.5, 0.8);
+  const posture = group([tic], 0.5, 1);
+  const breath = group([posture], 0.5, 0.8);
   const squash = group([part.dot!, breath], 0.5, 1);
   const jump = group([squash], 0.5, 1);
   const shadow = part.shadow!;
   const scale = height / BOX.h;
   const root = group([shadow, jump], 0.5, BOX.ground / BOX.h, x - BOX.w / 2, y - BOX.ground);
   setAt0(root, { scale });
-  return { root, jump, squash, breath, torso, face, eyeL: L.g, eyeR: R.g, shadow, part };
+  return {
+    root,
+    jump,
+    squash,
+    breath,
+    posture,
+    tic,
+    torso,
+    face,
+    eyeL: L.g,
+    eyeR: R.g,
+    lidL: L.lid,
+    lidR: R.lid,
+    shadow,
+    part
+  };
 }

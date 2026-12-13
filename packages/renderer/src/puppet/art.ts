@@ -153,7 +153,18 @@ export const MOUTHS = {
   o: mouth(`<ellipse cx="50" cy="30" rx="18" ry="22" fill="${INK}"/>`),
   worried: mouth(
     `<path d="M24 34 Q37 22 50 32 Q63 42 76 30" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>`
-  )
+  ),
+  // Ekman: tristeza (comisuras abajo), ira (labios apretados), miedo (labios estirados, dientes), asco (labio superior
+  // levantado de un lado) y desprecio (UNA comisura arriba: la única expresión básica asimétrica)
+  frown: mouth(`<path d="M22 42 Q50 14 78 42" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>`),
+  tight: mouth(`<path d="M26 32 Q50 27 74 32" fill="none" stroke="${INK}" stroke-width="12" stroke-linecap="round"/>`),
+  grimace: mouth(
+    `<rect x="12" y="14" width="76" height="32" rx="14" fill="${INK}"/><rect x="20" y="19" width="60" height="11" rx="4" fill="#fffdf6"/>`
+  ),
+  sneer: mouth(
+    `<path d="M18 36 Q34 22 50 30 Q64 36 82 22" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M62 30 L70 24" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`
+  ),
+  smirk: mouth(`<path d="M24 34 Q52 40 78 18" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>`)
 } as const;
 export type MouthShape = keyof typeof MOUTHS;
 

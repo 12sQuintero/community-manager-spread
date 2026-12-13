@@ -10,6 +10,9 @@ const all = (n: N, out: N[] = []) => {
 };
 const tweens = (n: N): Tw[] => all(n).flatMap((x) => x.tw ?? []);
 const at = { x: 540, y: 1500, height: 900 };
+/** Pasos del temblor de ansiedad (±2,2°) y parpadeos (párpado a 0,08). */
+const tremor = (tw: Tw[]) => tw.filter((t) => t.p === "rot" && Math.abs(t.t) === 2.2).length;
+const blinks = (tw: Tw[]) => tw.filter((t) => t.p === "sy" && t.t === 0.08).length;
 
 describe("marioneta 2D: actuación → nodo animado del motor nativo", () => {
   it("el vocabulario del motor y el del contrato (lo que valida lo que llega de fuera) coinciden", () => {
@@ -58,5 +61,45 @@ describe("marioneta 2D: actuación → nodo animado del motor nativo", () => {
       .sort((a, b) => a - b);
     expect(opens).toEqual([0, 0.5, 0.9, 1, 1.1]); // preocupada → abierta → preocupada → «o» (palabra corta) → preocupada
     expect(JSON.stringify(performPuppet(perf, at))).toBe(JSON.stringify(root));
+  });
+
+  it("Ekman: tristeza con el interior de las cejas arriba e ira con las cejas bajas; el desprecio es asimétrico", async () => {
+    const { EXPRESSIONS } = await import("../src/puppet/expressions.js");
+    expect(EXPRESSIONS.sad.brow[0]).toBeLessThan(0); // izquierda negativa = extremo interior arriba
+    expect(EXPRESSIONS.sad.brow[1]).toBeGreaterThan(0);
+    expect(EXPRESSIONS.angry.brow[0]).toBeGreaterThan(0); // al revés: interior abajo
+    expect(EXPRESSIONS.angry.lid).toBeLessThan(1); // ojos entornados
+    expect(EXPRESSIONS.happy.cheekY).toBeLessThan(0); // Duchenne: los mofletes suben
+    expect(EXPRESSIONS.contempt.browY[0]).not.toBe(EXPRESSIONS.contempt.browY[1]);
+    expect(EXPRESSIONS.contempt.rest).toBe("smirk");
+  });
+
+  it("microexpresión: destello de 0,06 s (≈ 1/20 s) de otra emoción, boca incluida, y vuelta a la vigente", () => {
+    const perf: Performance = {
+      duration: 5,
+      beats: [
+        { t: 0, mood: "neutral" },
+        { t: 2, micro: "afraid" }
+      ],
+      speech: []
+    };
+    const tw = tweens(performPuppet(perf, at));
+    expect(tw.some((t) => t.at === 2 && t.d === 0.012 && t.p === "sy" && t.t === 1.15)).toBe(true); // párpados muy abiertos
+    expect(tw.some((t) => t.at === 2.06 && t.p === "sy" && t.t === 1)).toBe(true); // vuelve a neutral
+    const mouths = tw.filter((t) => t.p === "op" && t.d === 0.001 && t.t === 1).map((t) => t.at);
+    expect(mouths).toEqual(expect.arrayContaining([2, 2.06]));
+  });
+
+  it("patógrafos: la ansiedad tiembla al hablar y parpadea de más en las pausas; la tensión sacude; la calma no", () => {
+    const speech = [
+      { start: 0.5, end: 1.0 },
+      { start: 1.6, end: 2.0 }
+    ];
+    const run = (mood: "afraid" | "angry" | "neutral") =>
+      tweens(performPuppet({ duration: 4, beats: [{ t: 0, mood }], speech }, at));
+    expect(tremor(run("afraid"))).toBeGreaterThanOrEqual(16);
+    expect(tremor(run("neutral"))).toBe(0);
+    expect(blinks(run("afraid"))).toBeGreaterThan(blinks(run("neutral"))); // parpadeo nervioso en la pausa
+    expect(run("angry").some((t) => t.p === "y" && t.t === 7)).toBe(true); // sacudida seca en la palabra larga
   });
 });

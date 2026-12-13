@@ -4,8 +4,21 @@
  * desplaza, aplastar y estirar, anticipación, parpadeo y boca sincronizada con la voz). El esquema que valida lo que llega de
  * fuera está en @cms/contracts (`PuppetPerformance`); un test comprueba que ambos vocabularios coinciden.
  */
-export const MOODS = ["neutral", "happy", "surprised", "thinking", "worried"] as const;
-export const ACTIONS = ["jump", "wave", "point", "shrug", "nod", "shake", "bounce"] as const;
+/** Las 7 emociones básicas de Ekman (alegría, tristeza, ira, miedo, sorpresa, asco, desprecio) + neutral, pensativo y preocupado. */
+export const MOODS = [
+  "neutral",
+  "happy",
+  "sad",
+  "angry",
+  "afraid",
+  "surprised",
+  "disgusted",
+  "contempt",
+  "thinking",
+  "worried"
+] as const;
+/** Gestos: los de antes + «cheer» (triunfo: brazos arriba) y «wince» (dolor: se encoge y aprieta los ojos). */
+export const ACTIONS = ["jump", "wave", "point", "shrug", "nod", "shake", "bounce", "cheer", "wince"] as const;
 export const LOOKS = ["center", "left", "right", "up", "down"] as const;
 export type Mood = (typeof MOODS)[number];
 export type Action = (typeof ACTIONS)[number];
@@ -22,6 +35,8 @@ export interface Beat {
   look?: Look;
   /** Gesto puntual (menos de 1,5 s). */
   action?: Action;
+  /** Microexpresión: un destello involuntario (≈ 1/20 s) de otra emoción que delata lo que siente de verdad. */
+  micro?: Mood;
 }
 
 export interface Performance {

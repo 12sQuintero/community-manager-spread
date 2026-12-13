@@ -1,6 +1,6 @@
 /**
  * Demo de la marioneta 2D: guion → voz (Edge TTS con tiempos por palabra) → actuación (momentos ligados a palabras) → vídeo con
- * el motor nativo. Uso: node --import tsx scripts/puppet/demo.mts   (OUT=carpeta; SNAP=1 solo instantáneas)
+ * el motor nativo. Uso: node --import tsx scripts/puppet/demo.mts   (DEMO=saludo|emociones; OUT=carpeta; SNAP=1 solo instantáneas)
  */
 import { mkdirSync } from "node:fs";
 import { renderNative } from "../../packages/renderer/src/index.js";
@@ -10,19 +10,43 @@ import { synthesize } from "../../packages/tts/src/index.js";
 const OUT = process.env.OUT ?? "/tmp/puppet-demo";
 const W = 1080;
 const H = 1920;
-const TEXT =
-  "¡Hola! Soy el interrogante de Canal de Ejemplo. Cada día me pregunto por qué baja la bolsa. ¿Tú también? Pues quédate: te lo explico en un minuto, sin humo.";
-
-/** Momentos ligados a la palabra que los dispara (así se ajustan solos a la voz). */
-const SCRIPT: [string, Omit<Beat, "t">][] = [
-  ["Hola", { mood: "happy", action: "wave", look: "center" }],
-  ["Soy", { mood: "neutral", turn: 0.35, look: "right" }],
-  ["Cada", { mood: "thinking", turn: -0.45, look: "up" }],
-  ["bolsa", { mood: "worried", turn: 0, look: "center", action: "shrug" }],
-  ["Tú", { mood: "surprised", turn: 0.6, look: "right", action: "point" }],
-  ["quédate", { mood: "happy", turn: 0, look: "center", action: "jump" }],
-  ["humo", { mood: "happy", action: "nod" }]
-];
+/** Cada demo: el texto que se locuta y los momentos ligados a la palabra que los dispara (así se ajustan solos a la voz). */
+const DEMOS: Record<string, { text: string; script: [string, Omit<Beat, "t">][] }> = {
+  saludo: {
+    text: "¡Hola! Soy el interrogante de Canal de Ejemplo. Cada día me pregunto por qué baja la bolsa. ¿Tú también? Pues quédate: te lo explico en un minuto, sin humo.",
+    script: [
+      ["Hola", { mood: "happy", action: "wave", look: "center" }],
+      ["Soy", { mood: "neutral", turn: 0.35, look: "right" }],
+      ["Cada", { mood: "thinking", turn: -0.45, look: "up" }],
+      ["bolsa", { mood: "worried", turn: 0, look: "center", action: "shrug" }],
+      ["Tú", { mood: "surprised", turn: 0.6, look: "right", action: "point" }],
+      ["quédate", { mood: "happy", turn: 0, look: "center", action: "jump" }],
+      ["humo", { mood: "happy", action: "nod" }]
+    ]
+  },
+  // arco emocional (Ekman) con patógrafos (temblor de ansiedad, sacudidas de tensión, botes de alegría) y una
+  // microexpresión de miedo que delata lo que siente cuando dice que mantiene la calma
+  emociones: {
+    text: "Abro mi cartera y... ¿qué? ¡Todo en rojo! Ay, no, no, no puede ser. Vale. Respiro. Mantengo la calma, de verdad. ¿Vender ahora, con pánico? ¡Ni hablar! Eso es lo que quieren. Mira, ¡ya rebota! ¡Lo sabía!",
+    script: [
+      ["Abro", { mood: "neutral", look: "down" }],
+      ["qué", { mood: "surprised", look: "center", action: "jump" }],
+      ["rojo", { mood: "afraid", turn: -0.3 }],
+      ["puede", { action: "wince" }],
+      ["Vale", { mood: "sad", turn: 0 }],
+      ["Mantengo", { mood: "neutral", look: "center" }],
+      ["verdad", { micro: "afraid" }],
+      ["Vender", { mood: "thinking", turn: 0.4, look: "up" }],
+      ["Ni", { mood: "angry", turn: 0, look: "center", action: "shake" }],
+      ["quieren", { mood: "contempt", turn: -0.35 }],
+      ["Mira", { mood: "surprised", turn: 0.3, look: "right", action: "point" }],
+      ["sabía", { mood: "happy", turn: 0, look: "center", action: "cheer" }]
+    ]
+  }
+};
+const DEMO = DEMOS[process.env.DEMO ?? "emociones"] ?? DEMOS.emociones!;
+const TEXT = DEMO.text;
+const SCRIPT = DEMO.script;
 
 const norm = (s: string) =>
   s
@@ -77,7 +101,7 @@ if (process.env.SNAP)
     plan,
     output: `${OUT}/x.mp4`,
     planPath: `${OUT}/plan.json`,
-    snap: [0.6, 3.2, 5.0, 6.6],
+    snap: (process.env.SNAP_AT ?? "0.6,3.2,5.0,6.6").split(",").map(Number),
     snapDir: OUT
   });
 else await renderNative({ plan, output: `${OUT}/marioneta.mp4`, planPath: `${OUT}/plan.json` });

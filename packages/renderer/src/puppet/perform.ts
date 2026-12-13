@@ -5,7 +5,9 @@
 import type { N } from "../native/domain/plan.js";
 import { anim } from "../motion.js";
 import { ARM_REST, act } from "./actions.js";
-import { blinks, moodBrowY, mouthTrack, poseMood, poseTurn, stateAt } from "./face.js";
+import { EXPRESSIONS } from "./expressions.js";
+import { blinks, microFlash, moodBrowY, mouthTrack, poseMood, poseTurn, stateAt } from "./face.js";
+import { pathographs } from "./pathographs.js";
 import { buildRig, setAt0 } from "./rig.js";
 import type { Performance } from "./types.js";
 
@@ -36,15 +38,19 @@ export function performPuppet(perf: Performance, at: PuppetPlacement): N {
     },
     0
   );
-  blinks(r, perf.duration);
+  const sorted = { ...perf, beats };
+  // lo involuntario: patógrafos palabra a palabra (y sus parpadeos nerviosos, que se suman al parpadeo normal)
+  blinks(r, perf.duration, pathographs(r, sorted));
   // entrada: aparece con un pequeño bote
   anim(r.root, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 0);
   for (const b of beats) {
     const s = stateAt(beats, b.t);
     if (b.mood) poseMood(r, b.mood, b.t);
-    if (b.turn !== undefined || b.look) poseTurn(r, s.turn, s.look, b.t);
-    if (b.action) act(r, b.action, b.t, { turn: s.turn, browY: moodBrowY(s.mood) });
+    // la emoción también tira de la mirada (la tristeza mira abajo, el asco aparta la vista)
+    if (b.turn !== undefined || b.look || b.mood) poseTurn(r, s, b.t);
+    if (b.action) act(r, b.action, b.t, { turn: s.turn, browY: moodBrowY(s.mood), lid: EXPRESSIONS[s.mood].lid });
+    if (b.micro) microFlash(r, b.micro, s.mood, b.t + (b.action ? 0.5 : 0));
   }
-  mouthTrack(r, { ...perf, beats });
+  mouthTrack(r, sorted);
   return r.root;
 }

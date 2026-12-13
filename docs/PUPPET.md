@@ -27,6 +27,16 @@ El motor rasteriza cada SVG **una vez** y por fotograma solo mueve, escala, rota
 - **Boca sincronizada** con los tiempos por palabra de la voz (Edge TTS): se abre en cada palabra («abierta» u «o» si es corta)
   y vuelve a la boca de la expresión vigente.
 
+## Emociones, microexpresiones y patógrafos
+
+| Capa | Qué es | Cómo lo hace la marioneta (`expressions.ts`, `face.ts`, `pathographs.ts`) |
+| --- | --- | --- |
+| **Emociones básicas** (Paul Ekman: alegría, tristeza, ira, miedo, sorpresa, asco y desprecio; reconocibles en cualquier cultura) | La expresión que se mantiene | Rasgos de su codificación facial (FACS): Duchenne con mofletes que suben; tristeza con el interior de las cejas arriba, párpados caídos, comisuras abajo y cuerpo hundido; ira con cejas bajas y juntas, ojos entornados y labios apretados; miedo con ojos muy abiertos y labios estirados; asco con labio superior levantado de un lado; desprecio con una sola comisura arriba (la única asimétrica). Más neutral, pensativo y preocupado. |
+| **Microexpresiones** (≈ 1/20 s, involuntarias, delatan lo que se siente de verdad) | `"micro": "afraid"` en un momento | Destello de 0,06 s (2 fotogramas a 30 fps) de esa emoción, cara y boca, y vuelta a la vigente. |
+| **Patógrafos** (movimientos involuntarios que acompañan a la palabra) | Automáticos según la emoción | Ansiedad (miedo, preocupación): temblor fino al hablar, parpadeos de más y mirada que huye en las pausas. Tensión (ira, asco): sacudida seca en las palabras largas. Tristeza: balanceo lento en las pausas. Alegría y sorpresa: botecitos cada dos palabras. Dolor (`wince`) y triunfo (`cheer`) como gestos. |
+
+Las capas van en grupos separados del rig (postura, tics, párpados), así que se suman sin pisarse con los gestos ni el giro.
+
 ## Vocabulario de la actuación
 
 ```json
@@ -34,11 +44,12 @@ El motor rasteriza cada SVG **una vez** y por fotograma solo mueve, escala, rota
   "speech": [ { "start": 0.4, "end": 0.8 } ] }
 ```
 
-- `mood`: `neutral`, `happy` (ojos «^»), `surprised`, `thinking`, `worried`. Se queda hasta el siguiente cambio.
+- `mood`: `neutral`, `happy` (ojos «^»), `sad`, `angry`, `afraid`, `surprised`, `disgusted`, `contempt`, `thinking`, `worried`. Se queda hasta el siguiente cambio.
+- `micro`: una emoción que se escapa ≈ 1/20 s (microexpresión).
 - `turn`: de −1 a 1 (giro de la cabeza). `look`: `center`, `left`, `right`, `up`, `down`.
-- `action` (gesto puntual): `jump`, `bounce`, `wave`, `point`, `shrug`, `nod`, `shake`.
+- `action` (gesto puntual): `jump`, `bounce`, `wave`, `point`, `shrug`, `nod`, `shake`, `cheer` (triunfo), `wince` (dolor).
 
-Demo: `node --import tsx scripts/puppet/demo.mts` (`OUT=carpeta`; `SNAP=1` solo instantáneas). Los momentos se atan a palabras del
+Demo: `node --import tsx scripts/puppet/demo.mts` (`DEMO=emociones` (por defecto) o `saludo`; `OUT=carpeta`; `SNAP=1` solo instantáneas). Los momentos se atan a palabras del
 guion, así que se ajustan solos a la voz.
 
 ## Siguientes pasos
