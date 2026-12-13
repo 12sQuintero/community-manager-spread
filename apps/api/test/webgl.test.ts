@@ -2,6 +2,9 @@ import path from "node:path";
 import os from "node:os";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "@cms/config";
 import { assertTestDatabase, createPool, migrate } from "@cms/database";
@@ -91,6 +94,15 @@ describe.skipIf(!DB)("sección WebGL del panel", () => {
     expect(f.headers["content-security-policy"]).toMatch(/sandbox allow-scripts/);
     expect(f.headers["content-security-policy"]).toMatch(/connect-src 'none'/);
     expect((await app.inject({ url: a.frameUrl.replace(/sig=[0-9a-f]+/, "sig=00") })).statusCode).toBe(403);
+    // comprimida si el navegador lo acepta: mismo contenido, mucho menos peso
+    const z = await app.inject({ url: a.frameUrl, headers: { "accept-encoding": "gzip, deflate, br" } });
+    expect(z.headers["content-encoding"]).toBe("gzip");
+    expect(gunzipSync(z.rawPayload).toString()).toBe(f.body);
+    expect(z.rawPayload.length).toBeLessThan(f.rawPayload.length);
+    // sondeo ligero del estado de la grabación (no devuelve la escena)
+    const job = await app.inject({ url: `/v1/admin/webgl/${a.id}/job`, headers: h });
+    expect(job.json()).toEqual({ state: "none" });
+    expect(job.body.length).toBeLessThan(40);
     // iterar: el modelo recibe la versión anterior
     m.gen.mockResolvedValueOnce({ html: HTML });
     const it2 = await app.inject({
@@ -321,6 +333,36 @@ describe.skipIf(!DB)("sección WebGL del panel", () => {
 });
 
 describe("sonido de las escenas WebGL", () => {
+  it("si Edge TTS falla (p. ej. «spawn edge-tts ENOENT»), el vídeo se graba igual con los efectos y un aviso", async () => {
+    const { addSound } = await import("../src/admin-webgl-audio.js");
+    const dir = await mkdtemp(path.join(os.tmpdir(), "webgl-snd-"));
+    const video = path.join(dir, "mudo.mp4");
+    execFileSync("ffmpeg", [
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=black:s=64x64:d=2",
+      "-pix_fmt",
+      "yuv420p",
+      video
+    ]);
+    const r = await addSound({
+      video,
+      out: path.join(dir, "final.mp4"),
+      dir,
+      duration: 2,
+      script: { lines: [{ t: 0.2, who: "narrador", text: "Hola" }], sfx: [{ t: 0.5, k: "pop" }] },
+      opts: { voice: "narrator", sfx: true },
+      narratorVoice: "es-ES-AlvaroNeural",
+      ffmpeg: "ffmpeg",
+      tts: { command: path.join(dir, "no-existe-edge-tts") }
+    });
+    expect(r.warning).toMatch(/SIN 1 de 1 frase/);
+    expect(r.narration).toBe("Hola");
+    expect(existsSync(path.join(dir, "final.mp4"))).toBe(true);
+  });
   it("voz por línea: narrador con la del canal; con «personajes», una voz distinta por personaje y estable", async () => {
     const { voiceFor, AudioScript, CHARACTER_VOICES } = await import("../src/admin-webgl-audio.js");
     const cast = new Map<string, string>();

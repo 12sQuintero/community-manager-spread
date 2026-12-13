@@ -4,6 +4,7 @@ import type { Config } from "@cms/config";
 import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { rm, stat } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 import type { z } from "zod";
 import { generateWebglScene } from "@cms/ai";
 import { getSetting, setSetting } from "@cms/database";
@@ -58,6 +59,11 @@ function historyRoutes(c: Ctx) {
     ),
     canRender: !!webglChrome()
   }));
+  // estado de la grabación SOLO (unos bytes): el panel lo consulta cada pocos segundos sin descargar la escena entera
+  c.app.get<{ Params: { id: string } }>("/v1/admin/webgl/:id/job", async (req, reply) => {
+    if (!ID.test(req.params.id)) return reply.code(400).send({ error: "bad_id" });
+    return c.jobs.get(req.params.id) ?? { state: "none" };
+  });
   c.app.get<{ Params: { id: string } }>("/v1/admin/webgl/:id", async (req, reply) => {
     const { id } = req.params;
     if (!ID.test(id)) return reply.code(400).send({ error: "bad_id" });
@@ -209,12 +215,16 @@ function signedRoutes(c: Ctx) {
     if (!okSig(c, req.params.id, req.query)) return reply.code(403).send({ error: "forbidden" });
     const html = await getSetting<string>(c.pool, htmlKey(req.params.id));
     if (!html) return reply.code(404).send({ error: "not_found" });
-    return reply
+    reply
       .type("text/html; charset=utf-8")
       .header("content-security-policy", FRAME_CSP)
       .header("cache-control", "private, no-store")
       .header("x-content-type-options", "nosniff")
-      .send(withRelay(await withThree(html)));
+      .header("vary", "accept-encoding");
+    const page = withRelay(await withThree(html));
+    // la página lleva Three.js dentro (≈ 750 KB): comprimida viaja ≈ 4 veces menos
+    if (!/\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""))) return reply.send(page);
+    return reply.header("content-encoding", "gzip").send(gzipSync(page, { level: 6 }));
   });
   c.app.get<{ Params: { name: string }; Querystring: Q }>("/webgl-media/:name", async (req, reply) => {
     const id = req.params.name.replace(/\.mp4$/i, "");

@@ -62,22 +62,45 @@ export async function addSound(o: {
   opts: AudioOptions;
   narratorVoice: string;
   ffmpeg: string;
-}): Promise<string> {
+  /** Ejecutable de Edge TTS (TTS_COMMAND; en Docker /opt/tts/bin/edge-tts, que no está en el PATH) y su Python. */
+  tts: { command: string; python?: string; rate?: string; pitch?: string };
+}): Promise<{ narration: string; warning?: string }> {
   const lines = o.opts.voice === "none" ? [] : o.script.lines.filter((l) => l.t < o.duration - 0.5);
   const cast = new Map<string, string>();
   const voices: { t: number; file: string }[] = [];
+  // si una frase no se puede sintetizar (Edge TTS caído, sin red…) el vídeo NO se pierde: sale sin esa frase y con un aviso
+  let failed = 0;
+  let lastError = "";
   for (const [i, l] of lines.entries()) {
     const file = path.join(o.dir, `line-${i}.mp3`);
-    await synthesize({
+    const ok = await synthesize({
       text: l.text,
       outPath: file,
       voice: voiceFor(l.who, o.opts.voice, o.narratorVoice, cast),
       wordTimings: false,
-      fallbackVoice: o.narratorVoice
-    });
-    voices.push({ t: l.t, file });
+      fallbackVoice: o.narratorVoice,
+      command: o.tts.command,
+      ...(o.tts.python ? { python: o.tts.python } : {}),
+      ...(o.tts.rate ? { rate: o.tts.rate } : {}),
+      ...(o.tts.pitch ? { pitch: o.tts.pitch } : {})
+    }).then(
+      () => true,
+      (e: unknown) => {
+        failed++;
+        lastError = e instanceof Error ? e.message : String(e);
+        return false;
+      }
+    );
+    if (ok) voices.push({ t: l.t, file });
   }
   const sfx = o.opts.sfx ? o.script.sfx.filter((s) => s.t < o.duration) : [];
   await mixWebglAudio({ video: o.video, out: o.out, duration: o.duration, voices, sfx, ffmpeg: o.ffmpeg });
-  return lines.map((l) => l.text).join(" ");
+  return {
+    narration: lines.map((l) => l.text).join(" "),
+    ...(failed
+      ? {
+          warning: `Vídeo grabado SIN ${failed} de ${lines.length} frase(s) de voz: Edge TTS falló (${lastError.slice(0, 160)}).`
+        }
+      : {})
+  };
 }

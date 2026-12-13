@@ -19,7 +19,7 @@ async function recordScene(c: Ctx, id: string, html: string, opts: AudioOptions)
   const work = path.join(dir, `${id}-audio`);
   await mkdir(work, { recursive: true });
   try {
-    const narration = await addSound({
+    const { narration, warning } = await addSound({
       video: silent,
       out: mp4(c, id),
       dir: work,
@@ -27,7 +27,13 @@ async function recordScene(c: Ctx, id: string, html: string, opts: AudioOptions)
       script: script.success ? script.data : { lines: [], sfx: [] },
       opts,
       narratorVoice: c.config.TTS_VOICE || defaultVoice(c.config.CONTENT_LANGUAGE),
-      ffmpeg: c.config.FFMPEG_PATH
+      ffmpeg: c.config.FFMPEG_PATH,
+      tts: {
+        command: c.config.TTS_COMMAND,
+        python: c.config.TTS_PYTHON || undefined,
+        rate: c.config.TTS_RATE,
+        pitch: c.config.TTS_PITCH
+      }
     });
     await patchItem(c, id, {
       video: true,
@@ -38,6 +44,7 @@ async function recordScene(c: Ctx, id: string, html: string, opts: AudioOptions)
         ? { title: meta.data.title, description: meta.data.description, hashtags: meta.data.hashtags }
         : {})
     });
+    return warning;
   } finally {
     await rm(silent, { force: true });
     await rm(work, { recursive: true, force: true });
@@ -63,7 +70,7 @@ export function renderRoute(c: Ctx) {
     busy = true;
     c.jobs.set(id, { state: "running" });
     void recordScene(c, id, html, opts.data)
-      .then(() => c.jobs.set(id, { state: "done" }))
+      .then((warning) => c.jobs.set(id, { state: "done", ...(warning ? { message: warning } : {}) }))
       .catch((e: unknown) => c.jobs.set(id, { state: "error", message: e instanceof Error ? e.message : String(e) }))
       .finally(() => (busy = false));
     return reply.code(202).send({ state: "running" });
