@@ -9,10 +9,11 @@
   "dependencies": {
     "@cms/domain": "*",
     "@cms/icons": "*",
+    "esbuild": "0.28.2",
+    "flag-icons": "7.2.3",
     "gsap": "3.12.5",
     "hyperframes": "0.10.12",
     "puppeteer-core": "25.19.0",
-    "three": "0.187.0",
-    "esbuild": "0.28.2"
+    "three": "0.187.0"
   }
 }

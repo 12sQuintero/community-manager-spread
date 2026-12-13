@@ -4,7 +4,7 @@ import { SEP } from "../../../domain/format.js";
 import { alpha } from "../../paint.js";
 import { anim, enter } from "../../../../motion.js";
 import type { SceneLayout } from "../context.js";
-import { revealByVoice, voiceMarks } from "./chart-voice.js";
+import { counterByVoice, revealByVoice, voiceMarks } from "./chart-voice.js";
 import { revealAt } from "../../../domain/chart-reveal.js";
 
 /** Escena «chart». */
@@ -122,7 +122,9 @@ export const sceneChart: SceneLayout = (x) => {
         }
       };
       c.from(num, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: c.du(0.5), ease: mood.ease }, 0.2);
-      anim(num, { val: m.first }, { val: m.last, duration: c.du(1.6), ease: "power2.out" }, c.at(0.4));
+      // la cifra cuenta del primer al último valor; con la voz, sigue a la línea punto a punto (marca el valor del día por el que va)
+      if (sc.sync) counterByVoice(num, m.points, sc.sync);
+      else anim(num, { val: m.first }, { val: m.last, duration: c.du(1.6), ease: "power2.out" }, c.at(0.4));
       c.add(num);
       if (m.unitLabel) {
         // sufijo del valor (M, K…) a la derecha de la cifra
@@ -280,7 +282,7 @@ export const sceneChart: SceneLayout = (x) => {
             h: r * 2,
             st: { fill: col, bw: 3, bc: "#ffffff", radp: 50 }
           });
-          const txt = `${kind === "hi" ? "Máx" : "Mín"} ${nf(m.points[idx]!, dec)}${sfx} · ${fd(m.dates[idx]!)}`;
+          const txt = `${kind === "hi" ? "Máx" : "Mín"} ${nf(m.points[idx]!, dec)}${sfx} · ${fdY(m.dates[idx]!)}`;
           const tw = R(txt.length * fs * 0.6),
             th = fs * 1.2;
           // candidatos (centrada, a la derecha, a la izquierda; por debajo o por encima del punto): el primero que cabe dentro del área y no pisa nada

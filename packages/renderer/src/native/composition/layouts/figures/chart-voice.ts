@@ -6,6 +6,7 @@
 import { R, r3 } from "../../../domain/plan.js";
 import type { N } from "../../../domain/plan.js";
 import { anim } from "../../../../motion.js";
+import { revealAt } from "../../../domain/chart-reveal.js";
 import type { PlannedScene } from "../../../../scenes.js";
 import type { C } from "../../canvas.js";
 
@@ -17,9 +18,21 @@ export function revealByVoice(nodes: N[], sync: Sync) {
     let prev = sync.reveal[0]!;
     anim(n, { clipR: 100 }, { clipR: R((1 - prev.upto) * 100), duration: 0 }, 0);
     for (const k of sync.reveal.slice(1)) {
-      anim(n, undefined, { clipR: R((1 - k.upto) * 100), duration: r3(k.t - prev.t), ease: "sine.inOut" }, prev.t);
+      anim(n, undefined, { clipR: R((1 - k.upto) * 100), duration: r3(k.t - prev.t), ease: "none" }, prev.t); // lineal: la cifra (counterByVoice) va al mismo paso
       prev = k;
     }
+  }
+}
+
+/** La cifra grande sigue a la línea: en cada instante marca el valor del punto por el que va el revelado (tramos entre puntos). */
+export function counterByVoice(num: N, points: number[], sync: Sync) {
+  const n = points.length;
+  let prevT = revealAt(sync, 0);
+  anim(num, { val: points[0]! }, { val: points[0]!, duration: 0 }, 0);
+  for (let k = 1; k < n; k++) {
+    const t = revealAt(sync, k / (n - 1));
+    if (t > prevT) anim(num, undefined, { val: points[k]!, duration: r3(t - prevT), ease: "none" }, prevT);
+    prevT = Math.max(prevT, t);
   }
 }
 

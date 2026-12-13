@@ -10,7 +10,7 @@ export interface SourceMention {
 }
 
 const PRESS =
-  /\b(times|diario|journal|news|post|reuters|bloomberg|efe|europa press|financiero|expansi[oó]n|economista|pa[ií]s|mundo|vanguardia|peri[oó]dico|gaceta|naci[oó]n|clar[ií]n|cinco d[ií]as|herald|tribune|telegraph|guardian|prensa|revista|magazine|semanario|agencia|cnbc|bbc|forbes|economist)\b/i;
+  /\b(times|diario|journal|news|post|reuters|bloomberg|efe|europa press|financiero|expansi[oó]n|economista|pa[ií]s|mundo|vanguardia|peri[oó]dico|gaceta|naci[oó]n|clar[ií]n|cinco d[ií]as|herald|tribune|telegraph|guardian|prensa|revista|magazine|semanario|agencia|cnbc|bbc|forbes|economist|insider|business|confidencial|digital)\b/i;
 // tras «según» / «de acuerdo con»: artículo opcional y una secuencia de palabras con mayúscula (admite «de», «del», «&», «The»)
 const SOURCE = new RegExp(
   "(?:[Ss]eg[uú]n|[Dd]e acuerdo con)\\s+" +

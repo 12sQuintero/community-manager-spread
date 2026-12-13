@@ -48,10 +48,10 @@ describe("escena de gráfico con datos reales", () => {
     expect(result.chart).toBe("line");
     expect(result.sceneLayouts).toContain("chart");
     const nodes = flat(plan.root);
-    const counter = nodes.find(
-      (n) => n.k === "counter" && n.tw?.some((t) => t.p === "val" && t.f === 100 && t.t === 140)
-    );
-    expect(counter, "contador de precio de 100 a 140").toBeTruthy();
+    // con voz, la cifra sigue a la línea punto a punto: arranca en el primer valor y termina en el último
+    const vals = nodes.find((n) => n.k === "counter")?.tw?.filter((t) => t.p === "val") ?? [];
+    expect(vals[0]?.f, "la cifra arranca en 100").toBe(100);
+    expect(vals.at(-1)?.t, "la cifra termina en 140").toBe(140);
     // la moneda: placa con el icono de bitcoin junto al ticker
     expect(nodes.some((n) => n.k === "svg" && n.st?.color && String(n.st.svg).includes("<svg"))).toBe(true);
     const texts = nodes.filter((n) => n.k === "text").map((n) => String(n.st?.text));

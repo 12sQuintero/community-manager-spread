@@ -3154,3 +3154,15 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Qué:** a petición del usuario, escena «emerging» (globo de líneas con barras que brotan). Como «mercados emergentes» iba en la misma frase que un porcentaje, las menciones pasan a ordenarse por dónde se dicen y un tramo puede llevar dos escenas (`mentions.ts`).
 - **Observado:** vídeo del peso por fotogramas: 25 s medidor del porcentaje → 27–28,5 s globo con las barras brotando al decirse «mercados emergentes» → 32 s medidor de riesgo. El resto (periódico, calendario, moneda, comentarios) igual que antes. Tests de orden, tope de dos y detección. Enviado por Telegram.
 - **NOT_RUN:** el reparto del tiempo entre dos escenas es proporcional a la posición en el texto (no a la hora exacta de la palabra).
+
+### V-321ω9 · Vídeo de salarios mínimos (1970-2027), banderas oficiales y cifra que sigue a la línea
+
+- **Qué:** vídeo pedido por el usuario sobre salarios mínimos europeos de 1970 a 2026 y lo previsto para 2027. Código nuevo: banderas oficiales en el panel (`flags.ts`, paquete `flag-icons` 7.2.3, MIT), la cifra del gráfico sigue a la línea punto a punto, el panel deja hueco a la fuente con cuatro filas, y el narrador ya no toma «salario mínimo» por una bajada.
+- **Observado (datos):**
+  - España, SMI al mes en 14 pagas: 3.600 pesetas = 21,6 € en 1970 (Business Insider, serie 1963-2020 republicada por La Pirenaica Digital); 2019-2026 contrastado con Eurostat `earn_mw_cur` (12 pagas × 12/14): 900, 950, 950, 1.000, 1.080, 1.134, 1.184 y 1.221.
+  - 2027: +5,3 %, hasta 1.286 € en 14 pagas (Ministerio de Trabajo, vía búsqueda; 1.221 × 1,053 = 1.285,7).
+  - Eurostat, 1.er semestre de 2026, en 12 pagas: Luxemburgo 2.704, Alemania 2.343, España 1.425, Bulgaria 620. Cinco países sin salario mínimo legal (Dinamarca, Italia, Austria, Finlandia, Suecia; EURES).
+  - «Por qué baja»: entre enero de 2009 y diciembre de 2016 el SMI subió un 5 % (624 → 655,2) y la inflación un 11,6 % (Business Insider).
+  - **Límite:** en 1970 no hay serie europea comparable (Eurostat empieza en 1999; Alemania tiene salario mínimo desde 2015): el gráfico largo es el de España y Europa entra como comparación de 2026.
+- **Observado (vídeo, 65,6 s):** fotogramas revisados: gráfico 1970-2026 con la cifra a la par de la línea (230 hacia 1985, 464 hacia 2004); medidor del 5,3 %; periódico «Business Insider»; panel con las cuatro banderas (España con escudo); comentarios. Corregido por el camino: pie del gráfico en dos líneas, fuente del panel sobre la cuarta fila y cara de preocupación en «salario mínimo». Enviado por Telegram con nota para publicar.
+- **NOT_RUN:** el dato de 2021 usa 950 (Eurostat a 1 de julio; el SMI subió a 965 en septiembre de ese año).

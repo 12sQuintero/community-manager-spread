@@ -309,6 +309,13 @@ luego la devuelve. Las filas entran alternando por la izquierda y por la derecha
 dura, las escenas de debajo se apartan y se ve el fondo del vídeo. Ni los logotipos ni las series se guardan en el repositorio. Código:
 `native/application/build/companies.ts`.
 
+**Países con su bandera oficial:** si una fila es un país (por `flag` o porque su nombre lo es: «Luxemburgo», «Alemania»…), lleva su
+bandera en lugar de la placa. Las banderas salen del paquete `flag-icons` (MIT, proporción 4:3), nunca se redibujan a mano
+(`packages/renderer/src/flags.ts`). Así el panel sirve también para comparar países (salarios mínimos, inflación…).
+
+**La cifra sigue a la línea:** con el gráfico al ritmo de la voz, la cifra grande marca en cada instante el valor del punto por el que
+va la línea (antes contaba por su cuenta y no coincidían).
+
 **Automático en el worker** (`COMPANY_PANEL=true` por defecto, junto con `MARKET_DATA`): si el guion nombra **dos o más** valores del
 catálogo (`detectCompanies`, por orden de mención), se descarga la serie de cada uno y se elige la variación por lo que DICE el guion
 (`citedPct`: la cifra de la misma frase tras su nombre, sin coger la de la empresa siguiente): la de la última sesión o la de cinco

@@ -15,9 +15,9 @@ import type { Anchor } from "./anchors.js";
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 const DOWN =
-  /\b(peor|minimo|cae|caen|cayo|caida|pierde|pierden|perdio|hunde|hundio|baja|bajo|bajan|deja|dejo|desploma|desplomo|retrocede|recorta|crisis|panico|miedo|riesgo|susto|alarma)\b/;
+  /\b(peor|cae|caen|cayo|caida|pierde|pierden|perdio|hunde|hundio|baja|bajo|bajan|deja|dejo|desploma|desplomo|retrocede|recorta|crisis|panico|miedo|riesgo|susto|alarma)\b/;
 const UP =
-  /\b(sube|suben|subio|gana|ganan|gano|vuela|volo|record|maximo|maximos|dispara|disparo|rebota|rebote|repunta|salva|salvo)\b/;
+  /\b(sube|suben|subio|subira|subiran|gana|ganan|gano|vuela|volo|record|maximo|maximos|dispara|disparo|rebota|rebote|repunta|salva|salvo)\b/;
 /** Rescate: cae y se salva en la misma frase (giro que sorprende). */
 const RESCUE = /\b(salva|salvo|rebota|rebote|repunta|recupera|recupero)\b/;
 const STRONG_UP = /\b(vuela|volo|record|dispara|disparo)\b/;

@@ -28,4 +28,10 @@ describe("narrador automático: noticias con dos movimientos", () => {
       ["El", { mood: "worried", action: "wince" }]
     ]);
   });
+  it("«salario mínimo» no es una bajada (mínimo es el nombre, no una caída); «subirá» es subida", () => {
+    expect(autoAnchors("El salario mínimo pasó de 21,6 euros a 1.221. En 2027 subirá un 5,3 por ciento.")).toEqual([
+      ["El", { mood: "neutral", look: "center", turn: 0 }],
+      ["En", { mood: "happy" }]
+    ]);
+  });
 });

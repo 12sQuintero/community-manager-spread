@@ -75,6 +75,8 @@ export interface CompanyCard {
   /** Logotipo vectorial saneado de su web oficial (con crédito); sin él, `glyph` (≤ 4 letras) en una placa. */
   logo?: { svg: string; aspect: number; source: string };
   glyph?: string;
+  /** País (nombre en español o código ISO): su bandera oficial en lugar de la placa. Sin él, si `name` es un país, se usa solo. */
+  flag?: string;
   /** Fuente de la serie (p. ej. «Yahoo Finance»): sale una vez al pie del panel. */
   source?: string;
 }

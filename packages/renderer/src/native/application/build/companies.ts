@@ -9,6 +9,7 @@ import type { N } from "../../domain/plan.js";
 import { text, tw } from "../../../dossier-plan/kit.js";
 import type { BuildProjectInput, CompanyCard } from "../../../project.js";
 import type { Pal } from "../../../design.js";
+import { countryFlag } from "../../../flags.js";
 import type { resolveContext } from "./context.js";
 import type { artDirection } from "./direction.js";
 import type { alignVoice } from "./captions.js";
@@ -105,7 +106,14 @@ function row(
   const markW = R(w * 0.3),
     markH = R(h * 0.36);
   const kids: N[] = [{ k: "rect", x: 0, y: 0, w, h, st: { fill: veil(bg, 0.06), radp: 0.08 } }];
-  if (card.logo) {
+  // un país lleva su bandera oficial (4:3), con un borde fino para que el blanco no se pierda sobre el fondo
+  const flag = card.logo ? undefined : countryFlag(card.flag ?? card.name);
+  if (flag) {
+    const fh = markH * 1.15,
+      fw = (fh * 4) / 3;
+    kids.push({ k: "rect", x: 22, y: R(h * 0.1) - 2, w: R(fw) + 4, h: R(fh) + 4, st: { fill: "#ffffff55", radp: 6 } });
+    kids.push({ k: "svg", x: 24, y: R(h * 0.1), w: R(fw), h: R(fh), st: { svg: flag } });
+  } else if (card.logo) {
     const lw = Math.min(markW, markH * card.logo.aspect);
     kids.push({ k: "svg", x: 24, y: R(h * 0.14), w: R(lw), h: R(lw / card.logo.aspect), st: { svg: card.logo.svg } });
   } else {
@@ -191,9 +199,11 @@ export function paintCompanies(
     // de borde a borde del lienzo: la escena de debajo puede estar ampliada por la cámara y asomar por los lados
     kids: []
   };
+  // con fuente al pie, las filas dejan su hueco (con cuatro filas la pisaban)
+  const foot = rows.some((r) => r.card.source) ? 44 : 0;
   const gap = 24,
-    rh = Math.min(250, (height - gap * (rows.length - 1)) / Math.max(rows.length, 2));
-  const y0 = R((height - (rh * rows.length + gap * (rows.length - 1))) / 2);
+    rh = Math.min(250, (height - foot - gap * (rows.length - 1)) / Math.max(rows.length, 2));
+  const y0 = R((height - foot - (rh * rows.length + gap * (rows.length - 1))) / 2);
   rows.forEach((t, k) => {
     const [g] = row(t, { x: 0, y: y0 + k * (rh + gap), w: width, h: R(rh), side: k % 2 ? 1 : -1 }, pal, bg);
     // la anterior se atenúa un poco (sigue visible) cuando entra la siguiente; al final todas vuelven a plena luz para comparar
