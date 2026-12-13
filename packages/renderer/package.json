@@ -7,10 +7,12 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@cms/domain": "*",
+    "@cms/icons": "*",
     "gsap": "3.12.5",
     "hyperframes": "0.10.12",
-    "@cms/icons": "*",
-    "@cms/domain": "*",
-    "puppeteer-core": "25.19.0"
+    "puppeteer-core": "25.19.0",
+    "three": "0.187.0",
+    "esbuild": "0.28.2"
   }
 }

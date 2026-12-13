@@ -7,7 +7,7 @@ import { rm, stat } from "node:fs/promises";
 import type { z } from "zod";
 import { generateWebglScene } from "@cms/ai";
 import { getSetting, setSetting } from "@cms/database";
-import { probeWebgl, webglChrome } from "@cms/renderer";
+import { probeWebgl, webglChrome, withThree } from "@cms/renderer";
 import { publishRoute, renderRoute } from "./admin-webgl-record.js";
 import {
   Body,
@@ -22,6 +22,7 @@ import {
   mp4,
   okSig,
   REPAIRS,
+  samePrompt,
   signed,
   withRelay
 } from "./admin-webgl-store.js";
@@ -83,7 +84,33 @@ function historyRoutes(c: Ctx) {
 type Emit = (e: Record<string, unknown>) => void;
 
 /** Genera (con autocorrección) y guarda en el historial. `emit` recibe el progreso si la petición es en streaming. */
+/** Escena ya generada con la misma idea (sin iteraciones), si la hay. */
+async function cachedScene(c: Ctx, prompt: string) {
+  const key = samePrompt(prompt);
+  const item = (await history(c)).find((x) => !x.parent && samePrompt(x.prompt) === key);
+  const html = item ? await getSetting<string>(c.pool, htmlKey(item.id)) : undefined;
+  return item && html ? { item, html } : undefined;
+}
+
 async function produce(c: Ctx, body: z.infer<typeof Body>, emit: Emit = () => undefined) {
+  // AHORRO DE MODELO: la misma idea (sin iterar) reutiliza la escena ya generada en vez de volver a llamar al LLM
+  if (!body.from && !body.force) {
+    const key = samePrompt(body.prompt);
+    const hit = (await history(c)).find((x) => !x.parent && samePrompt(x.prompt) === key);
+    const html = hit ? await getSetting<string>(c.pool, htmlKey(hit.id)) : undefined;
+    if (hit && html) {
+      emit({ step: "cache" });
+      return {
+        ...hit,
+        html,
+        cached: true,
+        repairs: 0,
+        errors: [],
+        frameUrl: signed(c, "frame", hit.id),
+        videoUrl: null
+      };
+    }
+  }
   const previous = body.from ? await getSetting<string>(c.pool, htmlKey(body.from)) : undefined;
   const { config } = c;
   const opts = {
@@ -122,13 +149,15 @@ function generateRoute(c: Ctx) {
     const b = Body.safeParse(req.body);
     if (!b.success)
       return reply.code(400).send({ error: "invalid_body", message: b.error.issues.map((i) => i.message).join("; ") });
+    // el límite solo cuenta las llamadas al modelo: una idea repetida (caché) no lo consume
+    const willCallModel = !!b.data.from || !!b.data.force || !(await cachedScene(c, b.data.prompt));
     const now = Date.now();
     calls = calls.filter((t) => now - t < 60_000);
-    if (calls.length >= 6)
+    if (willCallModel && calls.length >= 6)
       return reply
         .code(429)
         .send({ error: "too_many_requests", message: "Demasiadas generaciones: espera un minuto." });
-    calls.push(now);
+    if (willCallModel) calls.push(now);
     if (req.query.stream !== "1") {
       try {
         return await produce(c, b.data);
@@ -167,7 +196,7 @@ function signedRoutes(c: Ctx) {
       .header("content-security-policy", FRAME_CSP)
       .header("cache-control", "private, no-store")
       .header("x-content-type-options", "nosniff")
-      .send(withRelay(html));
+      .send(withRelay(await withThree(html)));
   });
   c.app.get<{ Params: { name: string }; Querystring: Q }>("/webgl-media/:name", async (req, reply) => {
     const id = req.params.name.replace(/\.mp4$/i, "");

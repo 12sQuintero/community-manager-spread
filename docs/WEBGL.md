@@ -24,6 +24,42 @@ Lo que sale de aquí es un MP4 que se descarga; no entra en el pipeline de notic
 fotograma a 24 fps, funde las capas y FFmpeg monta el vídeo (`packages/renderer/src/webgl-capture.ts`). Si la página no cumple el
 contrato, la grabación falla con un mensaje y basta con iterar pidiendo que lo corrija.
 
+## Motor 3D: Three.js sobre WebGL 2
+
+Las escenas son **3D auténtico** con Three.js (MIT, versión fijada en `packages/renderer`, hoy r187): mallas y geometrías reales,
+materiales PBR, luces con **sombras dinámicas**, cámara con **perspectiva, profundidad y órbita**, «gravedad» calculada con fórmulas de t.
+Como la escena corre aislada y sin red, Three.js no se carga de un CDN: lo empaqueta `esbuild` desde el paquete npm (≈ 730 KB, 0,13 s, una
+vez por proceso) y se inyecta en la página (`withThree`) solo si la escena usa `THREE`. La plantilla del prompt trae el renderer, la escena,
+la cámara, la luz con sombras, `voxel()`, el «?» del canal como personaje de vóxeles 3D (`mascot3d()`, con sus ojos para la mueca) y
+`text2d()` para los textos en una capa 2D encima.
+
+## Rendimiento (medido en el sandbox: 4 núcleos, sin GPU → WebGL por CPU con SwiftShader)
+
+Escena de prueba (árbol, manzana con gravedad, rata articulada, «?» de vóxeles, órbita de cámara y sombras), 8 s a 24 fps:
+
+| Ajuste | ms por fotograma |
+| --- | --- |
+| 1080×1920 con antialias y sombras suaves (punto de partida) | 173 |
+| Sin antialias | ≈ 187 (dibujo) → la palanca no es esta |
+| Dibujar a 720×1280 (FFmpeg escala a 1080×1920 con lanczos) | 114 (solo dibujo) |
+| + 2 pestañas en paralelo (cada fotograma depende solo de t) | **126 total** con la composición de capas (−27 %) |
+
+Lo que NO sirvió: componer los textos dentro de WebGL como textura (271 ms: subir la textura por CPU es más caro). Con GPU real (equipo
+del usuario) el dibujo baja a unos pocos ms y el cuello de botella pasa a ser la codificación (≈ 16 ms/fotograma). La vista previa del panel
+sigue a resolución completa y con antialias; solo la grabación usa el modo rápido (`__cmsCapture`).
+
+## El modelo es el cuello de botella: dónde no molestarlo
+
+| Proceso | ¿Llama al LLM? |
+| --- | --- |
+| Misma idea otra vez | **No**: reutiliza la escena (caché por prompt normalizado); «Generar de nuevo» fuerza otra versión. No consume el límite de 6/min. |
+| Voz, efectos y mezcla | No: el guion de sonido sale en la MISMA respuesta (`__audio`); la voz es Edge TTS y los efectos, FFmpeg. |
+| Título, descripción y hashtags para publicar | No: van en la misma respuesta (`__meta`). |
+| Vista previa, grabación, cambiar voz o efectos y volver a grabar | No. |
+| Probar la escena | No: navegador aislado (`probeWebgl`); solo si falla se pide corrección (máx. 2). |
+| Errores de JavaScript | Se evitan con la plantilla (renderer, cámara, luces y ayudas ya escritas: el modelo solo escribe la escena) y las reglas de programación. |
+| Contexto del prompt | ≈ 2 700 tokens fijos (reglas + plantilla), idénticos en cada llamada: Ollama/llama.cpp reutilizan su caché de prefijo y el modelo se queda cargado 30 min (TTL). |
+
 ## Sonido, vídeos creados y publicación
 
 - **Guion de sonido**: el modelo declara en la página `window.__audio = { lines: [{ t, who, text }], sfx: [{ t, k }] }`, sincronizado con

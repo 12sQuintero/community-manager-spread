@@ -30,6 +30,19 @@ describe.skipIf(!DB)("sección WebGL del panel", () => {
   const pool = createPool(DB ? assertTestDatabase(DB) : "");
   let app: ReturnType<typeof buildServer>;
   let root = "";
+  /** Servidor nuevo (su límite de 6 generaciones por minuto empieza de cero). */
+  const fresh = () =>
+    buildServer(
+      loadConfig({
+        APP_ENV: "test",
+        API_KEY: "k".repeat(32),
+        DATABASE_URL: "x",
+        REDIS_URL: "y",
+        DATA_ROOT: root,
+        OLLAMA_MODEL: "m"
+      }),
+      pool
+    );
   beforeAll(async () => {
     root = await mkdtemp(path.join(os.tmpdir(), "cms-webgl-"));
     app = buildServer(
@@ -175,15 +188,53 @@ describe.skipIf(!DB)("sección WebGL del panel", () => {
     ).toBe(400);
   });
 
+  it("ahorro de modelo: la misma idea reutiliza la escena; «force» vuelve a llamar al modelo", async () => {
+    const srv = fresh();
+    m.gen.mockClear();
+    m.gen.mockResolvedValueOnce({ html: HTML });
+    const a = (
+      await srv.inject({
+        method: "POST",
+        url: "/v1/admin/webgl/generate",
+        headers: h,
+        payload: { prompt: "Un platillo volante sobre el IBEX" }
+      })
+    ).json() as { id: string };
+    const b = (
+      await srv.inject({
+        method: "POST",
+        url: "/v1/admin/webgl/generate",
+        headers: h,
+        payload: { prompt: "un platillo volante, sobre el ibex" }
+      })
+    ).json() as { id: string; cached?: boolean };
+    expect(b).toMatchObject({ id: a.id, cached: true });
+    expect(m.gen).toHaveBeenCalledTimes(1);
+    m.gen.mockResolvedValueOnce({ html: HTML });
+    const c = (
+      await srv.inject({
+        method: "POST",
+        url: "/v1/admin/webgl/generate",
+        headers: h,
+        payload: { prompt: "Un platillo volante sobre el IBEX", force: true }
+      })
+    ).json() as { id: string; cached?: boolean };
+    expect(c.cached).toBeUndefined();
+    expect(c.id).not.toBe(a.id);
+    expect(m.gen).toHaveBeenCalledTimes(2);
+    await srv.close();
+  });
+
   it("valida: prompt corto → 400; error del modelo → 502; vídeo inexistente → 404; sin clave → 401", async () => {
+    const srv = fresh();
     expect(
-      (await app.inject({ method: "POST", url: "/v1/admin/webgl/generate", headers: h, payload: { prompt: "x" } }))
+      (await srv.inject({ method: "POST", url: "/v1/admin/webgl/generate", headers: h, payload: { prompt: "x" } }))
         .statusCode
     ).toBe(400);
     m.gen.mockRejectedValueOnce(new Error("modelo caído"));
     expect(
       (
-        await app.inject({
+        await srv.inject({
           method: "POST",
           url: "/v1/admin/webgl/generate",
           headers: h,
@@ -191,7 +242,7 @@ describe.skipIf(!DB)("sección WebGL del panel", () => {
         })
       ).statusCode
     ).toBe(502);
-    expect((await app.inject({ url: "/v1/admin/webgl/history" })).statusCode).toBe(401);
+    expect((await srv.inject({ url: "/v1/admin/webgl/history" })).statusCode).toBe(401);
   });
 });
 
@@ -209,5 +260,14 @@ describe("sonido de las escenas WebGL", () => {
     // guion que declara la página: efectos fuera de catálogo (música) no pasan
     expect(AudioScript.safeParse({ sfx: [{ t: 1, k: "music" }] }).success).toBe(false);
     expect(AudioScript.parse({ lines: [{ t: 0.5, text: "Hola" }] }).lines[0]!.who).toBe("narrador");
+  });
+});
+
+describe("motor 3D: el prompt y el renderer usan la misma versión de Three.js", () => {
+  it("THREE_REV del prompt = versión del paquete three que se inyecta", async () => {
+    const { THREE_REV, WEBGL_SYSTEM } = await import("@cms/ai");
+    const { THREE_VERSION } = await import("@cms/renderer");
+    expect(THREE_VERSION).toBe(`0.${THREE_REV}.0`);
+    expect(WEBGL_SYSTEM).toContain(`Three.js r${THREE_REV}`);
   });
 });

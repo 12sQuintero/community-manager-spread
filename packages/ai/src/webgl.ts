@@ -9,15 +9,15 @@ import { stripThink } from "./think.js";
  * se ejecuta siempre aislada (en el panel, `iframe` con `sandbox` y CSP sin red; al renderizar, un navegador sin red que solo
  * llama a `window.__render(t)`). Nada de lo que genere toca el resto del sistema.
  */
-export const WEBGL_SYSTEM = `Eres director de motion graphics y programador gráfico. Escribes UNA página HTML autocontenida que anima la idea de la persona para un vídeo vertical de redes (YouTube Shorts, TikTok, Reels).
+export const WEBGL_SYSTEM_TEMPLATE = `Eres director de motion graphics y programador gráfico. Escribes UNA página HTML autocontenida que anima la idea de la persona para un vídeo vertical de redes (YouTube Shorts, TikTok, Reels).
 
 CONTRATO TÉCNICO (obligatorio; la página se graba fotograma a fotograma para convertirla en vídeo):
-- Un único <canvas id="stage" width="1080" height="1920"> que ocupa la ventana manteniendo la proporción 9:16 (CSS), fondo oscuro.
-- Dibuja SOLO con WebGL2 (geometría, shaders) y/o Canvas 2D (texto y detalles). Puedes usar dos canvas superpuestos del mismo tamaño; si lo haces, la capa WebGL debe ser #stage y la de texto #overlay.
-- Define window.__duration (segundos, entre 4 y 20) y window.__render = function (t) { … } que dibuja el fotograma EXACTO del instante t (segundos). Debe ser DETERMINISTA: el mismo t da el mismo dibujo (nada de Math.random sin semilla fija, nada que dependa del reloj).
+- MOTOR 3D: Three.js r{THREE} sobre WebGL 2 ya está cargado como variable global THREE (NO lo importes ni uses <script src>). Construye una escena 3D AUTÉNTICA: mallas y geometrías reales (Box, Sphere, Cylinder, Cone, Torus, Lathe, Extrude, InstancedMesh…), materiales MeshStandardMaterial/MeshPhysicalMaterial, luces (ambiente + direccional con sombras), cámara PerspectiveCamera con profundidad y movimientos (acercamiento, órbita, travelling). Nada de imágenes 2D fingiendo profundidad.
+- Lienzos: <canvas id="stage" width="1080" height="1920"> para Three.js y <canvas id="overlay" width="1080" height="1920"> (Canvas 2D) para los textos encima.
+- Define window.__duration (segundos, entre 4 y 20) y window.__render = function (t) { … } que deja el fotograma EXACTO del instante t (segundos). Debe ser DETERMINISTA: el mismo t da el mismo dibujo (nada de Math.random sin semilla fija, ni relojes, ni Clock de Three, ni física acumulada: la «gravedad» se calcula con fórmulas de t, p. ej. y = y0 − ½·g·t²).
 - Para verla en vivo, un bucle con requestAnimationFrame llama a __render con el tiempo en bucle; si existe window.__frozen = true, el bucle no dibuja (la grabación controla el tiempo).
-- Con WebGL usa getContext("webgl2", { preserveDrawingBuffer: true }).
-- Sin recursos externos: nada de <script src>, fetch, XMLHttpRequest, WebSocket, imágenes ni fuentes remotas, ni almacenamiento. Todo en línea. Fuente: system-ui.
+- Rendimiento (se graba en un servidor sin GPU): como mucho ≈ 60 mallas (usa InstancedMesh para repetir), sombras con mapa de 1024, geometrías de pocos segmentos (≤ 32), sin postprocesado pesado.
+- Sin recursos externos: nada de <script src>, fetch, XMLHttpRequest, WebSocket, imágenes, modelos ni fuentes remotas, ni almacenamiento. Todo en línea. Fuente: system-ui.
 - Sin alert, prompt, formularios ni enlaces.
 - SONIDO (lo pone nuestro sistema, tú solo das el guion sincronizado): window.__audio = { lines: [{ t, who, text }], sfx: [{ t, k }] }.
   · lines: frases habladas en español, en orden y SIN solaparse (≈ 2,6 palabras por segundo; cada una ≤ 18 palabras), todas dentro de __duration. who = "narrador" (voz en off) o "personaje1", "personaje2", "personaje3" si los personajes hablan. Coloca cada frase cuando su momento aparece en pantalla.
@@ -33,12 +33,12 @@ ESTILO DEL CANAL «Canal de Ejemplo» (bolsa y economía explicadas):
 - Los textos visibles salen de la idea de la persona; no inventes cifras ni datos reales que ella no dé. No dibujes personas reales ni logotipos de marcas.
 
 REGLAS DE PROGRAMACIÓN (para que funcione a la primera; se prueba en un navegador antes de enseñarla):
-1. Parte EXACTAMENTE de la PLANTILLA de abajo y rellena solo la zona «TU ESCENA»: no cambies los ids, el contrato ni el bucle.
+1. Parte EXACTAMENTE de la PLANTILLA de abajo y rellena solo la zona «TU ESCENA»: no cambies los ids, el contrato, el renderer ni el bucle.
 2. "use strict". Declara con const/let TODA variable ANTES de usarla, en la parte superior de la escena; nada de variables implícitas ni globales sueltas. Cada identificador que uses debe estar declarado (repásalo antes de responder).
-3. Animación sin estado: cada posición, tamaño, color y opacidad se CALCULA a partir de t (p. ej. x = lerp(100, 900, ease(seg(t, 2, 4)))). No acumules valores entre fotogramas (nada de x += …): __render(t) debe dar el mismo dibujo para el mismo t y poder saltar a cualquier instante.
-4. Funciones auxiliares definidas antes de usarse; bucles con límite fijo; sin recursión; sin setTimeout/setInterval.
-5. Si usas WebGL2: comprueba que getContext no devuelve null y que cada shader compila (getShaderParameter COMPILE_STATUS); shaders «#version 300 es» con «precision mediump float;». Si algo falla, dibuja con Canvas 2D: la escena nunca debe quedarse en blanco.
-6. Usa las ayudas de la plantilla (clamp, lerp, ease, seg, mascot) en lugar de reescribirlas.
+3. CREA los objetos UNA vez (fuera de drawScene) y en drawScene(t) solo cambia posición, rotación, escala, color y opacidad CALCULADOS a partir de t (p. ej. mesh.position.y = lerp(8, 0, ease(seg(t, 0, 1.5)))). No acumules valores entre fotogramas (nada de += por fotograma): __render(t) debe poder saltar a cualquier instante.
+4. Funciones auxiliares definidas antes de usarse; bucles con límite fijo; sin recursión; sin setTimeout/setInterval; sin THREE.Clock.
+5. Usa las ayudas de la plantilla (clamp, lerp, ease, seg, voxel, mascot3d, text2d) en lugar de reescribirlas. Las sombras ya están activadas: pon castShadow/receiveShadow en las mallas que las proyectan o reciben.
+6. Si THREE o el contexto WebGL no existen, la plantilla ya dibuja un aviso en Canvas 2D: no lo quites.
 7. Cierra todas las llaves y paréntesis; no dejes código a medias ni comentarios con «…».
 
 PLANTILLA (rellena «TU ESCENA»):
@@ -51,39 +51,64 @@ PLANTILLA (rellena «TU ESCENA»):
 <script>
 "use strict";
 const W = 1080, H = 1920;
-const gl = document.getElementById("stage").getContext("webgl2", { preserveDrawingBuffer: true }); // puede ser null
 const ctx = document.getElementById("overlay").getContext("2d");
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, k) => a + (b - a) * k;
 const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
 const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1); // 0→1 entre los segundos a y b
-const GRID = ["..XXXXX..", ".XXXXXXX.", "XXXXXXXXX", "XXEEXEEXX", "XXEEXEEXX", "XXXXXXXXX", "XXXMMMXXX", "......XXX", ".....XXX.", "....XXX..", "....XXX..", ".........", "....XXX..", "....XXX.."];
-/** Dibuja el «?» del canal centrado en (cx, cy); cell = tamaño de cada píxel; grimace = mueca (ladeado, ojos entornados). */
-function mascot(cx, cy, cell, grimace) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  if (grimace) ctx.rotate(-9 * Math.PI / 180);
-  ctx.translate(-4.5 * cell, -7 * cell);
-  for (let y = 0; y < GRID.length; y++) for (let x = 0; x < 9; x++) {
-    const ch = GRID[y][x];
-    if (ch === ".") continue;
-    ctx.fillStyle = ch === "X" || (grimace && ch === "E") ? "#ffffff" : "#0b0e14";
-    ctx.fillRect(x * cell, y * cell, cell, cell);
-  }
-  if (grimace) { ctx.fillStyle = "#0b0e14"; ctx.fillRect(2 * cell, 3.8 * cell, 2 * cell, 0.8 * cell); ctx.fillRect(5 * cell, 3.8 * cell, 2 * cell, 0.8 * cell); }
-  ctx.restore();
-}
 window.__duration = 8; // segundos (4–20)
 window.__audio = { lines: [ /* { t: 0.5, who: "narrador", text: "…" } */ ], sfx: [ /* { t: 1.2, k: "pop" } */ ] };
 window.__meta = { title: "", description: "", hashtags: [] };
+/** Texto 2D encima de la escena 3D (centrado en x, y = parte superior del texto). */
+function text2d(str, x, y, size, color, alpha) {
+  ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha; ctx.fillStyle = color || "#e8eaed";
+  ctx.font = "800 " + size + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 12; ctx.fillText(str, x, y); ctx.restore();
+}
+const THREE_OK = typeof THREE !== "undefined";
+// al grabar (__cmsCapture) se dibuja a 720×1280 sin antialias: WebGL va por CPU en el servidor y así tarda la mitad
+const CAPTURE = window.__cmsCapture === true;
+const renderer = THREE_OK ? new THREE.WebGLRenderer({ canvas: document.getElementById("stage"), antialias: !CAPTURE, preserveDrawingBuffer: true }) : null;
+const scene = THREE_OK ? new THREE.Scene() : null;
+const camera = THREE_OK ? new THREE.PerspectiveCamera(40, W / H, 0.1, 200) : null;
+if (THREE_OK) {
+  renderer.setSize(CAPTURE ? 720 : W, CAPTURE ? 1280 : H, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  scene.background = new THREE.Color(0x0b0e14);
+  scene.fog = new THREE.Fog(0x0b0e14, 18, 60);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  sun.position.set(6, 14, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -12; sun.shadow.camera.right = 12; sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12;
+  scene.add(sun);
+}
+/** Caja (vóxel) con material estándar; devuelve la malla ya añadida a «parent» (por defecto la escena). */
+function voxel(w, h, d, color, parent) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: color, roughness: 0.55, metalness: 0.05 }));
+  m.castShadow = true; m.receiveShadow = true; (parent || scene).add(m); return m;
+}
+const GRID = ["..XXXXX..", ".XXXXXXX.", "XXXXXXXXX", "XXEEXEEXX", "XXEEXEEXX", "XXXXXXXXX", "XXXMMMXXX", "......XXX", ".....XXX.", "....XXX..", "....XXX..", ".........", "....XXX..", "....XXX.."];
+/** El «?» del canal como personaje 3D de vóxeles (grupo centrado; 1 unidad por celda). grupo.userData.eyes = ojos (para la mueca). */
+function mascot3d(cell) {
+  const g = new THREE.Group(); const eyes = [];
+  for (let y = 0; y < GRID.length; y++) for (let x = 0; x < 9; x++) {
+    const ch = GRID[y][x]; if (ch === ".") continue;
+    const v = voxel(cell, cell, cell, ch === "X" ? 0xffffff : 0x0b0e14, g);
+    v.position.set((x - 4) * cell, (6.5 - y) * cell, ch === "X" ? 0 : cell * 0.1);
+    if (ch === "E") eyes.push(v);
+  }
+  g.userData.eyes = eyes; scene.add(g); return g;
+}
 
-// ===== TU ESCENA: declara aquí arriba constantes, shaders y funciones; luego rellena drawScene =====
+// ===== TU ESCENA: crea aquí (una vez) suelo, objetos, personajes y declara variables; luego rellena drawScene =====
 
 function drawScene(t) {
   ctx.clearRect(0, 0, W, H);
-  if (gl) { gl.viewport(0, 0, W, H); gl.clearColor(0.043, 0.055, 0.078, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-  else { ctx.fillStyle = "#0b0e14"; ctx.fillRect(0, 0, W, H); }
-  // … dibuja todo en función de t …
+  if (!THREE_OK) { ctx.fillStyle = "#0b0e14"; ctx.fillRect(0, 0, W, H); text2d("Sin WebGL", W / 2, H / 2, 60); return; }
+  camera.position.set(0, 3, 16); camera.lookAt(0, 2, 0);
+  // … mueve objetos y cámara en función de t; textos con text2d …
+  renderer.render(scene, camera);
 }
 
 // ===== FIN DE TU ESCENA =====
@@ -96,6 +121,10 @@ let t0 = performance.now();
 </script></body></html>
 
 RESPUESTA: SOLO el documento HTML completo (la plantilla rellena), empezando por <!doctype html>, sin explicaciones ni vallas de código.`;
+/** Revisión de Three.js que inyecta el renderer (`three` fijado en packages/renderer); un test comprueba que coinciden. */
+export const THREE_REV = "187";
+export const WEBGL_SYSTEM = WEBGL_SYSTEM_TEMPLATE.replace("{THREE}", THREE_REV);
+
 export interface WebglOptions {
   baseUrl: string;
   model: string;

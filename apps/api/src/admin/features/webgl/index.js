@@ -29,6 +29,15 @@ function makeView() {
   V.status = el("p", { class: "dim", role: "status" }, "Escribe una idea y pulsa «Generar».");
   V.video = el("div", { class: "wg-video" });
   V.genBtn = el("button", { class: "on", onclick: () => generate(V, false) }, "Generar");
+  V.againBtn = el(
+    "button",
+    {
+      hidden: true,
+      title: "Llama al modelo aunque ya exista una escena con esta idea",
+      onclick: () => generate(V, false, true)
+    },
+    "Generar de nuevo"
+  );
   V.iterBtn = el(
     "button",
     { disabled: true, onclick: () => generate(V, true), title: "Usa la versión abierta como base" },
@@ -165,7 +174,7 @@ async function open(V, id) {
   V.status.textContent = `Abierto: «${V.cur.prompt.slice(0, 80)}»`;
 }
 
-async function generate(V, iterate) {
+async function generate(V, iterate, force = false) {
   const prompt = V.ta.value.trim();
   if (prompt.length < 3 || V.busy) return;
   V.busy = V.genBtn.disabled = V.iterBtn.disabled = true;
@@ -173,14 +182,23 @@ async function generate(V, iterate) {
   V.status.replaceChildren(L.node);
   let result = null;
   try {
-    await streamGenerate({ prompt, ...(iterate && V.cur ? { from: V.cur.id } : {}) }, (e) => {
-      if (e.type === "progress") paintProgress(L, e);
-      else if (e.type === "error") throw new Error(e.message);
-      else if (e.type === "done") result = e.result;
-    });
+    await streamGenerate(
+      { prompt, ...(iterate && V.cur ? { from: V.cur.id } : {}), ...(force ? { force: true } : {}) },
+      (e) => {
+        if (e.type === "progress") paintProgress(L, e);
+        else if (e.type === "error") throw new Error(e.message);
+        else if (e.type === "done") result = e.result;
+      }
+    );
     if (!result) throw new Error("La generación terminó sin resultado.");
     show(V, result);
     const d = V.cur;
+    V.againBtn.hidden = !d.cached;
+    if (d.cached) {
+      V.status.textContent =
+        "Reutilizada: ya habías pedido esta idea (no se ha llamado al modelo). Pulsa «Generar de nuevo» si quieres otra versión.";
+      return;
+    }
     const st = d.stats;
     const speed = st?.tokensPerSec
       ? ` · ${st.outputTokens} tokens a ${String(st.tokensPerSec).replace(".", ",")} tok/s`
@@ -258,7 +276,7 @@ export async function webgl() {
           "Libertad creativa: el modelo escribe la escena completa (personajes, gráficos, cámara) con WebGL y Canvas 2D. Se ejecuta aislada, sin red ni acceso al panel, y se graba a vídeo vertical."
         ),
         V.ta,
-        el("div", { class: "row" }, V.genBtn, V.iterBtn, V.fixBtn),
+        el("div", { class: "row" }, V.genBtn, V.againBtn, V.iterBtn, V.fixBtn),
         el(
           "div",
           { class: "row wg-rec" },

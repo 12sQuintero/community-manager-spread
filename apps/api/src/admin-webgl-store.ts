@@ -37,8 +37,19 @@ export const htmlKey = (id: string) => `webgl:html:${id}`;
 export const ID = /^[0-9a-f-]{36}$/;
 export const Body = z.object({
   prompt: z.string().trim().min(3, "describe la idea (mín. 3 caracteres)").max(4000),
-  from: z.string().regex(ID).optional()
+  from: z.string().regex(ID).optional(),
+  /** true = llamar al modelo aunque ya exista una escena con la misma idea («Generar de nuevo»). */
+  force: z.boolean().optional()
 });
+
+/** Idea normalizada (minúsculas, sin acentos ni signos ni espacios repetidos) para reconocer el mismo prompt. */
+export const samePrompt = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9ñ]+/g, " ")
+    .trim();
 /** CSP de la vista previa: la página del modelo corre en un origen opaco (sandbox), sin red ni acceso al panel. */
 export const FRAME_CSP =
   "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
