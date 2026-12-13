@@ -3088,3 +3088,8 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **NOT_RUN:** opinión del público.
 
 - **Ajuste del usuario (sin cruzar, arco por la izquierda, aparece por arriba):** el vuelo directo cruzaba el titular en diagonal. Ahora es un arco de 1,4 s por puntos de paso (Catmull-Rom en 24 tramos con arranque y frenada suaves): borde izquierdo medio fuera de pantalla → arriba a la izquierda → asoma por el borde superior → baja hasta el narrador; con el giro de la marioneta (mira a la izquierda al salir, de frente al bajar). Fotogramas 1,6–3,0 s revisados: un primer intento iba casi todo por fuera de pantalla y no se veía (se hizo más lento y más pegado al borde) y otro rozaba el titular al salir (se encoge antes). Tests: llega a los pies del narrador, se abre por la izquierda (x < 0) y nunca pasa por el centro salvo arriba o abajo. Enviado por Telegram (v8).
+
+### V-321χ · Cabecera de la portada con los colores del banner
+
+- **Qué:** a petición del usuario, la cabecera de la portada ya no lleva el «?» pequeño (el grande está abajo) y el nombre usa los colores del banner (`scripts/course/banner.mts`): «¿Por Qué» en blanco y «Cae?» en rojo #ef5350 (`PALETTES.terminal.bad`), en un solo bloque centrado con la última palabra resaltada. El arco del relevo pasa algo más por fuera en el tramo de arriba a la izquierda (antes tapaba el «¿» hacia los 2,2 s).
+- **Observado:** Short del Ibex v9: fotograma 0 con «Canal de Ejemplo» blanco/rojo arriba; relevo 1,8–2,9 s por la izquierda del nombre (al dar la vuelta solo asoman los pies por encima del «¿» un instante). Tests: colores (blanco, acento en la 3.ª palabra, #ef5350) y sin «?» en la cabecera.

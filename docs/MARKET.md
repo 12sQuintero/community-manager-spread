@@ -31,8 +31,8 @@ Stooq se descartó: bloquea las peticiones automáticas con una comprobación de
 
 ## Primer fotograma de marca (feed uniforme)
 
-Con `CHANNEL_BRAND` (o `brand` en `buildNativePlan`), la portada de apertura lleva arriba una cabecera FIJA: el «?» del canal en pixel-art y
-el nombre en el color de acento, en el mismo sitio y tamaño en todos los vídeos y sin animar, para que el perfil se vea uniforme y la marca
+Con `CHANNEL_BRAND` (o `brand` en `buildNativePlan`), la portada de apertura lleva arriba una cabecera FIJA: el nombre del canal con los
+colores oficiales del banner («¿Por Qué» en blanco y la última palabra, «Cae?», en el rojo #ef5350; sin el «?» al lado, que ya está grande abajo), en el mismo sitio y tamaño en todos los vídeos y sin animar, para que el perfil se vea uniforme y la marca
 se lea incluso en la cuadrícula. El destello de acento golpea en el segundo fotograma, así que el fotograma 0 (el que muchas plataformas
 toman de miniatura si no se elige otra) sale limpio. Como el cierre, la portada lleva las diagonales de la marca: de fondo y quietas desde el
 fotograma 0, más los dos barridos en sentidos opuestos. Y el «?» del canal en GRANDE abajo: ya asoma en el fotograma 0 y termina de salir

@@ -1,35 +1,48 @@
 /**
  * La portada con la marca del canal (feed uniforme): cabecera fija, diagonales de la firma y el «?» grande que habla. Ver docs/MARKET.md.
  */
-import type { Pal } from "../../design.js";
+import { PALETTES, type Pal } from "../../design.js";
 import { r3 } from "../domain/plan.js";
 import type { N } from "../domain/plan.js";
 import { anim } from "../../motion.js";
-import { mascotSvg } from "../../brand/mascot.js";
 import { diagonals, diagonalSvg } from "../../brand/sting.js";
 import { performPuppet } from "../../puppet/perform.js";
 import { BOX } from "../../puppet/skin.js";
 
+/** Colores oficiales del banner del canal (scripts/course/banner.mts): el nombre en blanco y la última palabra en el rojo de bajada. */
+export const BRAND_INK = "#ffffff";
+export const BRAND_RED = PALETTES.terminal.bad;
+
 /**
- * Cabecera de marca de la portada: el «?» del canal y su nombre, centrados arriba (entre el 3,5 % y el 12 % del alto), quietos desde el fotograma 0.
- * Es lo que hace reconocible el feed: todos los vídeos abren con la marca en el mismo sitio, con la misma letra y color.
+ * Cabecera de marca de la portada: el nombre del canal con los colores del banner («¿Por Qué» en blanco, «Cae?» en rojo), centrado
+ * arriba y quieto desde el fotograma 0. Sin el «?» al lado: ya está el «?» grande abajo. Es lo que hace reconocible el feed: todos
+ * los vídeos abren con la marca en el mismo sitio, con la misma letra y color.
  */
-export function brandHeader(brand: string, width: number, height: number, pal: Pal): N[] {
-  const cell = Math.round(height / 175); // 11 px en 1920: se lee en la cuadrícula del perfil
-  const mw = 9 * cell,
-    mh = 14 * cell;
-  const fs = Math.round(height / 26); // 74 px en 1920
-  const tw = Math.round(brand.length * fs * 0.58);
-  const x0 = Math.round(width / 2 - (mw + 20 + tw) / 2);
-  const y = Math.round(height * 0.035);
+export function brandHeader(brand: string, width: number, height: number): N[] {
+  const words = brand.split(/\s+/).filter(Boolean);
+  const fs = Math.round(height / 22); // 87 px en 1920
+  const y = Math.round(height * 0.04);
   return [
-    { k: "svg", x: x0, y, w: mw, h: mh, st: { svg: mascotSvg(cell, pal.bg0, false) } },
     {
-      k: "text",
-      x: x0 + mw + 20,
-      y: Math.round(y + mh * 0.32),
-      w: 0,
-      st: { text: brand, fs, fw: 900, lh: 1, color: pal.a, ha: "left", va: "middle", ls: 0.01 }
+      k: "flow",
+      x: 0,
+      y,
+      w: width,
+      st: {
+        words,
+        fs,
+        fw: 900,
+        lh: 1.05,
+        ls: 0.01,
+        align: "center",
+        color: BRAND_INK,
+        tw: width,
+        // la última palabra en rojo (con una sola, todo en blanco)
+        accentIdx: words.length > 1 ? words.length - 1 : -1,
+        accent: BRAND_RED,
+        tsh: { dx: 0, dy: 4, b: 18, c: "rgba(0,0,0,.6)" }
+      },
+      kids: words.map((_, k) => ({ k: "flowword", st: { i: k } }))
     }
   ];
 }
@@ -63,7 +76,7 @@ export function brandCover(
     handoff?: Handoff;
   }
 ) {
-  const { width, height, pal, t0 } = f;
+  const { width, height, t0 } = f;
   const lines: N = {
     k: "svg",
     x: -width * 0.55,
@@ -79,7 +92,7 @@ export function brandCover(
     0,
     diagonals(width, height, t0 + 0.06, 1, tw),
     diagonals(width, height, t0 + 0.46, -1, tw),
-    ...brandHeader(brand, width, height, pal)
+    ...brandHeader(brand, width, height)
   );
   g.kids!.splice(1, 0, lines);
   // el «?» grande va FUERA de la portada (si no, se fundiría con ella en lugar de volar): quien monta la portada lo coloca encima
@@ -210,7 +223,7 @@ function flyArc(
     [foot.x, foot.y, 1],
     // sube pegado al borde izquierdo (medio fuera de pantalla, por fuera del titular) mientras se encoge…
     [-width * 0.03, foot.y * 0.62, 0.38],
-    [width * 0.03, foot.y * 0.22, 0.3],
+    [-width * 0.05, foot.y * 0.22, 0.3],
     // …da la vuelta por arriba (los pies rozan el borde superior: el giro casi no se ve, como el pájaro)…
     [width * 0.45, head(0.2) * 0.35, 0.2],
     // …y baja desde arriba hasta el narrador

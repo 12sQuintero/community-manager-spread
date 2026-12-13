@@ -80,13 +80,21 @@ const cover = (brand?: string) => {
 };
 
 describe("primer fotograma de marca (feed uniforme)", () => {
-  it("con marca: el «?» y el nombre del canal, quietos y visibles desde el fotograma 0; sin marca, nada", () => {
+  it("con marca: el nombre del canal con los colores del banner («Cae?» en rojo), quieto desde el fotograma 0 y sin «?» al lado", async () => {
+    const { BRAND_RED } = await import("../src/native/composition/brand-cover.js");
     const nodes = cover("Canal de Ejemplo");
-    const name = nodes.find((n) => n.st?.text === "Canal de Ejemplo")!;
+    const name = nodes.find(
+      (n) => n.k === "flow" && (n.st?.words as string[] | undefined)?.join(" ") === "Canal de Ejemplo"
+    )!;
     expect(name.tw ?? []).toEqual([]); // no se anima: igual en todos los vídeos
     expect(name.y!).toBeLessThan(1920 * 0.15);
-    expect(nodes.some((n) => n.k === "svg" && String(n.st?.svg).includes("crispEdges"))).toBe(true);
-    expect(cover().some((n) => n.st?.text === "Canal de Ejemplo")).toBe(false);
+    expect(name.st).toMatchObject({ color: "#ffffff", accentIdx: 2, accent: BRAND_RED });
+    expect(BRAND_RED).toBe("#ef5350"); // el rojo del banner del canal
+    // el «?» pequeño ya no va en la cabecera (el grande está abajo)
+    expect(nodes.some((n) => n.k === "svg" && String(n.st?.svg).includes("crispEdges"))).toBe(false);
+    expect(
+      cover().some((n) => n.k === "flow" && ((n.st?.words as string[] | undefined) ?? []).join(" ") === "Canal de Ejemplo")
+    ).toBe(false);
   });
   it("el destello golpea en el segundo fotograma: el fotograma 0 sale limpio", () => {
     const flash = cover("Canal de Ejemplo").find((n) => n.k === "rect" && n.tw?.some((t) => t.p === "op" && t.f === 1))!;
