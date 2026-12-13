@@ -39,9 +39,11 @@ fotograma 0, más los dos barridos en sentidos opuestos. Y el «?» del canal en
 desde fuera de la pantalla, con un rebote, hasta quedar justo debajo del titular (si el titular es tan largo que no cabe la cara, no se
 pone). Ese «?» es la misma marioneta del narrador en grande: habla con la voz que suena durante la portada (boca palabra a palabra),
 respira y parpadea. La portada se va con un fundido suave de 0,45 s (antes un corte de 0,2 s). Si el vídeo lleva narrador marioneta, el «?»
-grande hace el RELEVO: en 0,6 s se encoge y vuela hasta el sitio exacto del narrador pequeño (arriba a la derecha), coincide con él y
-desaparece, de modo que se ve que es el mismo personaje que se coloca; va como capa aparte, encima de la portada, para no fundirse con
-ella. Sin narrador, el «?» vuelve a bajar. Código: `native/composition/brand-cover.ts`; las líneas, `diagonalSvg` en `brand/sting.ts`.
+grande hace el RELEVO sin cruzar por encima del titular: en 1,4 s describe un arco hacia la IZQUIERDA (sube encogiéndose pegado al
+borde, medio fuera de pantalla), da la vuelta asomando por el borde superior y BAJA desde arriba hasta el sitio exacto del narrador
+pequeño; ahí coincide con él y desaparece. Por el camino hace el truco del giro (como el pájaro que da la vuelta): mira hacia donde va,
+con la cara desplazada y el cuerpo estrecho, y al bajar vuelve a mirar de frente. Va como capa aparte, encima de la portada, para no
+fundirse con ella. Sin narrador, el «?» vuelve a bajar. Código: `native/composition/brand-cover.ts`; las líneas, `diagonalSvg` en `brand/sting.ts`.
 
 ## Portadas (miniaturas) con el título
 

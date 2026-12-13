@@ -131,7 +131,15 @@ export function bigMascot(
   const puppet = performPuppet(
     {
       duration: intro,
-      beats: [{ t: 0, mood: "neutral" }], // la boca en reposo es la sonrisa: así se ve abrirse con cada palabra
+      // la boca en reposo es la sonrisa: así se ve abrirse con cada palabra. Con relevo, el truco del giro: se vuelve hacia donde
+      // vuela (la cara se desplaza y el cuerpo se estrecha, como el pájaro que da la vuelta) y, al bajar desde arriba, mira de frente
+      beats: f.handoff
+        ? [
+            { t: 0, mood: "neutral" },
+            { t: r3(intro - FLY_S - 0.1), turn: -0.9, look: "left" },
+            { t: r3(intro - FLY_S * 0.35), turn: 0, look: "down" }
+          ]
+        : [{ t: 0, mood: "neutral" }],
       speech: (f.speech ?? []).filter((w) => w.start < intro - 0.3)
     },
     // pies del personaje donde caen para que la cabeza quede en `top` (la caja mide 780 y el suelo está a 760)
@@ -154,21 +162,9 @@ export function bigMascot(
   anim(g, { y: Math.round(visible * 0.3) }, { y: 0, duration: 0.6, ease: "back.out(1.6)" }, r3(t0 + 0.08));
   const h = f.handoff;
   if (h) {
-    // RELEVO: se encoge y vuela hasta el narrador pequeño (arriba a la derecha) mientras la portada se funde; al llegar, coincide
-    // con él (mismo dibujo, mismo sitio) y desaparece: queda el narrador, que ya estaba debajo
-    const at = r3(intro - FLY_S - 0.05);
-    anim(
-      g,
-      { x: 0, y: 0, scale: 1 },
-      {
-        x: Math.round(h.x - foot.x),
-        y: Math.round(h.y - foot.y),
-        scale: r3(h.height / big),
-        duration: FLY_S,
-        ease: "power2.inOut"
-      },
-      at
-    );
+    // RELEVO sin cruzar por encima del titular: arco por la IZQUIERDA (casi fuera de pantalla), sube por fuera y BAJA desde arriba
+    // hasta el narrador pequeño; coincide con él (mismo dibujo, mismo sitio) y desaparece: queda el narrador, que ya estaba debajo
+    flyArc(g, { foot, big, s, to: h, width, at: r3(intro - FLY_S - 0.05) });
     anim(g, undefined, { opacity: 0, duration: 0.12, ease: "none" }, r3(intro - 0.05));
   }
   // sin narrador pequeño: se despide bajando mientras la portada se funde
@@ -179,4 +175,65 @@ export function bigMascot(
 /** Duración de la salida de la portada (s): fundido suave hacia la primera escena. */
 export const EXIT_S = 0.45;
 /** Duración del vuelo del «?» hasta el narrador (s). */
-export const FLY_S = 0.6;
+export const FLY_S = 1.4;
+
+/** Curva suave que pasa por los puntos (Catmull-Rom); `u` de 0 a 1 recorre todos los tramos. */
+function through(pts: number[][], u: number): number[] {
+  const n = pts.length - 1;
+  const k = Math.min(n - 1, Math.floor(u * n));
+  const t = u * n - k;
+  const [p0, p1, p2, p3] = [pts[Math.max(0, k - 1)]!, pts[k]!, pts[k + 1]!, pts[Math.min(n, k + 2)]!];
+  return p1.map((_, j) => {
+    const [a, b, c, d] = [p0[j]!, p1[j]!, p2[j]!, p3[j]!];
+    return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  });
+}
+
+// arranque y frenada suaves, pero sin pararse en medio (mitad lineal, mitad entrada/salida)
+const flyEase = (u: number) => 0.5 * u + 0.5 * (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u));
+
+/**
+ * Vuelo en arco del «?» grande al narrador: sale hacia la izquierda encogiéndose (medio fuera de pantalla), sube por fuera del
+ * lienzo y entra por ARRIBA, bajando hasta los pies del narrador. Tramos cortos lineales sobre una curva suave, con
+ * aceleración y frenada (el ritmo lo da el reparto del tiempo, no cada tramo).
+ */
+function flyArc(
+  g: N,
+  o: { foot: { x: number; y: number }; big: number; s: number; to: Handoff; width: number; at: number }
+) {
+  const { foot, big, s, to, width, at } = o;
+  const k = to.height / big; // escala final
+  const head = (sc: number) => (BOX.ground - SKIN_TOP) * s * sc; // de los pies a lo alto de la cabeza
+  // puntos de paso (pies en pantalla y escala): abajo-centro → izquierda (medio fuera) → arriba-izquierda (fuera) → encima del
+  // narrador (fuera) → el narrador
+  const pts = [
+    [foot.x, foot.y, 1],
+    // sube pegado al borde izquierdo (medio fuera de pantalla, por fuera del titular) mientras se encoge…
+    [-width * 0.03, foot.y * 0.62, 0.38],
+    [width * 0.03, foot.y * 0.22, 0.3],
+    // …da la vuelta por arriba (los pies rozan el borde superior: el giro casi no se ve, como el pájaro)…
+    [width * 0.45, head(0.2) * 0.35, 0.2],
+    // …y baja desde arriba hasta el narrador
+    [to.x, to.y - to.height * 0.55, k],
+    [to.x, to.y, k]
+  ];
+  const N_SEG = 24;
+  let prev = { t: 0, x: 0, y: 0, sc: 1 };
+  for (let i = 1; i <= N_SEG; i++) {
+    const [x, y, sc] = through(pts, i / N_SEG);
+    const t = flyEase(i / N_SEG) * FLY_S;
+    anim(
+      g,
+      i === 1 ? { x: 0, y: 0, scale: 1 } : undefined,
+      {
+        x: Math.round(x! - foot.x),
+        y: Math.round(y! - foot.y),
+        scale: r3(sc!),
+        duration: r3(t - prev.t),
+        ease: "none"
+      },
+      r3(at + prev.t)
+    );
+    prev = { t, x: x!, y: y!, sc: sc! };
+  }
+}

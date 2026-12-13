@@ -125,11 +125,19 @@ describe("primer fotograma de marca (feed uniforme)", () => {
     const { bigMascot, FLY_S } = await import("../src/native/composition/brand-cover.js");
     const to = { x: 900, y: 290, height: 180 };
     const m = bigMascot(900, { width: 1080, height: 1920, intro: 3, handoff: to })!;
-    const fly = m.tw!.filter((t) => t.at === +(3 - FLY_S - 0.05).toFixed(3));
-    const scale = fly.find((t) => t.p === "s")!;
-    expect(scale.t).toBeLessThan(0.2); // de ≈ 1.200 px a 180
-    expect(fly.find((t) => t.p === "x")!.t).toBeGreaterThan(0); // hacia la derecha
-    expect(fly.find((t) => t.p === "y")!.t).toBeLessThan(0); // hacia arriba
+    const last = (p: string) => m.tw!.filter((t) => t.p === p).at(-1)!;
+    expect(last("s").t).toBeLessThan(0.2); // de ≈ 1.200 px a 180
+    // llega a los pies del narrador (el grupo escala desde los pies del «?» grande: 540, 2093)
+    expect(540 + last("x").t).toBeCloseTo(900, -1);
+    expect(last("y").t).toBeLessThan(0);
+    // sin cruzar por encima del titular: va por la izquierda (borde) y por arriba (fuera de pantalla), nunca por el centro
+    const xs = m.tw!.filter((t) => t.p === "x" && t.at >= 3 - FLY_S - 0.06);
+    const ys = m.tw!.filter((t) => t.p === "y" && t.at >= 3 - FLY_S - 0.06);
+    expect(Math.min(...xs.map((t) => 540 + t.t))).toBeLessThan(0); // se abre por la izquierda, medio fuera de pantalla
+    xs.forEach((t, k) => {
+      const footY = 2093 + ys[k]!.t;
+      if (540 + t.t > 200 && 540 + t.t < 800) expect(footY < 400 || footY > 1800).toBe(true); // por el centro solo arriba o abajo
+    });
     expect(m.tw!.some((t) => t.p === "op" && t.t === 0 && t.at === 2.95)).toBe(true); // al llegar, deja al narrador
     // en el plan: con marioneta, el «?» grande es una capa aparte encima de la portada
     const cues = [
