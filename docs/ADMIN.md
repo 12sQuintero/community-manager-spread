@@ -149,6 +149,25 @@ Si en «Tema» escribes el **guion completo** y pulsas «Usar como guion», ese 
 
 Al renderizar, el worker revisa el vídeo con su línea de tiempo real (`lintVideo`): escenas que no da tiempo a leer, tramos de más de 14 s sin cambios, huecos sin escena, subtítulos de más de 21 caracteres por segundo, un cierre sin tiempo y, en las clases, el guion visual de cada concepto. Salen en «Avisos y datos» como «🎬 Montaje» y no bloquean nada. Para probar un guion antes de crearlo: `npm run video:sim -- --file guion.txt` (o `tutorial:sim` para una clase).
 
+## Eliminar vídeos rechazados (liberar el volumen de Docker)
+
+Los vídeos rechazados o fallidos ocupan el volumen `cms_data` (MP4, audio, portadas, fondos, subidas, temporales). Se borran
+**por completo** de tres formas:
+
+| Forma | Dónde | Qué borra |
+| --- | --- | --- |
+| Uno | Pantalla del vídeo rechazado o fallido → «Eliminar definitivamente» | Ese vídeo |
+| Todos | «Vídeos» → «Eliminar rechazados y fallidos (N)» | Todos los rechazados y fallidos |
+| Automático | Worker, al arrancar y cada 6 h | Rechazados hace más de `REJECTED_RETENTION_DAYS` días (7 por defecto; 0 = nunca) |
+
+Garantías (`packages/database/src/repo/purge.ts`, probadas contra PostgreSQL real): una sola transacción con el artículo
+bloqueado (`FOR UPDATE`); solo estados `REJECTED`/`FAILED`; si alguna publicación llegó a salir (`remote_id` o
+`published_at`) no se borra nada; se borran en orden de claves foráneas publicaciones (y sus métricas en cascada), envíos,
+recursos, renders, guiones, análisis, imágenes, fuentes, mensajes pendientes de la cola y los ajustes `prefijo:<id>`; las
+cuentas, otros vídeos y el registro de auditoría no se tocan, y queda una entrada `article.purged`. Los ficheros
+(`packages/storage/src/purge.ts`) solo se borran dentro de `DATA_ROOT`: los que empiezan por el id, `uploads/<id>/` y las rutas
+de sus recursos.
+
 ## Demo en línea
 
 `docs/demo/` es una copia **estática y de solo lectura** del panel para GitHub Pages: `https://xpl0siv.github.io/community-manager-spread/demo/`

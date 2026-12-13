@@ -10,6 +10,7 @@ import { registerFixRoutes } from "./routes/fix.js";
 import { registerUploadRoutes } from "./routes/uploads.js";
 import { registerFollowRoutes } from "./routes/follow.js";
 import { registerSearchRoutes } from "./routes/search.js";
+import { registerPurgeRoutes } from "./routes/purge.js";
 
 export function registerAdminVideos(
   app: FastifyInstance,
@@ -27,4 +28,5 @@ export function registerAdminVideos(
   registerUploadRoutes(app, config, pool, signUrl, kit);
   registerFollowRoutes(app, config, pool);
   registerSearchRoutes(app, config, pool, signUrl, kit);
+  registerPurgeRoutes(app, config, pool);
 }

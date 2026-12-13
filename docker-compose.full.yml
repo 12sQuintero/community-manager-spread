@@ -62,6 +62,7 @@ x-app: &app
     RENDER_CAMERA: ${RENDER_CAMERA:-true}
     RENDER_TRANSITIONS: ${RENDER_TRANSITIONS:-true}
     RENDER_OPENER: ${RENDER_OPENER:-false}
+    REJECTED_RETENTION_DAYS: ${REJECTED_RETENTION_DAYS:-7}   # vídeos rechazados: se borran del todo tras N días (0 = solo a mano)
     PARALLAX_DEFAULT: ${PARALLAX_DEFAULT:-false}
     TTS_VOICE: ${TTS_VOICE:-}
     TTS_RATE: ${TTS_RATE:-+17%}

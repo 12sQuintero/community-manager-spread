@@ -71,3 +71,5 @@ export { publicationsDueForMetrics, saveMetrics, latestMetrics } from "./repo/me
 export type { MetricsDueRow, MetricsInput, LatestMetricsRow } from "./repo/metrics.js";
 export { importExternalVideo } from "./repo/external-video.js";
 export type { ExternalVideoInput } from "./repo/external-video.js";
+export { purgeArticle, purgeableIds, rejectedOlderThan, PURGEABLE } from "./repo/purge.js";
+export type { PurgeResult } from "./repo/purge.js";

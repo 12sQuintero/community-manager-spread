@@ -49,3 +49,4 @@ export function sha256File(file: string): Promise<string> {
   });
 }
 export * from "./s3.js";
+export * from "./purge.js";

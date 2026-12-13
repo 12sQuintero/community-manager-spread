@@ -24,6 +24,7 @@ import { parseKey } from "@cms/secrets";
 import { ensureDataDirs } from "@cms/storage";
 import { synthesizeParallel } from "@cms/tts";
 import { collectMetrics, editorialHandler, publishHandler, renderHandler, type Deps } from "./handlers.js";
+import { purgeRejected } from "./purge.js";
 
 loadDotEnv();
 const config = loadConfig();
@@ -194,12 +195,20 @@ const metricsTimer =
         config.METRICS_INTERVAL_MIN * 60_000
       )
     : undefined;
+// limpieza de vídeos rechazados (REJECTED_RETENTION_DAYS; 0 = solo a mano): al arrancar y cada 6 h
+const purge = () =>
+  void purgeRejected(pool, config.DATA_ROOT, config.REJECTED_RETENTION_DAYS, log).catch((e: Error) =>
+    log.warn({ error: e.message }, "limpieza: fallo general")
+  );
+const purgeTimer = config.REJECTED_RETENTION_DAYS > 0 ? setInterval(purge, 6 * 3_600_000) : undefined;
+if (purgeTimer) purge();
 await tick();
 log.info({ mode: config.EDITORIAL_MODE, renderConcurrency: config.RENDER_CONCURRENCY }, "workers en marcha");
 
 const stop = async () => {
   clearInterval(timer);
   if (metricsTimer) clearInterval(metricsTimer);
+  if (purgeTimer) clearInterval(purgeTimer);
   await Promise.all(workers.map((w) => w.close()));
   await q.close();
   await connection.quit();

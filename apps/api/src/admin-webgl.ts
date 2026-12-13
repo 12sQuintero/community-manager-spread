@@ -49,7 +49,13 @@ export function registerAdminWebgl(
 
 function historyRoutes(c: Ctx) {
   c.app.get("/v1/admin/webgl/history", async () => ({
-    items: (await history(c)).map((x) => ({ ...x, videoUrl: x.video ? signed(c, "media", x.id) : null })),
+    // el MP4 puede haberse borrado al eliminar el vídeo rechazado en «Vídeos»: solo se enlaza si sigue en disco
+    items: await Promise.all(
+      (await history(c)).map(async (x) => ({
+        ...x,
+        videoUrl: x.video && (await stat(mp4(c, x.id)).catch(() => undefined)) ? signed(c, "media", x.id) : null
+      }))
+    ),
     canRender: !!webglChrome()
   }));
   c.app.get<{ Params: { id: string } }>("/v1/admin/webgl/:id", async (req, reply) => {

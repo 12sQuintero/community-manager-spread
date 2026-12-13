@@ -1,5 +1,5 @@
 import { api, post } from "../../../core/api.js";
-import { el, progressBar } from "../../../core/dom.js";
+import { confirmDialog, el, progressBar, toast } from "../../../core/dom.js";
 import { keysOn } from "../../../core/prefs.js";
 import { render } from "../../../core/router.js";
 import { ui } from "../../../core/state.js";
@@ -78,7 +78,8 @@ export const paintBody = (RV) => {
               ? [
                   el("div", { class: "rv-big no" }, "✕"),
                   el("h2", {}, "Rechazado"),
-                  el("p", { class: "dim" }, "No se publicará.")
+                  el("p", { class: "dim" }, "No se publicará."),
+                  purgeButton(RV)
                 ]
               : st === "RENDERED"
                 ? [
@@ -93,7 +94,8 @@ export const paintBody = (RV) => {
                 : [
                     el("div", { class: "rv-big no" }, "!"),
                     el("h2", {}, "Algo falló"),
-                    el("p", { class: "dim" }, RV.S.fs?.error || "Revisa los registros del servidor.")
+                    el("p", { class: "dim" }, RV.S.fs?.error || "Revisa los registros del servidor."),
+                    st === "FAILED" ? purgeButton(RV) : null
                   ],
           phase && !fail
             ? null
@@ -207,3 +209,31 @@ export const paintBody = (RV) => {
     ? "Atajos: A aprobar · R rechazar (dos veces) · E editor · → saltar · (pulsa ? para la ayuda)"
     : "Atajos de una tecla desactivados (botón «Atajos» de la cabecera).";
 };
+
+/** Borrar por completo el vídeo rechazado o fallido que se está viendo (base de datos y ficheros). */
+function purgeButton(RV) {
+  const id = RV.S.focus;
+  return el(
+    "button",
+    {
+      title: "Borra su vídeo, audio, portadas, subidas y datos para liberar espacio",
+      onclick: async () => {
+        const ok = await confirmDialog(
+          "Eliminar definitivamente",
+          "Se borrará por completo este vídeo (ficheros y datos). No se puede deshacer.",
+          "Eliminar"
+        );
+        if (!ok) return;
+        try {
+          const r = await api(`/v1/admin/videos/${id}`, { method: "DELETE" });
+          toast(`Eliminado · ${(r.freedBytes / 1048576).toFixed(1).replace(".", ",")} MB liberados`);
+          ui.tab = "videos";
+          render();
+        } catch (e) {
+          toast(e.message, true);
+        }
+      }
+    },
+    "Eliminar definitivamente"
+  );
+}

@@ -250,6 +250,8 @@ const Schema = z
       .transform((v) => v === "true"),
     /** Cada cuántos minutos el worker pide a las redes las métricas de audiencia (vistas, tiempo medio, curva de retención). 0 = nunca. */
     METRICS_INTERVAL_MIN: z.coerce.number().int().min(0).max(10080).default(360),
+    /** Días que se guardan los vídeos RECHAZADOS antes de borrarlos por completo (base de datos y ficheros). 0 = nunca (solo a mano). */
+    REJECTED_RETENTION_DAYS: z.coerce.number().int().min(0).max(3650).default(7),
     /** Clips de vídeo ilustrativos (Pixabay con clave; NASA sin clave para ciencia/espacio) en lugar del icono de una escena «hero». */
     CLIPS_ENABLED: z
       .enum(["true", "false"])
