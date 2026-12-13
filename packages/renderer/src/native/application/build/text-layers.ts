@@ -4,6 +4,8 @@ import { R, r3 } from "../../domain/plan.js";
 import type { N } from "../../domain/plan.js";
 import { anim } from "../../../motion.js";
 import { coverGroup, openerGroup } from "../../composition/opener.js";
+import { coverMascot } from "../../composition/brand-cover.js";
+import { puppetSpot } from "./narrator.js";
 import type { BuildProjectInput } from "../../../project.js";
 import type { resolveContext } from "./context.js";
 import type { artDirection } from "./direction.js";
@@ -118,9 +120,13 @@ export function paintTextLayers(
         grain: i.grain,
         t0: opLead,
         brand: i.brand,
-        speech: i.cues
+        speech: i.cues,
+        handoff: puppetSpot(i, c)
       })
     );
+    // el «?» grande de la portada va encima, aparte (vuela hasta el narrador mientras la portada se funde)
+    const big = coverMascot(K.at(-1)!);
+    if (big) K.push(big);
     const op = opLead ? openerGroup(i.opener!, width, height, pal) : undefined;
     if (op) {
       K.push(op);

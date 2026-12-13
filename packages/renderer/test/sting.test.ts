@@ -121,4 +121,33 @@ describe("primer fotograma de marca (feed uniforme)", () => {
     expect(opens.some((t) => t >= 2.9)).toBe(false);
     expect(bigMascot(1500, { width: 1080, height: 1920 })).toBeUndefined(); // sin sitio para la cara, no se pone
   });
+  it("relevo: con narrador pequeño, el «?» grande se encoge y vuela hasta él (va fuera de la portada para no fundirse con ella)", async () => {
+    const { bigMascot, FLY_S } = await import("../src/native/composition/brand-cover.js");
+    const to = { x: 900, y: 290, height: 180 };
+    const m = bigMascot(900, { width: 1080, height: 1920, intro: 3, handoff: to })!;
+    const fly = m.tw!.filter((t) => t.at === +(3 - FLY_S - 0.05).toFixed(3));
+    const scale = fly.find((t) => t.p === "s")!;
+    expect(scale.t).toBeLessThan(0.2); // de ≈ 1.200 px a 180
+    expect(fly.find((t) => t.p === "x")!.t).toBeGreaterThan(0); // hacia la derecha
+    expect(fly.find((t) => t.p === "y")!.t).toBeLessThan(0); // hacia arriba
+    expect(m.tw!.some((t) => t.p === "op" && t.t === 0 && t.at === 2.95)).toBe(true); // al llegar, deja al narrador
+    // en el plan: con marioneta, el «?» grande es una capa aparte encima de la portada
+    const cues = [
+      { text: "Nvidia", start: 0.2, end: 0.6 },
+      { text: "sube", start: 0.7, end: 1.0 }
+    ];
+    const plan = buildNativePlan({
+      ...base,
+      brand: "Canal de Ejemplo",
+      cues,
+      viral: { hook: true },
+      puppet: { anchors: [], size: "s" }
+    }).plan;
+    const kids = plan.root.kids!;
+    const coverAt = kids.findIndex((n) => n.st?.layer && n.vis?.[0] === 0);
+    const bigAt = kids.findIndex(
+      (n, k) => k > coverAt && n.k === "group" && n.tw?.some((t) => t.p === "s" && t.at > 2)
+    );
+    expect(bigAt).toBeGreaterThan(coverAt);
+  });
 });

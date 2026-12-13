@@ -7,7 +7,7 @@ import { anim } from "../../motion.js";
 import { alpha, circ, grad, mixHex } from "./paint.js";
 import { keyWords } from "../domain/editorial.js";
 import { grainNode } from "./effects.js";
-import { brandCover, EXIT_S } from "./brand-cover.js";
+import { brandCover, EXIT_S, type Handoff } from "./brand-cover.js";
 
 /** Segundos que la miniatura ocupa la apertura antes de que la cámara la atraviese (el titular disruptivo arranca entonces). */
 export const OPENER_LEAD = 0.9;
@@ -103,6 +103,8 @@ export function coverGroup(o: {
   brand?: string;
   /** Palabras de la voz (s): el «?» grande de la portada habla con ellas. */
   speech?: { start: number; end: number }[];
+  /** Narrador pequeño (pies y alto): el «?» grande vuela hasta él al acabar la portada. */
+  handoff?: Handoff;
 }): N {
   const { width, height, pal, intro } = o;
   const t0 = o.t0 ?? 0;
@@ -231,7 +233,17 @@ export function coverGroup(o: {
   }
   // con marca: el «?» del canal en GRANDE abajo, saliendo de fuera de la pantalla hasta quedar justo debajo del titular
   if (o.brand?.trim())
-    brandCover(g, o.brand.trim(), { width, height, pal, t0, under, titleEnd, intro, speech: o.speech });
+    brandCover(g, o.brand.trim(), {
+      width,
+      height,
+      pal,
+      t0,
+      under,
+      titleEnd,
+      intro,
+      speech: o.speech,
+      handoff: o.handoff
+    });
   // salida corta (0,2 s): cuantos menos fotogramas mezclen portada y escena, menos probable que la plataforma elija uno
   // «desvaído» como miniatura (pasaba con 0,5 s: «Precios de la ram»)
   anim(

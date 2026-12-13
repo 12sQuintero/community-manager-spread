@@ -1,4 +1,5 @@
 /** Plan nativo del formato dossier (bolsa). */
+import { coverMascot } from "../../composition/brand-cover.js";
 import { keyed } from "../../domain/caption-key.js";
 import { R, r3 } from "../../domain/plan.js";
 import type { N, NativePlan } from "../../domain/plan.js";
@@ -80,6 +81,8 @@ export function buildDossierNativePlan(
         speech: i.cues
       })
     );
+    const big = coverMascot(K.at(-1)!);
+    if (big) K.push(big);
     const op = opLead ? openerGroup(i.opener!, width, height, pal) : undefined;
     if (op) {
       K.push(op);

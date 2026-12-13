@@ -60,6 +60,7 @@ export function brandCover(
     titleEnd: number;
     intro: number;
     speech?: { start: number; end: number }[];
+    handoff?: Handoff;
   }
 ) {
   const { width, height, pal, t0 } = f;
@@ -81,9 +82,20 @@ export function brandCover(
     ...brandHeader(brand, width, height, pal)
   );
   g.kids!.splice(1, 0, lines);
-  // el «?» grande sale por abajo hasta el titular, delante de todo
+  // el «?» grande va FUERA de la portada (si no, se fundiría con ella en lugar de volar): quien monta la portada lo coloca encima
   const big = bigMascot(f.titleEnd, f);
-  if (big) g.kids!.push(big);
+  if (big) MASCOT.set(g, big);
+}
+
+const MASCOT = new WeakMap<N, N>();
+/** El «?» grande de una portada ya montada (va encima de ella, como capa aparte); undefined si no lleva marca o no cabe. */
+export const coverMascot = (cover: N): N | undefined => MASCOT.get(cover);
+
+/** Dónde está el narrador pequeño (pies y alto, como `performPuppet`): ahí vuela el «?» grande para darle el relevo. */
+export interface Handoff {
+  x: number;
+  y: number;
+  height: number;
 }
 
 /** Rejilla de la piel pixel de la marioneta (ver puppet/skins/pixel.ts): celda de 52 y arriba del «?» a 32 en su caja de 780 de alto. */
@@ -105,6 +117,8 @@ export function bigMascot(
     /** Fin de la portada (s) y palabras de la voz (s) que suenan mientras se ve. */
     intro?: number;
     speech?: { start: number; end: number }[];
+    /** El narrador pequeño: el «?» vuela hasta él al acabar la portada (sin él, baja y se va). */
+    handoff?: Handoff;
   }
 ): N | undefined {
   const { width, height, t0 = 0 } = f;
@@ -123,12 +137,46 @@ export function bigMascot(
     // pies del personaje donde caen para que la cabeza quede en `top` (la caja mide 780 y el suelo está a 760)
     { x: width / 2, y: Math.round(top + (BOX.ground - SKIN_TOP) * s), height: Math.round(BOX.h * s), appear: false }
   );
-  const g: N = { k: "group", x: 0, y: 0, w: width, h: height, kids: [puppet] };
+  const foot = { x: width / 2, y: Math.round(top + (BOX.ground - SKIN_TOP) * s) };
+  const big = Math.round(BOX.h * s);
+  // el grupo escala desde los pies del «?»: así se encoge sin moverse y luego se traslada
+  const g: N = {
+    k: "group",
+    x: 0,
+    y: 0,
+    w: width,
+    h: height,
+    ox: foot.x / width,
+    oy: foot.y / height,
+    vis: [t0 ? 0.44 : 0, r3(intro + 0.12)],
+    kids: [puppet]
+  };
   anim(g, { y: Math.round(visible * 0.3) }, { y: 0, duration: 0.6, ease: "back.out(1.6)" }, r3(t0 + 0.08));
-  // se despide bajando mientras la portada se funde
-  anim(g, undefined, { y: Math.round(visible * 0.45), duration: EXIT_S, ease: "sine.in" }, r3(intro - EXIT_S));
+  const h = f.handoff;
+  if (h) {
+    // RELEVO: se encoge y vuela hasta el narrador pequeño (arriba a la derecha) mientras la portada se funde; al llegar, coincide
+    // con él (mismo dibujo, mismo sitio) y desaparece: queda el narrador, que ya estaba debajo
+    const at = r3(intro - FLY_S - 0.05);
+    anim(
+      g,
+      { x: 0, y: 0, scale: 1 },
+      {
+        x: Math.round(h.x - foot.x),
+        y: Math.round(h.y - foot.y),
+        scale: r3(h.height / big),
+        duration: FLY_S,
+        ease: "power2.inOut"
+      },
+      at
+    );
+    anim(g, undefined, { opacity: 0, duration: 0.12, ease: "none" }, r3(intro - 0.05));
+  }
+  // sin narrador pequeño: se despide bajando mientras la portada se funde
+  else anim(g, undefined, { y: Math.round(visible * 0.45), duration: EXIT_S, ease: "sine.in" }, r3(intro - EXIT_S));
   return g;
 }
 
 /** Duración de la salida de la portada (s): fundido suave hacia la primera escena. */
 export const EXIT_S = 0.45;
+/** Duración del vuelo del «?» hasta el narrador (s). */
+export const FLY_S = 0.6;

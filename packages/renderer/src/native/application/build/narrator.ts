@@ -18,28 +18,36 @@ const PUPPET_SIZE = { s: 180, m: 250, l: 340 } as const;
  * Devuelve false si no se pidió (o no hay tiempos por palabra) y entonces se pinta el «?» pequeño de siempre. */
 function paintPuppet(i: BuildProjectInput, c: Parameters<typeof paintNarrator>[1]): boolean {
   if (!i.puppet || !i.cues?.length) return false;
-  const { duration, P, width, ov, K } = c;
+  const { duration, K } = c;
   const words = i.cues.map((q) => ({ text: q.text, start: q.start, end: q.end }));
   // las palabras que el subtítulo resalta (misma regla que los subtítulos): ahí la marioneta hace su mueca de énfasis
   const stress = c.chunks.flatMap((ch) => {
     const k = captionKeyIndex(ch.words.map((w) => w.text));
     return k >= 0 ? [ch.words[k]!.start] : [];
   });
-  const h = i.puppet.height ?? PUPPET_SIZE[i.puppet.size ?? "m"];
-  const top = (i.puppet.position ?? "tr") === "tr";
   K.push(
     performPuppet(
       { duration, beats: anchorBeats(words, i.puppet.anchors), speech: words, stress },
-      {
-        x: width - P.pad - h * 0.42 - (top ? (ov?.shiftLoc ?? 0) : 0),
-        // arriba deja aire para los saltos (≈ 22 % de su alto) sin llegar a lo de debajo
-        y: top ? P.pad + h * 1.22 : c.height - 20,
-        height: h,
-        skin: i.puppet.skin ?? "pixel"
-      }
+      { ...puppetSpot(i, c)!, skin: i.puppet.skin ?? "pixel" }
     )
   );
   return true;
+}
+
+/** Dónde va el narrador marioneta (pies y alto en el lienzo); undefined si no hay. Lo usa también la portada para el relevo. */
+export function puppetSpot(
+  i: BuildProjectInput,
+  c: { P: { pad: number }; width: number; height: number; ov?: { shiftLoc?: number } }
+): { x: number; y: number; height: number } | undefined {
+  if (!i.puppet || !i.cues?.length) return undefined;
+  const h = i.puppet.height ?? PUPPET_SIZE[i.puppet.size ?? "m"];
+  const top = (i.puppet.position ?? "tr") === "tr";
+  return {
+    x: c.width - c.P.pad - h * 0.42 - (top ? (c.ov?.shiftLoc ?? 0) : 0),
+    // arriba deja aire para los saltos (≈ 22 % de su alto) sin llegar a lo de debajo
+    y: top ? c.P.pad + h * 1.22 : c.height - 20,
+    height: h
+  };
 }
 
 export function paintNarrator(

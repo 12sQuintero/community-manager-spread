@@ -3080,3 +3080,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Qué:** el «?» grande de la portada pasa a ser la marioneta del narrador (piel pixel, sin fundido de entrada) con las palabras de la voz que suenan durante la portada; la portada sale con un fundido de 0,45 s (`sine.inOut`) en lugar de 0,2 s, y el «?» baja mientras tanto. El código de marca de la portada sale a `brand-cover.ts` (opener.ts pasaba de 300 líneas).
 - **Observado:** Short del Ibex v6: fotogramas 0 / 0,75 / 1,75 s con la boca en «o», abierta y en sonrisa según la voz; 2,6–3,1 s: fundido con el «?» bajando y el narrador pequeño apareciendo arriba a la derecha. Con la emoción «alegre» la boca de reposo ya es «abierta» y no se veía hablar: se usa «neutral». Tests: subida desde abajo (asoma en el fotograma 0), sin fundido de entrada, boca en las palabras de la portada y no después, bajada al salir; la salida de la portada a 0,45 s.
 - **NOT_RUN:** opinión del público.
+
+### V-321φ · Relevo: el «?» de la portada vuela hasta el narrador
+
+- **Qué:** con narrador marioneta, el «?» grande de la portada (capa aparte, encima de la portada) se encoge desde sus pies y vuela en 0,6 s (`power2.inOut`) hasta los pies y el alto del narrador pequeño (`puppetSpot`, el mismo cálculo que usa el narrador), y se apaga al llegar; sin narrador, baja como antes.
+- **Observado:** Short del Ibex v7, fotogramas 2,3–3,2 s: a 2,6 s empieza a encogerse, a 2,75 s cruza hacia la esquina, a 2,9 s coincide con el narrador pequeño y a partir de ahí sigue solo el narrador. Tests: escala final < 0,2, desplazamiento a la derecha y hacia arriba, desaparición al llegar y capa encima de la portada en el plan.
+- **NOT_RUN:** opinión del público.
