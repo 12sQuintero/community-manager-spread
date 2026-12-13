@@ -2911,3 +2911,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Qué:** `mascot3d` de la plantilla del prompt WebGL construye el «?» con `InstancedMesh` (cuerpo, boca y un grupo por ojo: 4 mallas, 75 instancias; `userData.eyes` = 2 grupos escalables). WAMR3D (README de GitHub, wamr3d.org y `npm view wamr3d`: 0.9.5 del 2026-11-11, MIT) evaluado sobre el papel.
 - **Observado:** escena de prueba (sandbox, SwiftShader): llamadas de dibujo 119 → 26 (`renderer.info`); grabación 8 s: 132/140 ms/fotograma antes y 133/138 después (sin mejora medible: manda el rasterizado); imagen equivalente (PSNR medio 50,5 dB, mínimo 42). Test: la mascota de la plantilla son 4 `InstancedMesh` con 75 instancias y 2 ojos de 4.
 - **NOT_RUN:** A/B de WAMR3D frente a Three.js; efecto con GPU real; escenas del modelo local usando la nueva mascota.
+
+### V-321α · WebGL: respuestas cortadas por longitud y duración hasta 40 s
+
+- **Qué:** si la respuesta empieza la página pero no la cierra (`</html>`), `generateWebglScene` pide continuar donde se cortó (máx. 2, `joinContinuation` quita vallas y solape; si el modelo empieza de cero vale la nueva); mensajes distintos para «sin HTML» (p. ej. razonamiento que agota el límite) y «demasiado larga». Prompt: código compacto y una sola escena con línea de tiempo para historias por actos; `__duration` 4–40 s (grabación hasta 40 s).
+- **Observado:** test con modelo falso: 2 llamadas, la segunda lleva la parte cortada como `assistant` + la orden de continuar, y el HTML final une ambas partes sin repetir el solape; tests de la sección WebGL y de IA en verde.
+- **NOT_RUN:** con el modelo local real y el guion «De la manzana al agujero negro» (35 s, 6 actos).

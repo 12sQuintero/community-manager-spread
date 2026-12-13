@@ -181,4 +181,33 @@ describe("sección WebGL: extracción del HTML del modelo", () => {
     expect(WEBGL_SYSTEM).toMatch(/window\.__render/);
     expect(WEBGL_SYSTEM).toMatch(/Sin recursos externos/);
   });
+  it("respuesta cortada por longitud: pide continuar y une las partes sin repetir el solape", async () => {
+    const { generateWebglScene, joinContinuation, truncatedReason } = await import("../src/webgl.js");
+    const parts = [
+      "<!doctype html><html><body><script>const largo = 1; window.__render = function (t) {",
+      "window.__render = function (t) { return t; };</script></body></html>"
+    ];
+    const sent: { role: string; content: string }[][] = [];
+    const fake = (async (_u: unknown, init: { body: string }) => {
+      sent.push(JSON.parse(init.body).messages);
+      return new Response(JSON.stringify({ message: { content: parts[sent.length - 1] } }));
+    }) as unknown as typeof fetch;
+    const r = await generateWebglScene("historia larga", {
+      baseUrl: "http://127.0.0.1:11434",
+      model: "m",
+      fetch: fake
+    });
+    expect(sent).toHaveLength(2);
+    expect(sent[1]!.at(-2)).toEqual({ role: "assistant", content: parts[0] });
+    expect(sent[1]!.at(-1)!.content).toMatch(/Continúa EXACTAMENTE/);
+    expect(r.html).toBe(
+      "<!doctype html><html><body><script>const largo = 1; window.__render = function (t) { return t; };</script></body></html>"
+    );
+    // si el modelo empieza de cero, vale la nueva; sin HTML o cortada: mensajes distintos
+    expect(joinContinuation("<!doctype html><html>a", "<!doctype html><html>b</html>")).toBe(
+      "<!doctype html><html>b</html>"
+    );
+    expect(truncatedReason("solo pensé")).toMatch(/OLLAMA_THINK=off/);
+    expect(truncatedReason("<!doctype html><html>…")).toMatch(/demasiado larga/);
+  });
 });

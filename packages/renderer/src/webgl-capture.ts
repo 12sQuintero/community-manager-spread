@@ -157,7 +157,7 @@ export async function captureWebgl(html: string, out: string, o: CaptureOptions 
         }
       );
     const fps = o.fps ?? 24;
-    const seconds = Math.min(o.maxSeconds ?? 20, Math.max(1, dur));
+    const seconds = Math.min(o.maxSeconds ?? 40, Math.max(1, dur));
     const frames = Math.round(seconds * fps);
     // pestañas de grabación (modo rápido) con la misma página; la primera solo sirvió para validar y leer el guion
     const tabs = await Promise.all(

@@ -14,11 +14,12 @@ export const WEBGL_SYSTEM_TEMPLATE = `Eres director de motion graphics y program
 CONTRATO TÉCNICO (obligatorio; la página se graba fotograma a fotograma para convertirla en vídeo):
 - MOTOR 3D: Three.js r{THREE} sobre WebGL 2 ya está cargado como variable global THREE (NO lo importes ni uses <script src>). Construye una escena 3D AUTÉNTICA: mallas y geometrías reales (Box, Sphere, Cylinder, Cone, Torus, Lathe, Extrude, InstancedMesh…), materiales MeshStandardMaterial/MeshPhysicalMaterial, luces (ambiente + direccional con sombras), cámara PerspectiveCamera con profundidad y movimientos (acercamiento, órbita, travelling). Nada de imágenes 2D fingiendo profundidad.
 - Lienzos: <canvas id="stage" width="1080" height="1920"> para Three.js y <canvas id="overlay" width="1080" height="1920"> (Canvas 2D) para los textos encima.
-- Define window.__duration (segundos, entre 4 y 20) y window.__render = function (t) { … } que deja el fotograma EXACTO del instante t (segundos). Debe ser DETERMINISTA: el mismo t da el mismo dibujo (nada de Math.random sin semilla fija, ni relojes, ni Clock de Three, ni física acumulada: la «gravedad» se calcula con fórmulas de t, p. ej. y = y0 − ½·g·t²).
+- Define window.__duration (segundos, entre 4 y 40; si la idea pide más, condénsala en 40) y window.__render = function (t) { … } que deja el fotograma EXACTO del instante t (segundos). Debe ser DETERMINISTA: el mismo t da el mismo dibujo (nada de Math.random sin semilla fija, ni relojes, ni Clock de Three, ni física acumulada: la «gravedad» se calcula con fórmulas de t, p. ej. y = y0 − ½·g·t²).
 - Para verla en vivo, un bucle con requestAnimationFrame llama a __render con el tiempo en bucle; si existe window.__frozen = true, el bucle no dibuja (la grabación controla el tiempo).
 - Rendimiento (se graba en un servidor sin GPU): como mucho ≈ 60 mallas (usa InstancedMesh para repetir), sombras con mapa de 1024, geometrías de pocos segmentos (≤ 32), sin postprocesado pesado.
 - Sin recursos externos: nada de <script src>, fetch, XMLHttpRequest, WebSocket, imágenes, modelos ni fuentes remotas, ni almacenamiento. Todo en línea. Fuente: system-ui.
 - Sin alert, prompt, formularios ni enlaces.
+- Código COMPACTO (la respuesta tiene un límite de longitud): funciones y bucles reutilizables en vez de repetir bloques, sin comentarios largos, ≤ 450 líneas. Para historias con varios actos: UNA sola escena y una línea de tiempo (seg(t, a, b)) que mueve los mismos objetos; nada de reconstruir el mundo en cada acto.
 - SONIDO (lo pone nuestro sistema, tú solo das el guion sincronizado): window.__audio = { lines: [{ t, who, text }], sfx: [{ t, k }] }.
   · lines: frases habladas en español, en orden y SIN solaparse (≈ 2,6 palabras por segundo; cada una ≤ 18 palabras), todas dentro de __duration. who = "narrador" (voz en off) o "personaje1", "personaje2", "personaje3" si los personajes hablan. Coloca cada frase cuando su momento aparece en pantalla.
   · sfx: efectos de sonido en los momentos clave (golpes, apariciones, transiciones), como mucho 12; k = "whoosh" (movimiento rápido o transición), "pop" (aparece algo pequeño) o "hit" (golpe o impacto). NO hay música ambiente.
@@ -56,7 +57,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, k) => a + (b - a) * k;
 const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
 const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1); // 0→1 entre los segundos a y b
-window.__duration = 8; // segundos (4–20)
+window.__duration = 8; // segundos (4–40)
 window.__audio = { lines: [ /* { t: 0.5, who: "narrador", text: "…" } */ ], sfx: [ /* { t: 1.2, k: "pop" } */ ] };
 window.__meta = { title: "", description: "", hashtags: [] };
 /** Texto 2D encima de la escena 3D (centrado en x, y = parte superior del texto). */
@@ -152,6 +153,26 @@ export function extractHtml(raw: string): string | undefined {
   return s.slice(a, b + 7).trim();
 }
 
+const HTML_START = /<!doctype html|<html[\s>]/i;
+const MAX_CONTINUES = 2;
+const CONTINUE =
+  "La respuesta se cortó por longitud. Continúa EXACTAMENTE desde el último carácter que escribiste, sin repetir nada, sin explicaciones ni vallas de código, hasta cerrar con </html>.";
+
+/** Une una respuesta cortada con su continuación: quita vallas, el solape si el modelo repite el final, o usa la nueva si empezó de cero. */
+export function joinContinuation(prev: string, next: string): string {
+  const n = stripThink(next).replace(/```(?:html)?/gi, "");
+  if (HTML_START.test(n)) return n;
+  for (let k = Math.min(200, n.length); k >= 20; k--) if (prev.endsWith(n.slice(0, k))) return prev + n.slice(k);
+  return prev + n;
+}
+
+/** Explica por qué no hay página: sin HTML (p. ej. agotó los tokens razonando) o cortada incluso tras continuar. */
+export function truncatedReason(content: string): string {
+  return HTML_START.test(content)
+    ? `La página salió demasiado larga y se cortó incluso tras pedir ${MAX_CONTINUES} continuaciones: pide una escena más corta o con menos actos.`
+    : "El modelo no escribió ninguna página HTML (si es un modelo con razonamiento puede haber gastado el límite pensando: prueba OLLAMA_THINK=off); vuelve a intentarlo.";
+}
+
 /** Pide al modelo la escena. `previous` (HTML anterior) permite iterar sobre una versión: «hazlo más rápido», «cambia el color»… */
 export async function generateWebglScene(
   prompt: string,
@@ -179,9 +200,17 @@ export async function generateWebglScene(
       timeoutMs: opts.timeoutMs ?? 900_000,
       fetch: opts.fetch
     };
-    const r = onProgress ? await chatStream(req, onProgress) : await chat(req);
-    const html = extractHtml(r.content);
-    if (!html) throw new AiError("El modelo no devolvió una página HTML completa; vuelve a intentarlo.", true);
+    const ask = (messages: typeof req.messages) =>
+      onProgress ? chatStream({ ...req, messages }, onProgress) : chat({ ...req, messages });
+    let r = await ask(req.messages);
+    let content = stripThink(r.content);
+    // respuesta cortada por longitud: se le pide que siga donde lo dejó (más barato que repetir la escena entera)
+    for (let i = 0; i < MAX_CONTINUES && !extractHtml(content) && HTML_START.test(content); i++) {
+      r = await ask([...req.messages, { role: "assistant", content }, { role: "user", content: CONTINUE }]);
+      content = joinContinuation(content, r.content);
+    }
+    const html = extractHtml(content);
+    if (!html) throw new AiError(truncatedReason(content), true);
     return { html, stats: r.stats };
   } catch (e) {
     if (e instanceof AiError) throw e;

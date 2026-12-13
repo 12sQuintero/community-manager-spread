@@ -19,7 +19,7 @@ Lo que sale de aquí es un MP4 que se descarga; no entra en el pipeline de notic
 
 ## Contrato que se le pide al modelo (`packages/ai/src/webgl.ts`)
 
-`<canvas id="stage" width="1080" height="1920">` (y opcional `#overlay` para el texto), `window.__duration` (4–20 s) y
+`<canvas id="stage" width="1080" height="1920">` (y opcional `#overlay` para el texto), `window.__duration` (4–40 s) y
 `window.__render(t)` **determinista**; sin recursos externos. La grabación congela el bucle (`window.__frozen = true`), pide cada
 fotograma a 24 fps, funde las capas y FFmpeg monta el vídeo (`packages/renderer/src/webgl-capture.ts`). Si la página no cumple el
 contrato, la grabación falla con un mensaje y basta con iterar pidiendo que lo corrija.
@@ -66,6 +66,7 @@ cubre la API de Three.js solo en parte (más errores → más rondas de correcci
 | Voz, efectos y mezcla | No: el guion de sonido sale en la MISMA respuesta (`__audio`); la voz es Edge TTS y los efectos, FFmpeg. |
 | Título, descripción y hashtags para publicar | No: van en la misma respuesta (`__meta`). |
 | Vista previa, grabación, cambiar voz o efectos y volver a grabar | No. |
+| Respuesta cortada por longitud (historias largas) | Solo lo que falta: se le pide continuar donde lo dejó (máx. 2) en vez de repetir la escena entera; el prompt pide código compacto (≤ 450 líneas, una escena y una línea de tiempo). |
 | Probar la escena | No: navegador aislado (`probeWebgl`); solo si falla se pide corrección (máx. 2). |
 | Errores de JavaScript | Se evitan con la plantilla (renderer, cámara, luces y ayudas ya escritas: el modelo solo escribe la escena) y las reglas de programación. |
 | Contexto del prompt | ≈ 2 700 tokens fijos (reglas + plantilla), idénticos en cada llamada: Ollama/llama.cpp reutilizan su caché de prefijo y el modelo se queda cargado 30 min (TTL). |
