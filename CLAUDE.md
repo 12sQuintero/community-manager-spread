@@ -17,6 +17,8 @@ se **ejecutó y observó** (CLI de HyperFrames, Edge TTS, red del sandbox, Windo
 `NOT_RUN`. Consúltalo primero, añade una entrada al verificar algo nuevo y reevalúa las afectadas si cambia una
 versión fijada (`tests/verified.test.ts` lo exige para HyperFrames).
 
+La receta del canal con sus datos reales de audiencia (duración, gancho, cierre, temas): [docs/RECETA.md](docs/RECETA.md).
+
 Clips de vídeo en escenas (Pixabay/NASA/biblioteca/Telegram): ya implementado, lee [docs/CLIPS.md](docs/CLIPS.md) antes de tocarlo.
 
 Reglas que ya se decidieron (no reabrir sin motivo):

@@ -72,7 +72,7 @@ function levelMark(
 ) {
   const { y, labelsY } = geo;
   // nivel: línea discontinua que se traza de izquierda a derecha y su cifra a la derecha, encima
-  const fs = c.fs(0.04);
+  const fs = c.fs(0.046);
   const line: N = {
     k: "group",
     x: geo.ax,

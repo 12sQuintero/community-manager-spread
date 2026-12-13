@@ -1,3 +1,4 @@
+import { validTimeZone } from "./tz.js";
 import { z } from "zod";
 import { EditorialMode } from "@cms/contracts";
 
@@ -197,6 +198,8 @@ const Schema = z
     PARALLAX_MODEL: z.string().default(""),
     /** Nombre del canal para el aviso del cierre del formato de bolsa («Canal de Ejemplo · No es asesoramiento financiero»). Vacío = solo el aviso. */
     CHANNEL_BRAND: z.string().trim().max(60).default(""),
+    /** Duración objetivo (s) si el canal no tiene contexto propio; 60 por los datos del canal (docs/RECETA.md). 0 = guion corto (55-90 palabras). */
+    SCRIPT_SECONDS: z.coerce.number().int().min(0).max(90).default(60),
     /** Narrador marioneta (el «?» del canal que habla, con emociones automáticas sacadas del guion), arriba a la derecha; `false`: el «?» pequeño de siempre. */
     PUPPET_NARRATOR: z
       .enum(["true", "false"])
@@ -233,13 +236,7 @@ const Schema = z
     ANALYTICS_TZ: z
       .string()
       .default("Europe/Madrid")
-      .refine((tz) => {
-        try {
-          return !!Intl.DateTimeFormat("es", { timeZone: tz }).resolvedOptions().timeZone;
-        } catch {
-          return false;
-        }
-      }, "zona horaria IANA no válida (p. ej. Europe/Madrid)"),
+      .refine(validTimeZone, "zona horaria IANA no válida (p. ej. Europe/Madrid)"),
     /** Logotipo pequeño como marca de propiedad en los vídeos y las portadas. `WATERMARK_PATH`: PNG propio con transparencia (por defecto, el logotipo del proyecto). */
     WATERMARK: z
       .enum(["true", "false"])

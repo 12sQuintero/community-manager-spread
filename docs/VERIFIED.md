@@ -3114,3 +3114,13 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
   - Iconos: «la Reserva Federal» → banco (antes hucha); «quien te diga» ya no da una bolsita de té («te» era palabra clave del té); «la bolsa» → gráfico de mercado.
   - Simulación del worker (modo noticia, anclas automáticas, empresas de Yahoo con logotipo de repsol.com): portada de marca, narrador con emociones automáticas, gráfico sincronizado, contexto con iconos, panel de empresas y cierre de noticia. Enviado por Telegram.
 - **NOT_RUN:** un vídeo real producido por el worker en Docker con su cola; en modo noticia el cierre (resumen, barras, llamada) ocupa el aviso legal, así que ahí no sale el (i).
+
+### V-321ω3 · Receta del canal con los datos reales de YouTube y vídeo del peso argentino
+
+- **Qué:** el propietario aportó los datos de YouTube Studio del canal (informe por vídeo y capturas de origen del tráfico, países, edad, sexo, espectadores nuevos, tráfico orgánico y compartidos). Análisis en `docs/RECETA.md` y aplicación: `SCRIPT_SECONDS` (60 s por defecto sin contexto de canal; contexto nuevo a 60 s), `CHANNEL_RECIPE` en el guionista rápido, `shareLine` (el cierre «Envíaselo a…» del guion va a la tarjeta final), y en el gráfico: `inverse`, miles con 4 cifras, pie «dic 2025 → dic 2026», chip que no pisa la cifra y sin etiquetas sobre la línea. Varias empresas sin índice: el panel es el gráfico.
+- **Observado:**
+  - Datos (USER_REPORTED, calculados por mí sobre su informe): cifras de audiencia no publicadas.
+  - Peso argentino (Yahoo `ARS=X`): 1.437,75 el 11/12/2025 → 1.627,57 el 11/12/2026: el dólar +13,2 %, el peso −11,66 % (1.437,75/1.627,57 − 1); máximo de la serie anual = último cierre. The Rio Times (3/12/2026): dólar más fuerte, bono a 10 años en el 5,092 %, riesgo país cerca de 1.000 puntos básicos y la caída del peso «la más suave de la región» ese día (el guion lo fecha). Otra fuente (Rava) da 1.640 para el dólar oficial minorista el 1/12: es otra cotización; el vídeo rotula Yahoo.
+  - Vídeo de 53,5 s revisado por fotogramas (portada con «12 %», gráfico que crece de 1.438 a 1.628 con la voz, contexto con iconos, tarjeta final con el cierre literal) tras corregir: chip encima de la cifra, «11 dic → 11 dic», etiqueta del mínimo sobre la línea, pie de dos líneas sobre los subtítulos y emoción de «sorpresa» en «el dólar sube y el peso pierde». Enviado por Telegram.
+  - El prompt del modo completo tiene tope de tamaño (test): la receta va solo en el modo rápido (el de por defecto).
+- **NOT_RUN:** efecto real de la receta en la audiencia (hace falta la siguiente tanda de datos); guion escrito por el modelo local con la receta (solo pruebas de prompt).

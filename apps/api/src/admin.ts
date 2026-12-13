@@ -240,7 +240,7 @@ export function registerAdmin(app: FastifyInstance, config: Config, pool: Pool) 
     .strict();
   app.get<{ Params: { id: string } }>("/v1/admin/accounts/:id/context", async (req, reply) => {
     if (!UUID.test(req.params.id)) return reply.code(400).send({ error: "invalid_id" });
-    return (await getChannelContext(pool, req.params.id)) ?? { text: "", seconds: 40, default: false };
+    return (await getChannelContext(pool, req.params.id)) ?? { text: "", seconds: 60, default: false };
   });
   app.put<{ Params: { id: string } }>("/v1/admin/accounts/:id/context", async (req, reply) => {
     if (!UUID.test(req.params.id)) return reply.code(400).send({ error: "invalid_id" });

@@ -3,6 +3,8 @@
 Ideas de _Zero to One_ (Peter Thiel y Blake Masters, 2014), resumidas con nuestras palabras y llevadas a lo que hace este
 proyecto: vídeos cortos verticales a partir de una fuente. No sustituye al libro; es una guía de decisiones.
 
+> Lo medido en el canal real (duración, gancho, audiencia, cierre) está en [RECETA.md](RECETA.md).
+>
 > Regla que no cambia: todo texto que aparece en el vídeo sale **literalmente** de la fuente. «Viral» aquí significa elegir
 > mejor el tema, el gancho y el canal, nunca exagerar ni inventar.
 

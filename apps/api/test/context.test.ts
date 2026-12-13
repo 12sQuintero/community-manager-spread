@@ -66,10 +66,10 @@ describe.skipIf(!DB)("contexto predeterminado de la cuenta", () => {
     await pool.end();
   });
 
-  it("sin contexto devuelve los valores por defecto (40 s, no predeterminado)", async () => {
+  it("sin contexto devuelve los valores por defecto (60 s, no predeterminado)", async () => {
     expect((await call("GET", `/v1/admin/accounts/${ids[0]}/context`)).json()).toEqual({
       text: "",
-      seconds: 40,
+      seconds: 60,
       default: false
     });
   });

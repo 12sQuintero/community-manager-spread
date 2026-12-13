@@ -32,6 +32,14 @@ export const sceneChart: SceneLayout = (x) => {
         new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", timeZone: "UTC" }).format(
           new Date(`${iso}T00:00:00Z`)
         );
+      // si el periodo cruza de año, las fechas del pie son mes y año («dic 2025 → dic 2026», no «11 dic → 11 dic»)
+      const multiYear = m.dates[0]!.slice(0, 4) !== m.asOf.slice(0, 4);
+      const fdY = (iso: string) =>
+        multiYear
+          ? new Intl.DateTimeFormat(lang, { month: "short", year: "numeric", timeZone: "UTC" }).format(
+              new Date(`${iso}T00:00:00Z`)
+            )
+          : fd(iso);
       const px = W * 0.06;
       // marca de la moneda/activo (icono o glifo) en una placa junto al ticker; el texto se desplaza a su derecha
       const coin = c.fs(0.18);
@@ -128,13 +136,18 @@ export const sceneChart: SceneLayout = (x) => {
         c.from(unit, { opacity: 0 }, { opacity: 1, duration: c.du(0.4), ease: "none" }, 0.9);
       }
       // variación del periodo (chip)
-      const chipFs = c.fs(0.052),
-        label = m.changeLabel ?? `${up ? "▲" : "▼"} ${up ? "+" : "−"}${nf(Math.abs(m.changePct), 2)} %`;
-      const chipW = R(label.length * chipFs * 0.66 + chipFs * 1.2),
-        chipH = R(chipFs * 1.7);
+      const label = m.changeLabel ?? `${up ? "▲" : "▼"} ${up ? "+" : "−"}${nf(Math.abs(m.changePct), 2)} %`;
+      const widthAt = (f: number) => R(label.length * f * 0.66 + f * 1.2);
       // si el ticker es largo y la variación se montaría sobre él, baja a la fila del precio (a la derecha)
       const tickerEnd = tx + m.ticker.length * c.fs(0.1) * 0.72;
-      const chipY = tickerEnd + W * 0.03 > W * 0.94 - chipW ? H * 0.04 + c.fs(0.2) + big * 0.1 : H * 0.07;
+      const onPriceRow = tickerEnd + W * 0.03 > W * 0.94 - widthAt(c.fs(0.052));
+      // en la fila del precio no puede pisar la cifra («1.628» + «▲ +13,2 % en un año»): la letra baja lo justo para caber
+      const room = W * 0.94 - (px + nf(m.last, dec).length * big * 0.6 + W * 0.03);
+      const fit = onPriceRow ? Math.min(1, room / widthAt(c.fs(0.052))) : 1;
+      const chipFs = R(c.fs(0.052) * Math.max(0.62, fit));
+      const chipW = widthAt(chipFs),
+        chipH = R(chipFs * 1.7);
+      const chipY = onPriceRow ? H * 0.04 + c.fs(0.2) + big * 0.1 : H * 0.07;
       const chip = c.add({
         k: "group",
         x: W * 0.94 - chipW,
@@ -256,7 +269,8 @@ export const sceneChart: SceneLayout = (x) => {
         const mkPt = (idx: number, kind: "hi" | "lo") => {
           const x = ax + (X(idx) / VW) * aw,
             y = ay + (Y(m.points[idx]!) / VH) * ah;
-          const col = kind === "hi" ? pal.good : pal.bad;
+          // el máximo es bueno salvo en las series «al revés» (más pesos por dólar = peor)
+          const col = (kind === "hi") !== !!m.inverse ? pal.good : pal.bad;
           const dotBox: Box = { x: x - r, y: y - r, w: r * 2, h: r * 2 };
           const d = c.add({
             k: "rect",
@@ -272,18 +286,18 @@ export const sceneChart: SceneLayout = (x) => {
           // candidatos (centrada, a la derecha, a la izquierda; por debajo o por encima del punto): el primero que cabe dentro del área y no pisa nada
           const below = y + r * 1.8,
             above = y - r * 1.8 - th;
-          const ys = kind === "hi" ? [below, above] : [above, below];
+          // si pegada al punto pisa la línea, un poco más lejos (una línea de texto más abajo o más arriba)
+          const ys = kind === "hi" ? [below, above, below + th, above - th] : [above, below, below + th, above - th];
           const xs = [x - tw / 2, x + r * 1.5, x - tw - r * 1.5];
-          let best: Box | undefined, fallback: Box | undefined;
+          let best: Box | undefined;
           for (const yy of ys)
             for (const xx of xs) {
               const bx: Box = { x: Math.min(Math.max(xx, ax), ax + aw - tw), y: yy, w: tw, h: th };
               if (bx.y < ay || bx.y + bx.h > ay + ah) continue;
               if (hit(bx, dotBox) || taken.some((t) => hit(bx, t))) continue;
               if (!crosses(bx)) best ??= bx;
-              else fallback ??= bx;
             }
-          best ??= fallback; // sin hueco libre de línea, mejor una etiqueta sobre la línea que ninguna
+          // sin hueco libre de línea, solo el punto: una etiqueta pisada por la línea no se lee (el valor ya va en el pie)
           taken.push(dotBox);
           const lab = best
             ? c.add({
@@ -359,13 +373,16 @@ export const sceneChart: SceneLayout = (x) => {
           ink: pal.ink
         });
       const small = c.fs(0.045);
+      const footText = `${fdY(m.dates[0]!)} → ${fdY(m.asOf)}   ·   mín ${nf(m.low, dec)}${sfx}   ·   máx ${nf(m.high, dec)}${sfx}`;
+      // si el pie ocupa dos líneas (fechas con año), la fuente baja una línea para no pisarlo
+      const footLines = footText.length * small * 0.5 > aw ? 1.75 : 1;
       const foot = c.add({
         k: "text",
         x: ax,
         y: ay + ah + H * 0.025,
         w: 0,
         st: {
-          text: `${fd(m.dates[0]!)} → ${fd(m.asOf)}   ·   mín ${nf(m.low, dec)}${sfx}   ·   máx ${nf(m.high, dec)}${sfx}`,
+          text: footText,
           tw: aw,
           fs: small,
           fw: 600,
@@ -378,7 +395,7 @@ export const sceneChart: SceneLayout = (x) => {
       const src = c.add({
         k: "text",
         x: ax,
-        y: ay + ah + H * 0.025 + small * 1.6,
+        y: ay + ah + H * 0.025 + small * 1.6 * footLines,
         w: 0,
         st: {
           text: m.caption ?? `Datos: ${m.source} · ${m.currency} · cierre ${fd(m.asOf)}`,

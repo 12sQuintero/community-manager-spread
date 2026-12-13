@@ -119,6 +119,12 @@ import { finishRender } from "./render/complete.js";
 import { sourceLabel } from "./render/plan-input.js";
 import type { downloadImage } from "@cms/media-search";
 
+/** Contexto del guion: el del canal o, sin él, la duración objetivo de la receta (SCRIPT_SECONDS; 0 = guion corto de siempre). */
+function scriptContext(ctx: { text: string; seconds: number } | null | undefined, seconds: number) {
+  if (ctx) return { text: ctx.text, seconds: ctx.seconds };
+  return seconds >= 20 ? { text: "", seconds } : undefined;
+}
+
 export async function editorialHandler(d: Deps, data: { articleId: string }): Promise<void> {
   const id = assertUuid(data.articleId);
   if (!(await claimArticle(d.pool, id, ["RECEIVED", "ANALYZING"], "ANALYZING"))) {
@@ -178,7 +184,7 @@ export async function editorialHandler(d: Deps, data: { articleId: string }): Pr
       }
     }
     const { analysis, droppedFacts } = await d.analyze(forAi, {
-      channelContext: ctx ? { text: ctx.text, seconds: ctx.seconds } : undefined,
+      channelContext: scriptContext(ctx, d.config.SCRIPT_SECONDS),
       baseUrl: d.config.OLLAMA_BASE_URL,
       model: d.config.OLLAMA_MODEL,
       numCtx: d.config.OLLAMA_NUM_CTX,

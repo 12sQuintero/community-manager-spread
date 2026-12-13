@@ -10,3 +10,9 @@ FORMATO STORYTELLING DE DATOS (aplica si el artículo gira sobre datos: porcenta
 - Seis tiempos, en este orden y adaptados al largo del guion: (1) gancho con la cifra más sorprendente como primera frase; (2) contexto: indicador, periodo y valor de referencia; (3) comparación visual: dos magnitudes o un ranking (compare/stat) con valores reales proporcionales; (4) el porqué: separa el dato con fuente de la hipótesis y rótala como hipótesis; (5) insight: resumen de los tres números clave; (6) cierre viral: última pregunta al espectador; si el artículo dice qué viene después, adelántalo.
 - Gráficos: una idea por escena; cada cifra del guion con su escena (stat o compare); subidas en verde y caídas en rojo; nada de escalas engañosas ni cifras calculadas.
 - Rigor: porcentajes y puntos porcentuales no son lo mismo; nunca presentes una hipótesis como hecho; si los datos no alcanzan para explicar, dilo.`;
+
+/**
+ * Receta del canal: lo que retiene y se comparte según los datos reales de audiencia (docs/RECETA.md). Son reglas de FORMA: solo se
+ * aplican si el artículo las sostiene; la veracidad manda.
+ */
+export const CHANNEL_RECIPE = `Receta del canal (lo que retiene y se comparte, solo si el artículo lo sostiene): (1) protagonista con NOMBRE PROPIO y su cifra en la primera frase (una empresa, una persona, una divisa, un índice), nunca «los mercados» en abstracto; (2) si el artículo da el antes y el después, cuéntalo como «de X a Y» con las dos cifras; (3) si compara varios protagonistas, ordénalos como ranking (quién gana y quién pierde); (4) di qué cambia para quien tiene ahorros o invierte, sin recomendar comprar, vender ni mantener; (5) la última frase antes del aviso legal invita a enviárselo a alguien concreto («Envíaselo a quien…»), con una idea del propio vídeo.`;

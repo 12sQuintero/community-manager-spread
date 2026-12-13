@@ -5,6 +5,26 @@ import type { SynthesizeResult } from "@cms/tts";
 import type { Analysis, DataScenes, RenderInput, Tutorial } from "./shared.js";
 
 /** Hostname legible de la fuente (sin "www."). */
+/** Ajustes virales del vídeo; el cierre para compartir que trae el guion («Envíaselo a quien…») va literal a la tarjeta final. */
+function viralOf(config: Config, script: string) {
+  const ask = shareLine(script);
+  return {
+    hook: config.VIRAL_HOOK,
+    punch: config.VIRAL_PUNCH,
+    sfx: config.VIRAL_SFX,
+    cta: config.VIRAL_CTA,
+    ...(ask ? { ask } : {})
+  };
+}
+
+/** La frase del guion que invita a compartir con alguien concreto («Envíaselo a quien…»), literal; undefined si no la hay. */
+export function shareLine(script: string): string | undefined {
+  return script
+    .split(/(?<=[.!?…])\s+/)
+    .map((x) => x.trim())
+    .find((x) => /^(env[ií]aselo|env[ií]alo|comp[aá]rtelo|p[aá]saselo|m[aá]ndaselo)\b/i.test(x) && x.length <= 110);
+}
+
 export function sourceLabel(url: string): string {
   // texto propio (sin web de origen): no se cita una fuente inexistente en el pie del vídeo
   try {
@@ -96,7 +116,7 @@ export function buildPlanInput(p: PlanParts, planned: boolean): Omit<BuildProjec
     preview: data.preview,
     fact: data.fact,
     code: data.code,
-    viral: { hook: config.VIRAL_HOOK, punch: config.VIRAL_PUNCH, sfx: config.VIRAL_SFX, cta: config.VIRAL_CTA },
+    viral: viralOf(config, input.script),
     scenes: planned ? p.sceneList.map((s, k) => (p.art[k] ? { ...s, art: p.art[k] } : s)) : undefined,
     direction: planned ? a?.direction : undefined
   };

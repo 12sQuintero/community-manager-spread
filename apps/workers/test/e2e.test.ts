@@ -834,7 +834,7 @@ describe.skipIf(!DB)("pipeline e2e (postgres real)", { timeout: REAL_RENDER ? 24
       seen = "no llamado";
       await receiveArticle(pool, { ...ARTICLE, externalId: "ctx-e2e-2" });
       await drain("editorial", (_d, p) => editorialHandler(d2, p));
-      expect(seen).toBeUndefined();
+      expect(seen).toEqual({ text: "", seconds: 60 }); // sin contexto: la duración objetivo de la receta (SCRIPT_SECONDS)
     } finally {
       await setChannelContext(pool, acc, null);
       await pool.query("DELETE FROM social_accounts WHERE id=$1", [acc]);
