@@ -235,6 +235,16 @@ Muchos proyectos publican un `llms.txt` (índice de páginas en Markdown pensado
 - **Licencias: sin verificar** (no se pudieron consultar desde el entorno); por eso va siempre atribuido y en bloques cortos. Si no quieres usarlo: `CODE_DOCS=false`.
 - Caché de 7 días. Ajuste: `CODE_DOCS=true|false`.
 
+## Datos ↔ contexto (gráfico cuando se habla de datos, iconos cuando se da contexto)
+
+En los vídeos con gráfico de bolsa (`market`), el cuerpo del vídeo se reparte por lo que dice la voz: las frases de DATOS (cifras, también
+con letras, o que nombran el índice o las empresas del panel) llevan el gráfico; cuando la voz deja los datos y da CONTEXTO (la causa, lo
+que dice un analista…) durante 3 s o más, entran escenas de iconos sacadas de sus palabras, una por idea (las frases largas se parten por
+conectores y verbos: «la Reserva Federal ha vuelto a subir los tipos | justo cuando las empresas… | empiezan a acusar…»); al volver a los
+datos vuelve el gráfico. Antes el gráfico se quedaba quieto todo el vídeo (Shorts) o caía justo en la frase de contexto (noticias). El
+cierre no se toca y, si la voz no nombra lo graficado ni da cifras, se deja el reparto anterior (nunca un vídeo de bolsa sin gráfico).
+Código: `native/application/build/data-context.ts`.
+
 ## Panel de empresas (logotipo + gráfico al nombrarlas)
 
 `companies` (`CompanyCard[]`) en `buildNativePlan`: cuando la noticia nombra varias empresas, cada una entra en un panel sobre la escena en el

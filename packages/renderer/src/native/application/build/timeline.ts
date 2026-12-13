@@ -15,6 +15,7 @@ import type { resolveContext } from "./context.js";
 import type { artDirection } from "./direction.js";
 import type { alignVoice } from "./captions.js";
 import type { chooseScenes } from "./scene-specs.js";
+import { alternateDataContext } from "./data-context.js";
 
 export function planTimeline(
   i: BuildProjectInput,
@@ -205,6 +206,26 @@ export function planTimeline(
         planned.splice(ci + 1, 1);
       }
     }
+  }
+  // vídeos con gráfico de bolsa: gráfico mientras la voz habla de datos, iconos cuando da contexto (ver data-context.ts)
+  if (i.market && !planned.some((x) => x.layout === "concept")) {
+    const m = i.market;
+    const names = [
+      m.name,
+      m.ticker,
+      m.name.replace(/\s*\d+$/, ""),
+      ...(i.companies ?? []).flatMap((co) => [co.name, ...(co.aliases ?? [])])
+    ];
+    const next = alternateDataContext(planned, {
+      sentences,
+      timeline,
+      names,
+      infer: (text) =>
+        inferScenes(text, { language: lang, category: cat, location: i.location })
+          .map((x) => normalizeScene(x))
+          .find((x): x is SceneBase => !!x) as Omit<PlannedScene, "start" | "end"> | undefined
+    });
+    planned.splice(0, planned.length, ...next);
   }
   return { planned, opLead, INTRO, directed };
 }
