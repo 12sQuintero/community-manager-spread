@@ -1,4 +1,5 @@
 /** Titular, gráfico, adhesivo, subtítulos por trozos y portada de apertura. */
+import { keyed } from "../../domain/caption-key.js";
 import { R, r3 } from "../../domain/plan.js";
 import type { N } from "../../domain/plan.js";
 import { anim } from "../../../motion.js";
@@ -96,7 +97,7 @@ export function paintTextLayers(
         align: "center",
         accent: pal.a,
         tsh: { dx: 0, dy: 3, b: 14, c: "rgba(0,0,0,.85)" },
-        words: ch.words.map((w) => ({ t: w.text, s: r3(w.start), e: r3(w.end) }))
+        words: keyed(ch.words)
       }
     };
     anim(cap, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: "power2.out" }, from);

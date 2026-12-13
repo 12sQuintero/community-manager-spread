@@ -1,4 +1,5 @@
 /** Plan nativo del formato dossier (bolsa). */
+import { keyed } from "../../domain/caption-key.js";
 import { R, r3 } from "../../domain/plan.js";
 import type { N, NativePlan } from "../../domain/plan.js";
 import { LAYOUT } from "../../../project.js";
@@ -109,7 +110,7 @@ export function buildDossierNativePlan(
         accent: pal.a,
         ha: "center",
         tsh: { dx: 0, dy: 3, b: 14, c: "rgba(0,0,0,.85)" },
-        words: ch.words.map((w) => ({ t: w.text, s: r3(w.start), e: r3(w.end) }))
+        words: keyed(ch.words)
       }
     };
     anim(cap, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: "power2.out" }, from);

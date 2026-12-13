@@ -27,3 +27,18 @@ describe("firma final del canal (el «?» animado)", () => {
     expect(p.sfx ?? []).toEqual([]);
   });
 });
+
+describe("palabra clave cinética de los subtítulos", () => {
+  it("marca la primera cifra; sin cifra, la palabra de tesis; nunca más de una", async () => {
+    const { captionKeyIndex, keyed } = await import("../src/native/domain/caption-key.js");
+    expect(captionKeyIndex(["Roblox", "subió", "un", "53", "%"])).toBe(3);
+    expect(captionKeyIndex(["Comprar", "y", "mantener", "no", "es", "seguro."])).toBe(3);
+    expect(captionKeyIndex(["Los", "inversores", "celebran"])).toBe(-1);
+    const ws = keyed([
+      { text: "cae", start: 0, end: 0.2 },
+      { text: "un", start: 0.2, end: 0.3 },
+      { text: "5%", start: 0.3, end: 0.6 }
+    ]);
+    expect(ws.filter((w) => w.k === 1).map((w) => w.t)).toEqual(["5%"]);
+  });
+});

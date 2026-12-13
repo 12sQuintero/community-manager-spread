@@ -8,6 +8,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { pickPalette, type Pal } from "./design.js";
 import { iconSvg, keyWords, landLayers, type N, type NativePlan } from "./native.js";
+import { THESIS_WORDS } from "./native/domain/caption-key.js";
 import { renderNative } from "./native-run.js";
 import { circ as glow, grad } from "./native/composition/paint.js";
 import { goldenTap } from "./golden.js";
@@ -110,22 +111,6 @@ function titleNode(
 
 /** Palabra en minúsculas y sin signos de apertura ni de cierre. */
 const norm = (w: string) => w.toLowerCase().replace(/^[¿¡("“«]+|[.,;:!?)"”»]+$/g, "");
-
-const THESIS_WORDS = new Set([
-  "no",
-  "nunca",
-  "ni",
-  "sin",
-  "mito",
-  "falso",
-  "falsa",
-  "error",
-  "riesgo",
-  "cae",
-  "caída",
-  "caida",
-  "ojo"
-]);
 
 /**
  * Palabra del titular que remarca la portada de apertura: la que concentra la tesis del gancho. Solo se elige entre palabras que figuran

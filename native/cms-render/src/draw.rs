@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 pub struct Sprite { pub pm: Pixmap, pub ox: f32, pub oy: f32, pub sc: f32, pub soft: bool }
 
-pub struct WordPrep { pub white: Sprite, pub acc: Sprite, pub x: f32, pub y: f32, pub s: f32, pub e: f32 }
+pub struct WordPrep { pub white: Sprite, pub acc: Sprite, pub x: f32, pub y: f32, pub s: f32, pub e: f32, pub key: bool }
 
 pub enum Extra {
     Fx(String),
@@ -299,8 +299,9 @@ pub fn prepare(n: &Node, f: &Fonts, fps: u32, dur: f32, w: u32, h: u32) -> Prep 
         "words" => {
             // línea de subtítulos con palabra activa resaltada: cada palabra tiene su sprite blanco (con sombra) y su sprite de acento
             let st = tstyle(n);
-            let words: Vec<(String, f32, f32)> = n.v("words").and_then(|v| v.as_array()).map(|a| a.iter().map(|e| (
-                e.get("t").and_then(|x| x.as_str()).unwrap_or("").to_string(), e.get("s").and_then(|x| x.as_f64()).unwrap_or(0.0) as f32, e.get("e").and_then(|x| x.as_f64()).unwrap_or(0.0) as f32)).collect()).unwrap_or_default();
+            let words: Vec<(String, f32, f32, bool)> = n.v("words").and_then(|v| v.as_array()).map(|a| a.iter().map(|e| (
+                e.get("t").and_then(|x| x.as_str()).unwrap_or("").to_string(), e.get("s").and_then(|x| x.as_f64()).unwrap_or(0.0) as f32, e.get("e").and_then(|x| x.as_f64()).unwrap_or(0.0) as f32,
+                e.get("k").and_then(|x| x.as_f64()).unwrap_or(0.0) > 0.0)).collect()).unwrap_or_default();
             let text = words.iter().map(|w| w.0.as_str()).collect::<Vec<_>>().join(" ");
             let lay = f.layout(&text, &st);
             let lh = st.lh * st.fs;
@@ -312,8 +313,8 @@ pub fn prepare(n: &Node, f: &Fonts, fps: u32, dur: f32, w: u32, h: u32) -> Prep 
             for (i, wb) in lay.words.iter().enumerate() {
                 let (wp, wx, wy) = f.render_run(&wb.text, &st, "#ffffff");
                 let (ap, ax, ay) = f.render_run(&wb.text, &acc_st, &accent);
-                let (s, e) = words.get(i).map(|w| (w.1, w.2)).unwrap_or((0.0, 0.0));
-                out.push(WordPrep { white: Sprite { pm: wp, ox: wx, oy: wy, sc: 1.0, soft: false }, acc: Sprite { pm: ap, ox: ax, oy: ay, sc: 1.0, soft: false }, x: wb.x, y: wb.line as f32 * lh, s, e });
+                let (s, e, key) = words.get(i).map(|w| (w.1, w.2, w.3)).unwrap_or((0.0, 0.0, false));
+                out.push(WordPrep { white: Sprite { pm: wp, ox: wx, oy: wy, sc: 1.0, soft: false }, acc: Sprite { pm: ap, ox: ax, oy: ay, sc: 1.0, soft: false }, x: wb.x, y: wb.line as f32 * lh, s, e, key });
             }
             extra = Extra::Words(out);
         }
@@ -623,8 +624,16 @@ fn draw_self(p: &Prep, cv: &mut Pixmap, tf: Transform, a: f32, mask: Option<&Mas
             for wd in ws {
                 let (s, e) = (wd.s, wd.e.max(wd.s + 0.08));
                 let (white_a, acc_a) = if t < s { (0.72, 0.0) } else if t < s + 0.07 { let k = (t - s) / 0.07; (0.72 + 0.28 * k, k) } else if t < e { (1.0, 1.0) } else if t < e + 0.2 { (1.0, 1.0 - (t - e) / 0.2) } else { (1.0, 0.0) };
-                draw_sprite(cv, &wd.white, tf, p.bx + wd.x, p.by + wd.y, a * white_a, mask);
-                if acc_a > 0.0 { draw_sprite(cv, &wd.acc, tf, p.bx + wd.x, p.by + wd.y, a * acc_a, mask); }
+                // palabra clave (cifra o tesis): crece y golpea mientras se dice (≈ 0,45 s), centrada en sí misma
+                let mut wtf = tf;
+                let pop = 0.45;
+                if wd.key && t >= s && t < s + pop {
+                    let k = 1.0 + 0.28 * (std::f32::consts::PI * (t - s) / pop).sin();
+                    let (cx, cy) = (p.bx + wd.x + wd.white.pm.width() as f32 / wd.white.sc / 2.0 + wd.white.ox, p.by + wd.y + wd.white.pm.height() as f32 / wd.white.sc / 2.0 + wd.white.oy);
+                    wtf = tf.pre_translate(cx, cy).pre_scale(k, k).pre_translate(-cx, -cy);
+                }
+                draw_sprite(cv, &wd.white, wtf, p.bx + wd.x, p.by + wd.y, a * white_a, mask);
+                if acc_a > 0.0 { draw_sprite(cv, &wd.acc, wtf, p.bx + wd.x, p.by + wd.y, a * acc_a, mask); }
             }
             return;
         }
