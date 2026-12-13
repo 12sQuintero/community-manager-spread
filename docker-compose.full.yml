@@ -15,6 +15,9 @@ x-app: &app
       HYPERFRAMES: ${HYPERFRAMES:-false}   # true = instala Chrome headless para el motor HyperFrames (opcional por vídeo)
   image: community-manager-spread:local
   restart: unless-stopped
+  # Límites por defecto (api, migrate). «workers» los sube abajo. Techo total de WSL: 12 GB / 6 CPU (~/.wslconfig)
+  mem_limit: 1g
+  cpus: 1
   security_opt: ["no-new-privileges:true"]
   cap_drop: ["ALL"]
   read_only: true
@@ -104,11 +107,15 @@ services:
     volumes: ["pg:/var/lib/postgresql/data"]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U media"], interval: 5s, timeout: 3s, retries: 20 }
     security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    cpus: 1
   redis:
     image: redis:7
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     volumes: ["redis:/data"]
+    mem_limit: 512m
+    cpus: 0.5
     healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 20 }
     security_opt: ["no-new-privileges:true"]
   migrate:
@@ -124,6 +131,8 @@ services:
     <<: *app
     shm_size: 1g                            # Chrome (HyperFrames) necesita /dev/shm ≥ 256 MB
     tmpfs: ["/tmp:size=4g"]                  # HyperFrames se niega a renderizar con menos de ~2 GB libres en /tmp (se usa solo lo que escribe)
+    mem_limit: 6g                            # render (FFmpeg + Chrome + TTS); lo escrito en /tmp (tmpfs) también cuenta aquí
+    cpus: 4
     command: ["node", "--import", "tsx", "apps/workers/src/main.ts"]
     depends_on: { api: { condition: service_healthy } }
   n8n:
@@ -145,6 +154,8 @@ services:
       EXECUTIONS_DATA_PRUNE_MAX_COUNT: "20000"
       TZ: Europe/Madrid
     security_opt: ["no-new-privileges:true"]
+    mem_limit: 1536m
+    cpus: 1
     volumes: ["n8n_data:/home/node/.n8n"]
     depends_on: { api: { condition: service_healthy } }
   # HTTPS autofirmado (CA interna de Caddy) delante de n8n y del panel/API. Solo loopback.
@@ -155,6 +166,8 @@ services:
     volumes: ["./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data", "caddy_config:/config"]
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
+    mem_limit: 256m
+    cpus: 0.5
     depends_on: [n8n, api]
   # Importa el workflow apuntando a la API por su nombre interno (http://api:3100). Se ejecuta una vez (perfil «import»).
   n8n-import:
@@ -179,10 +192,14 @@ services:
     environment: { SEARXNG_SECRET: "cms-internal-searxng-not-exposed" }
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
+    mem_limit: 512m
+    cpus: 0.5
   ollama:
     image: ollama/ollama:latest
     profiles: ["ollama"]
     restart: unless-stopped
     volumes: ["ollama:/root/.ollama"]
     security_opt: ["no-new-privileges:true"]
+    mem_limit: 6g                            # solo con --profile ollama; sin GPU el modelo vive en esta RAM
+    cpus: 4
 volumes: { pg: {}, redis: {}, cms_data: {}, n8n_data: {}, ollama: {}, caddy_data: {}, caddy_config: {} }

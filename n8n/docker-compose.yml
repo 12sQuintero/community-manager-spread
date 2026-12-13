@@ -26,6 +26,8 @@ services:
       TZ: Europe/Madrid
     extra_hosts: ["host.docker.internal:host-gateway"]
     security_opt: ["no-new-privileges:true"]
+    mem_limit: 1536m
+    cpus: 1
     volumes:
       - n8n_data:/home/node/.n8n
       - ./workflows:/import:ro
