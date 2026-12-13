@@ -2,12 +2,12 @@
  * Gestos puntuales con los principios clásicos de animación: anticipación (se encoge antes de saltar), aplastar y estirar,
  * exageración y asentamiento elástico. Cada gesto vuelve a la pose de reposo para que el siguiente empiece limpio.
  */
-import { to } from "./face.js";
+import { tilt, to } from "./face.js";
 import type { Rig } from "./rig.js";
 import type { Action } from "./types.js";
 
-/** Rotación de reposo de los brazos (hacia fuera, colgando). */
-export const ARM_REST = { L: 12, R: -12 } as const;
+/** Rotación de reposo de los brazos: hacia fuera, colgando; rectos en pixel-art (girar píxeles los rompe). */
+export const armRest = (r: Rig) => (r.pixel ? { L: 0, R: 0 } : { L: 12, R: -12 });
 
 function hop(r: Rig, t: number, height: number, k = 1) {
   to(r.squash, { scaleX: 1 + 0.15 * k, scaleY: 1 - 0.15 * k }, t, 0.12, "power2.out"); // anticipación
@@ -25,16 +25,16 @@ function wave(r: Rig, t: number) {
   const a = r.part.armR!;
   to(a, { rotation: -150 }, t, 0.2, "back.out(1.6)");
   for (let i = 0; i < 4; i++) to(a, { rotation: i % 2 ? -158 : -118 }, t + 0.2 + i * 0.16, 0.16, "sine.inOut");
-  to(a, { rotation: ARM_REST.R }, t + 0.9, 0.3, "back.out(1.4)");
-  to(r.torso, { rotation: -4 }, t, 0.2);
-  to(r.torso, { rotation: 0 }, t + 0.9, 0.3);
+  to(a, { rotation: armRest(r).R }, t + 0.9, 0.3, "back.out(1.4)");
+  tilt(r, r.torso, -4, t, { d: 0.2 });
+  tilt(r, r.torso, 0, t + 0.9, { d: 0.3 });
 }
 
 function point(r: Rig, t: number) {
   to(r.part.armR!, { rotation: -100 }, t, 0.18, "back.out(2.2)");
-  to(r.torso, { rotation: -6 }, t, 0.18, "back.out(2)");
-  to(r.part.armR!, { rotation: ARM_REST.R }, t + 1.2, 0.3, "power2.inOut");
-  to(r.torso, { rotation: 0 }, t + 1.2, 0.3);
+  tilt(r, r.torso, -6, t, { d: 0.18, ease: "back.out(2)" });
+  to(r.part.armR!, { rotation: armRest(r).R }, t + 1.2, 0.3, "power2.inOut");
+  tilt(r, r.torso, 0, t + 1.2, { d: 0.3 });
 }
 
 function shrug(r: Rig, t: number, browY: number) {
@@ -42,8 +42,8 @@ function shrug(r: Rig, t: number, browY: number) {
   to(r.part.armR!, { rotation: -70 }, t, 0.18, "back.out(2)");
   to(r.squash, { scaleY: 0.95, scaleX: 1.03 }, t, 0.18);
   for (const b of [r.part.browL!, r.part.browR!]) to(b, { y: browY - 16 }, t, 0.15, "back.out(2)");
-  to(r.part.armL!, { rotation: ARM_REST.L }, t + 0.8, 0.3);
-  to(r.part.armR!, { rotation: ARM_REST.R }, t + 0.8, 0.3);
+  to(r.part.armL!, { rotation: armRest(r).L }, t + 0.8, 0.3);
+  to(r.part.armR!, { rotation: armRest(r).R }, t + 0.8, 0.3);
   to(r.squash, { scaleY: 1, scaleX: 1 }, t + 0.8, 0.3, "back.out(2)");
   for (const b of [r.part.browL!, r.part.browR!]) to(b, { y: browY }, t + 0.8, 0.25);
 }
@@ -53,16 +53,16 @@ function cheer(r: Rig, t: number) {
   to(r.part.armL!, { rotation: 155 }, t, 0.2, "back.out(2)");
   to(r.part.armR!, { rotation: -155 }, t, 0.2, "back.out(2)");
   hop(r, t + 0.05, 80, 0.7);
-  to(r.part.armL!, { rotation: ARM_REST.L }, t + 1.2, 0.3);
-  to(r.part.armR!, { rotation: ARM_REST.R }, t + 1.2, 0.3);
+  to(r.part.armL!, { rotation: armRest(r).L }, t + 1.2, 0.3);
+  to(r.part.armR!, { rotation: armRest(r).R }, t + 1.2, 0.3);
 }
 
 /** Dolor: se encoge de golpe, aprieta los ojos y tiembla; luego se recompone (la boca la pone mouthTrack). */
 function wince(r: Rig, t: number) {
   to(r.squash, { scaleY: 0.9, scaleX: 1.06 }, t, 0.07, "power3.out");
   for (const l of [r.lidL, r.lidR]) to(l, { scaleY: 0.25 }, t, 0.07, "power3.out");
-  for (let i = 0; i < 6; i++) to(r.tic, { rotation: i % 2 ? -3 : 3 }, t + 0.07 + i * 0.045, 0.045);
-  to(r.tic, { rotation: 0 }, t + 0.34, 0.1);
+  for (let i = 0; i < 6; i++) tilt(r, r.tic, i % 2 ? -3 : 3, t + 0.07 + i * 0.045, { d: 0.045 });
+  tilt(r, r.tic, 0, t + 0.34, { d: 0.1 });
   to(r.squash, { scaleY: 1, scaleX: 1 }, t + 0.6, 0.35, "elastic.out(1,0.5)");
 }
 

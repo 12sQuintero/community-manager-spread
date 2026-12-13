@@ -7,7 +7,7 @@ Personajes 2D con aspecto de «gominola» que parecen tener volumen, al estilo d
 
 | Pieza | Fichero |
 | --- | --- |
-| Dibujo: cada parte es un SVG propio (cuerpo, brillo, punto-pie, sombra, ojos, pupilas, ojos «^», cejas, mofletes, 4 bocas, brazos) | `packages/renderer/src/puppet/art.ts` |
+| Piel (dibujo), separada de huesos y actuación: cada parte es un SVG propio (cuerpo, brillo, punto-pie, sombra, ojos, pupilas, ojos «^», cejas, mofletes, 9 bocas, brazos) | `puppet/skin.ts` (contrato) y `puppet/skins/` |
 | Jerarquía (huesos): personaje → sombra + salto → aplastar/estirar → respiración → torso → brazos, cuerpo, brillo, cara → ojos | `puppet/rig.ts` |
 | Expresiones, giro, mirada, parpadeo y boca | `puppet/face.ts` |
 | Gestos con anticipación, aplastar/estirar y asentamiento elástico | `puppet/actions.ts` |
@@ -16,6 +16,15 @@ Personajes 2D con aspecto de «gominola» que parecen tener volumen, al estilo d
 
 El motor rasteriza cada SVG **una vez** y por fotograma solo mueve, escala, rota o funde las piezas: 13 s de vídeo
 1080×1920 a 30 fps se renderizan en ≈ 7 s (≈ 18 ms por fotograma con la codificación), unas 7 veces menos que el 3D por CPU.
+
+## Pieles
+
+| Piel | Estilo | Particularidades |
+| --- | --- | --- |
+| `pixel` (por defecto) | El «?» del canal: la cuadrícula 9×14 del narrador (`X` blanco, `E` ojo, `M` boca) | Píxeles nítidos (`crispEdges`), sombreado pixel en el borde derecho, reflejo de 3 píxeles, ojos 2×2 con brillo de ½ celda y bocas en ¼ de celda. Nada gira (girar píxeles los rompe): inclinaciones y temblores pasan a desplazamientos (`tilt`), las cejas son variantes en escalón y los brazos solo giran durante un gesto. |
+| `gummy` | Gominola ámbar con volumen | Degradado, brillo especular, ojos con reflejos; cejas y cuerpo giran. |
+
+Cualquier piel nueva solo tiene que dibujar las mismas piezas (`Skin` en `puppet/skin.ts`) y hereda todos los trucos.
 
 ## Los trucos que venden volumen
 
@@ -49,7 +58,7 @@ Las capas van en grupos separados del rig (postura, tics, párpados), así que s
 - `turn`: de −1 a 1 (giro de la cabeza). `look`: `center`, `left`, `right`, `up`, `down`.
 - `action` (gesto puntual): `jump`, `bounce`, `wave`, `point`, `shrug`, `nod`, `shake`, `cheer` (triunfo), `wince` (dolor).
 
-Demo: `node --import tsx scripts/puppet/demo.mts` (`DEMO=emociones` (por defecto) o `saludo`; `OUT=carpeta`; `SNAP=1` solo instantáneas). Los momentos se atan a palabras del
+Demo: `node --import tsx scripts/puppet/demo.mts` (`DEMO=emociones` (por defecto) o `saludo`; `SKIN=pixel` (por defecto) o `gummy`; `OUT=carpeta`; `SNAP=1` solo instantáneas). Los momentos se atan a palabras del
 guion, así que se ajustan solos a la voz.
 
 ## Siguientes pasos

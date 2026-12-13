@@ -5,7 +5,7 @@
  */
 import type { N } from "../native/domain/plan.js";
 import { anim } from "../motion.js";
-import { MOUTHS, type MouthShape } from "./art.js";
+import { MOUTH_SHAPES, type MouthShape } from "./skin.js";
 import type { Rig } from "./rig.js";
 import { EXPRESSIONS } from "./expressions.js";
 import type { Beat, Look, Mood, Performance } from "./types.js";
@@ -13,6 +13,36 @@ import type { Beat, Look, Mood, Performance } from "./types.js";
 /** Lleva un nodo a unos valores en `d` segundos desde `at`. */
 export const to = (n: N, props: Record<string, number>, at: number, d = 0.22, ease = "sine.inOut") =>
   anim(n, undefined, { ...props, duration: d, ease }, at);
+
+/** Inclinar (cuerpo, temblor): en pixel-art girar rompe los píxeles, así que se desplaza 3 px por grado en su lugar. */
+export const tilt = (r: Rig, n: N, deg: number, at: number, o: { d?: number; ease?: string } = {}) =>
+  to(n, r.pixel ? { x: deg * 3 } : { rotation: deg }, at, o.d ?? 0.22, o.ease ?? "sine.inOut");
+
+/** Cejas: giradas (piel con volumen) o, en pixel, la variante en escalón (interior arriba/abajo) según el ángulo. */
+function poseBrows(
+  r: Rig,
+  e: { browY: [number, number]; brow: [number, number] },
+  at: number,
+  d: number,
+  ease: string
+) {
+  const p = r.part;
+  (["L", "R"] as const).forEach((s, i) => {
+    const y = e.browY[i]!;
+    const deg = e.brow[i]!;
+    if (!r.browVariants) return to(p[`brow${s}`]!, { y, rotation: deg }, at, d, ease);
+    // interior arriba: giro negativo en la izquierda y positivo en la derecha
+    const up = s === "L" ? deg <= -8 : deg >= 8;
+    const down = s === "L" ? deg >= 8 : deg <= -8;
+    let pick: "flat" | "up" | "down" = "flat";
+    if (up) pick = "up";
+    else if (down) pick = "down";
+    for (const v of ["flat", "up", "down"] as const) {
+      const n = p[v === "flat" ? `brow${s}` : `brow${s}_${v}`]!;
+      to(n, { y, opacity: v === pick ? 1 : 0 }, at, Math.min(d, 0.04), "none");
+    }
+  });
+}
 
 const LOOK: Record<Look, [number, number]> = {
   center: [0, 0],
@@ -54,11 +84,13 @@ export function poseMood(r: Rig, mood: Mood, at: number, d = 0.18) {
   to(r.eyeR, { opacity: 1 - e.happy, scale: e.wide }, at, d, ease);
   to(r.lidL, { scaleY: e.lid }, at, d, ease);
   to(r.lidR, { scaleY: e.lid }, at, d, ease);
-  to(p.browL!, { y: e.browY[0], rotation: e.brow[0] }, at, d, ease);
-  to(p.browR!, { y: e.browY[1], rotation: e.brow[1] }, at, d, ease);
+  poseBrows(r, e, at, d, ease);
   to(p.cheekL!, { opacity: e.cheek, y: e.cheekY }, at, d * 1.6);
   to(p.cheekR!, { opacity: e.cheek, y: e.cheekY }, at, d * 1.6);
-  if (d >= 0.05) to(r.posture, { y: e.sink, rotation: e.lean }, at, 0.45, "power2.inOut");
+  if (d >= 0.05) {
+    to(r.posture, { y: e.sink }, at, 0.45, "power2.inOut");
+    tilt(r, r.posture, e.lean, at, { d: 0.45, ease: "power2.inOut" });
+  }
 }
 
 /** Microexpresión: destello de otra emoción ≈ 1/20 s (0,06 s = 2 fotogramas a 30 fps) y vuelta a la vigente. */
@@ -127,8 +159,7 @@ export function mouthTrack(r: Rig, perf: Performance) {
   let cur: MouthShape = "smile";
   for (const e of all) {
     if (e.shape === cur) continue;
-    for (const m of Object.keys(MOUTHS) as MouthShape[])
-      to(r.part[`mouth_${m}`]!, { opacity: m === e.shape ? 1 : 0 }, e.t, 0.001, "none");
+    for (const m of MOUTH_SHAPES) to(r.part[`mouth_${m}`]!, { opacity: m === e.shape ? 1 : 0 }, e.t, 0.001, "none");
     cur = e.shape;
   }
 }

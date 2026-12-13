@@ -9,9 +9,11 @@ const all = (n: N, out: N[] = []) => {
   return out;
 };
 const tweens = (n: N): Tw[] => all(n).flatMap((x) => x.tw ?? []);
-const at = { x: 540, y: 1500, height: 900 };
+const at = { x: 540, y: 1500, height: 900, skin: "gummy" as const };
 /** Pasos del temblor de ansiedad (±2,2°) y parpadeos (párpado a 0,08). */
 const tremor = (tw: Tw[]) => tw.filter((t) => t.p === "rot" && Math.abs(t.t) === 2.2).length;
+/** Cambios de opacidad de un nodo: [instante, valor]. */
+const ops = (n: N) => (n.tw ?? []).filter((t) => t.p === "op").map((t) => [t.at, t.t]);
 const blinks = (tw: Tw[]) => tw.filter((t) => t.p === "sy" && t.t === 0.08).length;
 
 describe("marioneta 2D: actuación → nodo animado del motor nativo", () => {
@@ -101,5 +103,31 @@ describe("marioneta 2D: actuación → nodo animado del motor nativo", () => {
     expect(tremor(run("neutral"))).toBe(0);
     expect(blinks(run("afraid"))).toBeGreaterThan(blinks(run("neutral"))); // parpadeo nervioso en la pausa
     expect(run("angry").some((t) => t.p === "y" && t.t === 7)).toBe(true); // sacudida seca en la palabra larga
+  });
+
+  it("piel pixel (la del canal, por defecto): nada gira salvo los brazos en los gestos, cejas en escalón y píxeles nítidos", () => {
+    const perf: Performance = {
+      duration: 6,
+      beats: [
+        { t: 0, mood: "sad" },
+        { t: 1, mood: "angry", action: "point" },
+        { t: 2, mood: "contempt", action: "wince" },
+        { t: 3, mood: "afraid" }
+      ],
+      speech: [{ start: 3.2, end: 3.8 }]
+    };
+    const root = performPuppet(perf, { x: 540, y: 1500, height: 900 });
+    const nodes = all(root);
+    const svgs = nodes.filter((n) => n.k === "svg");
+    expect(svgs.every((n) => String(n.st?.svg).includes('shape-rendering="crispEdges"'))).toBe(true);
+    const rotated = nodes.filter((n) => (n.tw ?? []).some((t) => t.p === "rot" && t.t !== 0));
+    expect(rotated.length).toBeGreaterThan(0);
+    expect(rotated.every((n) => n.st?.svg && String(n.st.svg).includes('width="52" height="156"'))).toBe(true); // solo brazos
+    // tristeza: ceja izquierda con el interior arriba (variante «up» visible); ira: la variante «down»
+    const byOps = nodes.filter((n) => (n.tw ?? []).some((t) => t.p === "op" && t.at === 0 && t.t === 1));
+    expect(byOps.length).toBeGreaterThan(0);
+    expect(
+      nodes.some((n) => ops(n).some(([a, v]) => a === 1 && v === 1) && ops(n).some(([a, v]) => a === 0 && v === 0))
+    ).toBe(true);
   });
 });

@@ -1,26 +1,9 @@
-/**
- * Dibujo del personaje «?» como marioneta 2D (estilo gominola): cada pieza es un SVG independiente que el motor rasteriza
- * UNA vez y luego solo mueve, escala, rota o funde. Coordenadas en una caja de 600×780; el suelo está en y = 760.
- */
-export const BOX = { w: 600, h: 780, ground: 760 } as const;
-
-const svg = (w: number, h: number, body: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${body}</svg>`;
+/** Piel «gominola»: el «?» ámbar con volumen (degradado, brillo especular, ojos grandes con reflejos). */
+import { svg, type MouthShape, type Part, type Skin } from "../skin.js";
 
 /** Ámbar del canal con volumen: luz arriba a la izquierda y borde más oscuro (gominola). */
-const GUMMY = `<radialGradient id="g" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#ffe7a3"/><stop offset="0.45" stop-color="#ffbf2e"/><stop offset="1" stop-color="#e8890b"/></radialGradient>`;
+const GRAD = `<radialGradient id="g" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#ffe7a3"/><stop offset="0.45" stop-color="#ffbf2e"/><stop offset="1" stop-color="#e8890b"/></radialGradient>`;
 const INK = "#1b1530";
-
-/** Una pieza: SVG propio y su caja dentro del personaje (x, y, w, h) con el punto de giro (ox, oy en fracción). */
-export interface Part {
-  svg: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  ox?: number;
-  oy?: number;
-}
 
 /** Cabeza-cuerpo: la curva del «?» muy gruesa, casi cerrada (una alubia con cola que baja al tallo). */
 const BODY: Part = {
@@ -33,7 +16,7 @@ const BODY: Part = {
   svg: svg(
     420,
     560,
-    `<defs>${GUMMY}</defs>
+    `<defs>${GRAD}</defs>
      <path d="M170 470 L170 410 C170 370 190 340 214 318 C196 300 170 286 146 286 C124 286 112 300 92 302 C50 304 22 266 22 205 C22 95 105 18 210 18 C318 18 398 92 398 192 C398 270 340 305 290 335 C262 352 250 375 250 410 L250 470 C250 522 170 522 170 470 Z" fill="url(#g)"/>
      <path d="M60 282 C80 296 104 296 122 290" fill="none" stroke="#c86f00" stroke-opacity="0.3" stroke-width="8" stroke-linecap="round"/>`
   )
@@ -65,7 +48,7 @@ const DOT: Part = {
   svg: svg(
     140,
     135,
-    `<defs>${GUMMY}</defs><ellipse cx="70" cy="68" rx="64" ry="62" fill="url(#g)"/><ellipse cx="50" cy="40" rx="22" ry="12" fill="#fff" fill-opacity="0.5"/>`
+    `<defs>${GRAD}</defs><ellipse cx="70" cy="68" rx="64" ry="62" fill="url(#g)"/><ellipse cx="50" cy="40" rx="22" ry="12" fill="#fff" fill-opacity="0.5"/>`
   )
 };
 
@@ -145,7 +128,7 @@ const cheek = (cx: number): Part => ({
 
 /** Bocas (se cambia de una a otra con fundidos instantáneos): sonrisa, abierta, «o» y preocupada. */
 const mouth = (body: string): Part => ({ x: 250, y: 268, w: 100, h: 70, ox: 0.5, oy: 0.3, svg: svg(100, 70, body) });
-export const MOUTHS = {
+const MOUTHS: Record<MouthShape, Part> = {
   smile: mouth(`<path d="M22 18 Q50 46 78 18" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>`),
   open: mouth(
     `<path d="M14 12 Q50 74 86 12 Z" fill="${INK}"/><path d="M32 40 Q50 58 68 40 Q50 30 32 40 Z" fill="#ff7b8a"/>`
@@ -165,8 +148,7 @@ export const MOUTHS = {
     `<path d="M18 36 Q34 22 50 30 Q64 36 82 22" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M62 30 L70 24" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`
   ),
   smirk: mouth(`<path d="M24 34 Q52 40 78 18" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>`)
-} as const;
-export type MouthShape = keyof typeof MOUTHS;
+};
 
 /** Brazos «churro»: cápsulas que giran desde el hombro. */
 const arm = (side: -1 | 1): Part => ({
@@ -179,11 +161,11 @@ const arm = (side: -1 | 1): Part => ({
   svg: svg(
     90,
     150,
-    `<defs>${GUMMY}</defs><rect x="${side < 0 ? 22 : 18}" y="6" width="50" height="138" rx="25" fill="url(#g)"/>`
+    `<defs>${GRAD}</defs><rect x="${side < 0 ? 22 : 18}" y="6" width="50" height="138" rx="25" fill="url(#g)"/>`
   )
 });
 
-export const PARTS = {
+const PARTS = {
   shadow: SHADOW,
   armL: arm(-1),
   armR: arm(1),
@@ -200,5 +182,6 @@ export const PARTS = {
   happyR: happyEye(350),
   browL: brow(250),
   browR: brow(350)
-} as const;
-export type PartId = keyof typeof PARTS | `mouth_${MouthShape}`;
+};
+
+export const GUMMY: Skin = { parts: PARTS, mouths: MOUTHS };

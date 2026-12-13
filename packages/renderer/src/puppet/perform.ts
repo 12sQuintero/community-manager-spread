@@ -4,11 +4,12 @@
  */
 import type { N } from "../native/domain/plan.js";
 import { anim } from "../motion.js";
-import { ARM_REST, act } from "./actions.js";
+import { act, armRest } from "./actions.js";
 import { EXPRESSIONS } from "./expressions.js";
 import { blinks, microFlash, moodBrowY, mouthTrack, poseMood, poseTurn, stateAt } from "./face.js";
 import { pathographs } from "./pathographs.js";
 import { buildRig, setAt0 } from "./rig.js";
+import { SKINS, type SkinName } from "./skins/index.js";
 import type { Performance } from "./types.js";
 
 export interface PuppetPlacement {
@@ -17,13 +18,15 @@ export interface PuppetPlacement {
   y: number;
   /** Altura del personaje en píxeles. */
   height: number;
+  /** Dibujo: «pixel» (el del canal, por defecto) o «gummy». */
+  skin?: SkinName;
 }
 
 export function performPuppet(perf: Performance, at: PuppetPlacement): N {
-  const r = buildRig(at.x, at.y, at.height);
+  const r = buildRig(SKINS[at.skin ?? "pixel"], at);
   const beats = [...perf.beats].sort((a, b) => a.t - b.t);
-  setAt0(r.part.armL!, { rotation: ARM_REST.L });
-  setAt0(r.part.armR!, { rotation: ARM_REST.R });
+  setAt0(r.part.armL!, { rotation: armRest(r).L });
+  setAt0(r.part.armR!, { rotation: armRest(r).R });
   // vida de fondo: respira (se estira un poco desde los pies) y parpadea
   anim(
     r.breath,

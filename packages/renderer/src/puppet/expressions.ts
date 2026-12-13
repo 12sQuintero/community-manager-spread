@@ -11,7 +11,7 @@
  *  - desprecio: la ÚNICA asimétrica: una comisura arriba, una ceja alzada y párpados a media asta.
  * Convención de cejas: rotación negativa en la izquierda (y positiva en la derecha) levanta el extremo INTERIOR.
  */
-import type { MouthShape } from "./art.js";
+import type { MouthShape } from "./skin.js";
 import type { Mood } from "./types.js";
 
 export interface Expression {

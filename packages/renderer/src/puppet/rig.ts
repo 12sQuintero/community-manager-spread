@@ -6,7 +6,7 @@
  */
 import type { N } from "../native/domain/plan.js";
 import { anim } from "../motion.js";
-import { BOX, MOUTHS, PARTS, type MouthShape, type Part } from "./art.js";
+import { BOX, MOUTH_SHAPES, PART_IDS, type Part, type Skin } from "./skin.js";
 
 export interface Rig {
   root: N;
@@ -27,6 +27,9 @@ export interface Rig {
   shadow: N;
   /** Piezas sueltas por nombre (pupilas, cejas, bocas, brazos, brillo…). */
   part: Record<string, N>;
+  /** Piel pixel: sin giros (ver Skin.pixel) y con cejas por variantes si la piel las trae. */
+  pixel: boolean;
+  browVariants: boolean;
 }
 
 /** Fija valores iniciales (el motor toma escala y opacidad de las animaciones): una animación instantánea en t = 0. */
@@ -58,14 +61,20 @@ function eyeGroup(eye: Part, pupil: N): { g: N; lid: N } {
 }
 
 /** Monta la marioneta con los pies en (x, y) del lienzo y altura `height` px. */
-export function buildRig(x: number, y: number, height: number): Rig {
+export function buildRig(skin: Skin, at: { x: number; y: number; height: number }): Rig {
+  const { x, y, height } = at;
   const part: Record<string, N> = {};
   const add = (id: string, p: Part, opacity = 1) => (part[id] = node(p, opacity));
-  for (const id of Object.keys(PARTS) as (keyof typeof PARTS)[])
-    if (!id.startsWith("eye")) add(id, PARTS[id], id.startsWith("happy") ? 0 : 1);
-  for (const m of Object.keys(MOUTHS) as MouthShape[]) add(`mouth_${m}`, MOUTHS[m], m === "smile" ? 1 : 0);
-  const L = eyeGroup(PARTS.eyeL, part.pupilL!);
-  const R = eyeGroup(PARTS.eyeR, part.pupilR!);
+  for (const id of PART_IDS) if (!id.startsWith("eye")) add(id, skin.parts[id], id.startsWith("happy") ? 0 : 1);
+  for (const m of MOUTH_SHAPES) add(`mouth_${m}`, skin.mouths[m], m === "smile" ? 1 : 0);
+  const variants = skin.brows
+    ? (["L", "R"] as const).flatMap((s) => [
+        add(`brow${s}_up`, skin.brows![s].up, 0),
+        add(`brow${s}_down`, skin.brows![s].down, 0)
+      ])
+    : [];
+  const L = eyeGroup(skin.parts.eyeL, part.pupilL!);
+  const R = eyeGroup(skin.parts.eyeR, part.pupilR!);
   const face = group(
     [
       part.cheekL!,
@@ -76,7 +85,8 @@ export function buildRig(x: number, y: number, height: number): Rig {
       part.happyR!,
       part.browL!,
       part.browR!,
-      ...(Object.keys(MOUTHS) as MouthShape[]).map((m) => part[`mouth_${m}`]!)
+      ...variants,
+      ...MOUTH_SHAPES.map((m) => part[`mouth_${m}`]!)
     ],
     0.5,
     0.3
@@ -106,6 +116,8 @@ export function buildRig(x: number, y: number, height: number): Rig {
     lidL: L.lid,
     lidR: R.lid,
     shadow,
-    part
+    part,
+    pixel: !!skin.pixel,
+    browVariants: !!skin.brows
   };
 }

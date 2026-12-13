@@ -1,6 +1,6 @@
 /**
  * Demo de la marioneta 2D: guion → voz (Edge TTS con tiempos por palabra) → actuación (momentos ligados a palabras) → vídeo con
- * el motor nativo. Uso: node --import tsx scripts/puppet/demo.mts   (DEMO=saludo|emociones; OUT=carpeta; SNAP=1 solo instantáneas)
+ * el motor nativo. Uso: node --import tsx scripts/puppet/demo.mts   (DEMO=saludo|emociones; SKIN=pixel|gummy; OUT=carpeta; SNAP=1 solo instantáneas)
  */
 import { mkdirSync } from "node:fs";
 import { renderNative } from "../../packages/renderer/src/index.js";
@@ -73,7 +73,7 @@ for (const [word, beat] of SCRIPT) {
 const duration = (words.at(-1)?.end ?? 8) + 1;
 const puppet = performPuppet(
   { duration, beats, speech: words.map((w) => ({ start: w.start, end: w.end })) },
-  { x: W / 2, y: 1520, height: 980 }
+  { x: W / 2, y: 1520, height: 980, skin: process.env.SKIN === "gummy" ? "gummy" : "pixel" }
 );
 const glow = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><radialGradient id="r"><stop offset="0" stop-color="#2b2f55"/><stop offset="1" stop-color="#131722" stop-opacity="0"/></radialGradient></defs><circle cx="5" cy="5" r="5" fill="url(#r)"/></svg>`;
 const plan = {

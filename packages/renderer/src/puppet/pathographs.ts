@@ -7,7 +7,7 @@
  *  - alegría (y sorpresa): botecitos al hablar, cada dos palabras.
  * Van en el grupo «tics» (y en las pupilas): no se pisan con la postura, los gestos ni el giro.
  */
-import { gazeOf, stateAt, to } from "./face.js";
+import { gazeOf, stateAt, tilt, to } from "./face.js";
 import type { Rig } from "./rig.js";
 import type { Mood, Performance } from "./types.js";
 
@@ -24,8 +24,8 @@ const KIND: Partial<Record<Mood, Kind>> = {
 
 /** Temblor fino (≈ 10 Hz, ±2,2°) durante una palabra. */
 function tremble(r: Rig, from: number, to_: number) {
-  for (let t = from, i = 0; t < to_; t += 0.05, i++) to(r.tic, { rotation: i % 2 ? -2.2 : 2.2 }, t, 0.05, "sine.inOut");
-  to(r.tic, { rotation: 0 }, to_, 0.08);
+  for (let t = from, i = 0; t < to_; t += 0.05, i++) tilt(r, r.tic, i % 2 ? -2.2 : 2.2, t, { d: 0.05, ease: "sine.inOut" });
+  tilt(r, r.tic, 0, to_, { d: 0.08 });
 }
 
 /** Pausas entre palabras (huecos de más de 0,25 s): ahí la ansiedad mira a otro lado y la tristeza se mece. */
@@ -60,8 +60,8 @@ export function pathographs(r: Rig, perf: Performance): number[] {
         to(pu, { x: gx }, p.at + Math.min(0.35, p.len), 0.12);
       }
     } else if (k === "sadness") {
-      to(r.tic, { rotation: -2.5 }, p.at, p.len / 2, "sine.inOut");
-      to(r.tic, { rotation: 0 }, p.at + p.len / 2, p.len / 2, "sine.inOut");
+      tilt(r, r.tic, -2.5, p.at, { d: p.len / 2, ease: "sine.inOut" });
+      tilt(r, r.tic, 0, p.at + p.len / 2, { d: p.len / 2, ease: "sine.inOut" });
     }
   }
   return blinks;
