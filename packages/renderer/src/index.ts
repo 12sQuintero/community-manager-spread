@@ -52,6 +52,6 @@ export {
   type MixInput
 } from "./webgl-capture.js";
 export { closeWebglBrowser } from "./webgl-browser.js";
-export { performPuppet, type PuppetPlacement } from "./puppet/index.js";
+export { performPuppet, autoAnchors, type PuppetPlacement } from "./puppet/index.js";
 export type { Beat as PuppetBeatInput, Performance as PuppetPerformanceInput } from "./puppet/index.js";
 export { THREE_VERSION, threeBundle, withThree } from "./three-engine.js";

@@ -1,6 +1,6 @@
 import type { Config } from "@cms/config";
 import type { Dossier } from "@cms/dossier";
-import { loadWatermark, type BuildProjectInput } from "@cms/renderer";
+import { autoAnchors, loadWatermark, type BuildProjectInput } from "@cms/renderer";
 import type { SynthesizeResult } from "@cms/tts";
 import type { Analysis, DataScenes, RenderInput, Tutorial } from "./shared.js";
 
@@ -70,6 +70,10 @@ export function buildPlanInput(p: PlanParts, planned: boolean): Omit<BuildProjec
     transitions: config.RENDER_TRANSITIONS,
     dossier: dossier as BuildProjectInput["dossier"],
     brand: config.CHANNEL_BRAND || undefined,
+    // narrador marioneta con emociones automáticas sacadas del guion (ver puppet/auto.ts)
+    ...(config.PUPPET_NARRATOR
+      ? { puppet: { anchors: autoAnchors(input.script), size: config.PUPPET_SIZE, position: "tr" as const } }
+      : {}),
     dataLine: dossier
       ? `Datos: ${[...new Set(dossier.tickers.map((t) => t.source))].join(" · ") || "mercado"} · No es asesoramiento financiero`
       : undefined,

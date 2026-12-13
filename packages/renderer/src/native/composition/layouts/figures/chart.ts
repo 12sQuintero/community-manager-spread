@@ -1,9 +1,11 @@
-import { R } from "../../../domain/plan.js";
+import { R, r3 } from "../../../domain/plan.js";
 import type { N } from "../../../domain/plan.js";
 import { SEP } from "../../../domain/format.js";
 import { alpha } from "../../paint.js";
 import { anim, enter } from "../../../../motion.js";
 import type { SceneLayout } from "../context.js";
+import { revealByVoice, voiceMarks } from "./chart-voice.js";
+import { revealAt } from "../../../domain/chart-reveal.js";
 
 /** Escena «chart». */
 export const sceneChart: SceneLayout = (x) => {
@@ -180,13 +182,17 @@ export const sceneChart: SceneLayout = (x) => {
         kids: [{ k: "svg", x: 0, y: 0, w: aw, h: ah, st: { svg: sw(inner, d) } }]
       });
       const area = c.add(mk(`<polygon points="${pts} ${VW},${VH} 0,${VH}" fill="url(#a)"/>`, defs));
-      c.from(area, { clipR: 100 }, { clipR: 0, duration: c.du(1.4), ease: "power2.inOut" }, 0.5);
+      const sync = sc.sync;
+      if (!sync) c.from(area, { clipR: 100 }, { clipR: 0, duration: c.du(1.4), ease: "power2.inOut" }, 0.5);
       const line = c.add(
         mk(
           `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`
         )
       );
-      c.from(line, { clipR: 100 }, { clipR: 0, duration: c.du(1.4), ease: "power2.inOut" }, 0.5);
+      if (sync) revealByVoice([area, line], sync);
+      else c.from(line, { clipR: 100 }, { clipR: 0, duration: c.du(1.4), ease: "power2.inOut" }, 0.5);
+      // instante (absoluto) en que la línea llega a la fracción f de la serie: con voz, cuando lo dice; sin ella, el dibujo de 1,4 s
+      const reachAt = (f: number) => (sync ? revealAt(sync, f) : c.at(0.5 + 1.4 * f));
       // punto del último precio (pulsa) y etiquetas de máximo/mínimo
       const dot = S * 0.036,
         dx = ax + (X(n - 1) / VW) * aw,
@@ -207,7 +213,8 @@ export const sceneChart: SceneLayout = (x) => {
         h: dot,
         st: { fill: "#ffffff", bw: 4, bc: color, radp: 50 }
       });
-      c.from(halo, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: c.du(0.4), ease: mood.pop }, 1.95);
+      const lastAt = reachAt(1);
+      anim(halo, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: c.du(0.4), ease: mood.pop }, lastAt);
       c.to(
         halo,
         {
@@ -218,9 +225,9 @@ export const sceneChart: SceneLayout = (x) => {
           yoyo: true,
           repeat: Math.max(1, Math.floor((c.d - 2.4) / 0.8))
         },
-        2.3
+        Math.max(2.3, lastAt - c.t0 + 0.35)
       );
-      c.from(pt, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: c.du(0.3), ease: mood.pop }, 1.95);
+      anim(pt, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: c.du(0.3), ease: mood.pop }, lastAt);
       // máximo y mínimo REALES de la serie, fechados, y la caída desde el máximo hasta el último cierre (todo calculado de los puntos, nada inventado)
       {
         const iHi = m.points.indexOf(Math.max(...m.points)),
@@ -289,9 +296,10 @@ export const sceneChart: SceneLayout = (x) => {
               })
             : undefined; // sin hueco limpio: solo el punto (los valores ya van en el pie)
           if (best) taken.push(best);
-          const at = 1.0 + 0.9 * (idx / Math.max(1, n - 1));
-          enter(d, "pop", c.at(at));
-          if (lab) enter(lab, "fadeUp", c.at(at + 0.1), { d: 14 });
+          // aparece cuando la línea llega a su punto (con voz, al ritmo de la explicación)
+          const at = reachAt(idx / Math.max(1, n - 1));
+          enter(d, "pop", at);
+          if (lab) enter(lab, "fadeUp", r3(at + 0.1), { d: 14 });
         };
         mkPt(iHi, "hi");
         if (iLo !== iHi) mkPt(iLo, "lo");
@@ -331,6 +339,18 @@ export const sceneChart: SceneLayout = (x) => {
           }
         }
       }
+      // cifras dichas: anillo en el cierre nombrado o línea de nivel rotulada con la cifra tal como se dice
+      if (sync)
+        voiceMarks(c, sync, {
+          ax,
+          aw,
+          ay,
+          ah,
+          px: (k) => ax + (X(k) / VW) * aw,
+          py: (v) => ay + (Y(v) / VH) * ah,
+          color,
+          ink: pal.ink
+        });
       const small = c.fs(0.045);
       const foot = c.add({
         k: "text",

@@ -1,4 +1,7 @@
 /** Tipos de las escenas planificadas (los comparten los dos motores). */
+import type { ChartSync } from "../native/domain/chart-reveal.js";
+import type { ScoreData } from "./score.js";
+export type { ScoreData };
 import type { Mood, Pal, TransitionName } from "../design.js";
 import type { ArtResult } from "../art.js";
 import type { CodeScene } from "../code.js";
@@ -80,23 +83,6 @@ export interface ChartSeries {
   high: number;
   low: number;
   asOf: string;
-}
-
-/** Marcador REAL de un partido terminado (de @cms/sports). Solo lo dibuja el motor nativo. */
-export interface ScoreData {
-  league: string;
-  date: string;
-  status: string;
-  home: string;
-  away: string;
-  homeScore: number;
-  awayScore: number;
-  source: string;
-  homeBadgePath?: string;
-  awayBadgePath?: string;
-  /** Color de cada club: fondo del escudo cuando no hay imagen. */
-  homeColor?: string;
-  awayColor?: string;
 }
 
 /** Comparación REAL de un indicador económico/social (de @cms/indicators). Solo la dibuja el motor nativo. */
@@ -293,6 +279,8 @@ export interface PersonScene {
 
 export interface PlannedScene {
   layout: Layout;
+  /** Gráfico al ritmo de la voz (ver native/application/build/chart-sync.ts). */
+  sync?: ChartSync;
   /** Arte SVG ya saneado (layout «art», solo HyperFrames). */
   art?: ArtResult;
   chart?: ChartSeries;

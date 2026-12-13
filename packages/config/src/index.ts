@@ -197,6 +197,13 @@ const Schema = z
     PARALLAX_MODEL: z.string().default(""),
     /** Nombre del canal para el aviso del cierre del formato de bolsa («Canal de Ejemplo · No es asesoramiento financiero»). Vacío = solo el aviso. */
     CHANNEL_BRAND: z.string().trim().max(60).default(""),
+    /** Narrador marioneta (el «?» del canal que habla, con emociones automáticas sacadas del guion), arriba a la derecha; `false`: el «?» pequeño de siempre. */
+    PUPPET_NARRATOR: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
+    /** Tamaño del narrador marioneta: s (180 px), m (250) o l (340). */
+    PUPPET_SIZE: z.enum(["s", "m", "l"]).default("s"),
     /** Barra de progreso arriba del vídeo, con el color principal de la paleta. */
     PROGRESS_BAR: z
       .enum(["true", "false"])

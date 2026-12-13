@@ -14,6 +14,7 @@ import type { artDirection } from "./direction.js";
 import type { alignVoice } from "./captions.js";
 import type { planTimeline } from "./timeline.js";
 import type { planSound } from "./sound.js";
+import type { frameScenes } from "./camera.js";
 
 /** Separación mínima entre la entrada de dos filas (s) y tiempo que se queda el panel completo tras la última. */
 export const ROW_GAP = 1.6;
@@ -91,7 +92,12 @@ function veil(bg: string, a: number): string {
 }
 
 /** Una fila: marca a la izquierda (con el nombre debajo), minigráfico en medio y variación a la derecha. */
-function row(t: CompanyTiming, box: { x: number; y: number; w: number; h: number }, pal: Pal, bg: string): N[] {
+function row(
+  t: CompanyTiming,
+  box: { x: number; y: number; w: number; h: number; side: 1 | -1 },
+  pal: Pal,
+  bg: string
+): N[] {
   const { card } = t;
   const up = !/[▼−-]/.test(card.label);
   const color = up ? pal.good : pal.bad;
@@ -147,7 +153,8 @@ function row(t: CompanyTiming, box: { x: number; y: number; w: number; h: number
   if (card.note) kids.push(text(w - 24, R(h * 0.66), card.note, R(h * 0.11), 600, pal.dim, { ha: "right", va: "top" }));
   const g: N = { k: "group", x, y, w, h, ox: 0.5, oy: 0.5, kids };
   tw(g, "op", 0, 1, t.at, 0.3, "power2.out");
-  tw(g, "x", x + 120, x, t.at, 0.45, "power3.out");
+  // entra deslizándose desde su lado (izquierda o derecha, alternando fila a fila)
+  tw(g, "x", x + box.side * w * 0.7, x, t.at, 0.5, "power3.out");
   return [g];
 }
 
@@ -157,9 +164,10 @@ export function paintCompanies(
     ReturnType<typeof artDirection> &
     ReturnType<typeof alignVoice> &
     ReturnType<typeof planTimeline> &
-    ReturnType<typeof planSound>
+    ReturnType<typeof planSound> &
+    ReturnType<typeof frameScenes>
 ) {
-  const { K, P, pal, duration, directed, sfx, width: W } = c;
+  const { K, P, pal, duration, directed, sfx, stage } = c;
   if (!i.companies?.length || !i.cues?.length) return {};
   const closing = Math.min(...Object.values(directed.closing).map((s) => s?.[0] ?? Infinity), duration - 0.5);
   const plan = companyTimes(i.companies, i.cues, closing);
@@ -167,7 +175,10 @@ export function paintCompanies(
   const { rows, from, to } = plan;
   const { top, left, width, height } = P.stage;
   const bg = pal.bg0;
-  // el panel tapa la escena de debajo mientras dura (sin mezclar dos gráficos) y la devuelve al acabar
+  // mientras dura el panel, las escenas de debajo (el gráfico) se apartan y queda el FONDO del vídeo, igual que en el resto; al
+  // acabar vuelven. Sin rectángulo propio: el panel no cambia el fondo
+  tw(stage, "op", 1, 0, from, 0.25, "power2.out");
+  tw(stage, "op", 0, 1, to - 0.3, 0.3, "power2.in");
   const panel: N = {
     k: "group",
     x: left,
@@ -178,13 +189,13 @@ export function paintCompanies(
     oy: 0.5,
     vis: [from, to],
     // de borde a borde del lienzo: la escena de debajo puede estar ampliada por la cámara y asomar por los lados
-    kids: [{ k: "rect", x: -left, y: -80, w: W, h: height + 104, st: { fill: bg } }]
+    kids: []
   };
   const gap = 24,
     rh = Math.min(250, (height - gap * (rows.length - 1)) / Math.max(rows.length, 2));
   const y0 = R((height - (rh * rows.length + gap * (rows.length - 1))) / 2);
   rows.forEach((t, k) => {
-    const [g] = row(t, { x: 0, y: y0 + k * (rh + gap), w: width, h: R(rh) }, pal, bg);
+    const [g] = row(t, { x: 0, y: y0 + k * (rh + gap), w: width, h: R(rh), side: k % 2 ? 1 : -1 }, pal, bg);
     // la anterior se atenúa un poco (sigue visible) cuando entra la siguiente; al final todas vuelven a plena luz para comparar
     const next = rows[k + 1];
     if (next) {

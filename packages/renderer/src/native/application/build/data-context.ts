@@ -58,6 +58,30 @@ export function isDataSentence(text: string, names: string[]): boolean {
   });
 }
 
+type Timeline = { startOf(fragment: string, from?: number): { t: number; pos: number } | undefined };
+
+/**
+ * Cuándo empieza cada cláusula hablada (s) con su texto. `per` (opcional) clasifica cada frase y dice cómo partir sus cláusulas.
+ */
+export function spokenClauses(
+  sentences: string[],
+  timeline: Timeline,
+  per?: (sentence: string) => { data: boolean; split: (clause: string) => string[] }
+): { t: number; text: string; data: boolean; pos: number }[] {
+  const out: { t: number; text: string; data: boolean; pos: number }[] = [];
+  let from = 0;
+  for (const sentence of sentences) {
+    const p = per?.(sentence) ?? { data: false, split: (c: string) => [c] };
+    for (const text of clauses(sentence).flatMap((c) => p.split(c))) {
+      const h = timeline.startOf(text, from);
+      if (!h) continue;
+      from = h.pos + 1;
+      out.push({ t: h.t, text, data: p.data, pos: h.pos });
+    }
+  }
+  return out;
+}
+
 type Infer = (text: string) => Omit<PlannedScene, "start" | "end"> | undefined;
 
 /**
@@ -68,7 +92,7 @@ export function alternateDataContext(
   planned: PlannedScene[],
   o: {
     sentences: string[];
-    timeline: { startOf(fragment: string, from?: number): { t: number; pos: number } | undefined };
+    timeline: Timeline;
     names: string[];
     infer: Infer;
   }
@@ -79,18 +103,11 @@ export function alternateDataContext(
   if (!chart || !body.length) return planned;
   const t0 = body[0]!.start,
     t1 = closeAt < 0 ? planned.at(-1)!.end : planned[closeAt]!.start;
-  // cuándo empieza cada cláusula (con su frase, para saber si es de datos o de contexto)
-  const marks: { t: number; text: string; data: boolean }[] = [];
-  let from = 0;
-  for (const sentence of o.sentences) {
+  // cuándo empieza cada cláusula (con su frase, para saber si es de datos o de contexto); el contexto, partido en ideas
+  const marks = spokenClauses(o.sentences, o.timeline, (sentence) => {
     const data = isDataSentence(sentence, o.names);
-    for (const text of clauses(sentence).flatMap((c) => (data ? [c] : ideas(c)))) {
-      const h = o.timeline.startOf(text, from);
-      if (!h) continue;
-      from = h.pos + 1;
-      marks.push({ t: h.t, text, data });
-    }
-  }
+    return { data, split: data ? (c: string) => [c] : ideas };
+  });
   const inBody = marks.filter((m) => m.t < t1 - 0.5);
   // tramos seguidos del mismo tipo
   type Seg = { start: number; end: number; data: boolean; parts: { t: number; text: string }[] };

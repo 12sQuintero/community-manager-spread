@@ -75,3 +75,10 @@ y `VIRAL=1` (+ `ASK=`) activa gancho cinético, zoom de golpe, efectos y tarjeta
 1. Que el modelo escriba la actuación a partir del guion (JSON corto y validado: encaja con un modelo local).
 2. Usarla en los vídeos normales (narrador que reacciona a lo que dice) y en una sección del panel.
 3. Más personajes con el mismo rig (otra forma y paleta) y vistas de perfil para giros completos.
+
+## Narrador automático (cualquier vídeo)
+
+`autoAnchors(guion)` (`puppet/auto.ts`) da una emoción por frase, anclada a su primera palabra: bajadas → preocupación (la primera con
+mueca de dolor), subidas → alegría (fuertes, con botes), caída y rebote en la misma frase → sorpresa con salto, preguntas → pensativo
+mirando arriba, «comentarios» → señala, «envíaselo/comparte» → saluda, aviso legal → asiente. Nunca dos frases seguidas con la misma
+emoción y sin gesto. El worker lo usa en todos los vídeos con `PUPPET_NARRATOR=true` (por defecto) y `PUPPET_SIZE` (s por defecto).

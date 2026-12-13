@@ -245,6 +245,18 @@ datos vuelve el gráfico. Antes el gráfico se quedaba quieto todo el vídeo (Sh
 cierre no se toca y, si la voz no nombra lo graficado ni da cifras, se deja el reparto anterior (nunca un vídeo de bolsa sin gráfico).
 Código: `native/application/build/data-context.ts`.
 
+## Gráfico al ritmo de la voz (cifras señaladas donde de verdad están)
+
+La línea ya no se dibuja entera de golpe: se completa al ritmo de la explicación, hasta el cierre que nombra la voz cuando lo nombra
+(como mínimo 3 s; sin cifras, en los primeros 8 s). Cada cifra dicha se señala AL DECIRLA (hora de la palabra):
+- si ES un cierre de la serie redondeado como lo dice la voz («19.042» = 19.042,4), ese punto pulsa con un anillo;
+- si es un nivel dentro del rango («salvar los 19.000», «se hundió hasta los 18.810»), línea discontinua rotulada con la cifra tal como
+  se dice (si dos rótulos se pisarían, el segundo va a la izquierda);
+- lo que no está en el gráfico (porcentajes, años, otra escala) no se señala. Un parecido no basta: 18.807,2 no es «18.810» (antes se
+  habría señalado el cierre del 3 de noviembre).
+Máximo y mínimo aparecen cuando la línea llega a ellos. Sustituye a la cámara fija por frase del script de Shorts, que apuntaba a puntos que
+no eran los que decía la voz. Código: `native/application/build/chart-sync.ts` (tiempos) y `layouts/figures/chart-voice.ts` (dibujo).
+
 ## Panel de empresas (logotipo + gráfico al nombrarlas)
 
 `companies` (`CompanyCard[]`) en `buildNativePlan`: cuando la noticia nombra varias empresas, cada una entra en un panel sobre la escena en el
@@ -255,7 +267,9 @@ momento en que la voz la nombra (nombre o alias, también de varias palabras). C
 Regla de viralidad que cumple: **nada desaparece antes de poder verse**. Las filas se acumulan (la anterior se atenúa, no se va), hay al
 menos 1,6 s entre dos filas aunque la voz las nombre seguidas y, tras la última, el panel entero aguanta 3,5 s como comparación (o hasta el
 cierre del vídeo; una fila que no tendría 1,5 s a la vista no entra). El panel tapa la escena de debajo de borde a borde mientras dura y
-luego la devuelve. Ni los logotipos ni las series se guardan en el repositorio. Código: `native/application/build/companies.ts`.
+luego la devuelve. Las filas entran alternando por la izquierda y por la derecha (las que haya). El panel no tiene fondo propio: mientras
+dura, las escenas de debajo se apartan y se ve el fondo del vídeo. Ni los logotipos ni las series se guardan en el repositorio. Código:
+`native/application/build/companies.ts`.
 
 **Automático en el worker** (`COMPANY_PANEL=true` por defecto, junto con `MARKET_DATA`): si el guion nombra **dos o más** valores del
 catálogo (`detectCompanies`, por orden de mención), se descarga la serie de cada uno y se elige la variación por lo que DICE el guion

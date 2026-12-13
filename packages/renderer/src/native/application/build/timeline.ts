@@ -15,7 +15,8 @@ import type { resolveContext } from "./context.js";
 import type { artDirection } from "./direction.js";
 import type { alignVoice } from "./captions.js";
 import type { chooseScenes } from "./scene-specs.js";
-import { alternateDataContext } from "./data-context.js";
+import { alternateDataContext, spokenClauses } from "./data-context.js";
+import { chartSync } from "./chart-sync.js";
 
 export function planTimeline(
   i: BuildProjectInput,
@@ -226,6 +227,12 @@ export function planTimeline(
           .find((x): x is SceneBase => !!x) as Omit<PlannedScene, "start" | "end"> | undefined
     });
     planned.splice(0, planned.length, ...next);
+    // y cada gráfico se completa al ritmo de la voz, señalando las cifras que se dicen (ver chart-sync.ts)
+    const spoken = spokenClauses(sentences, timeline);
+    planned.forEach((x, k) => {
+      if (x.layout === "chart" && x.chart)
+        planned[k] = { ...x, sync: chartSync(x, x.chart, spoken, (raw, pos) => timeline.startOf(raw, pos)?.t) };
+    });
   }
   return { planned, opLead, INTRO, directed };
 }

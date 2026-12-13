@@ -70,9 +70,17 @@ describe("panel de empresas: logotipo + gráfico cuando la voz nombra cada una",
       n.kids?.some((k) => k.k === "group" && all(k).some((x) => x.st?.text === "Repsol"))
     )!;
     expect(panel.vis).toBeDefined();
-    expect(panel.kids![0]!.w).toBe(plan.width); // de borde a borde
+    // sin fondo propio: el panel no cambia el fondo del vídeo; las escenas de debajo (el gráfico) se apartan mientras dura
+    expect(panel.kids!.some((k) => k.k === "rect" && k.w === plan.width)).toBe(false);
+    const stage = plan.root.kids!.find((n) => n.tw?.some((t) => t.p === "op" && t.t === 0 && t.at === panel.vis![0]));
+    expect(stage).toBeDefined();
     const rows = panel.kids!.filter((k) => k.k === "group");
     expect(rows).toHaveLength(3);
+    // escalonadas: entran alternando por la izquierda y por la derecha
+    const fromX = rows.map((r) => r.tw!.find((t) => t.p === "x")!.f!);
+    expect(fromX[0]).toBeLessThan(0);
+    expect(fromX[1]).toBeGreaterThan(0);
+    expect(fromX[2]).toBeLessThan(0);
     // ninguna fila llega a opacidad 0 después de entrar
     for (const r of rows) expect(r.tw!.filter((t) => t.p === "op").every((t, k) => k === 0 || t.t > 0.5)).toBe(true);
     const texts = all(panel).map((n) => n.st?.text);

@@ -108,14 +108,9 @@ const BEATS: Beat[] = process.env.BEATS
         [468, 435, 1.0],
         [468, 435, 1.0]
       ]
-    : [
-        [468, 520, 1.0],
-        [254, 649, 1.22],
-        [254, 649, 1.15],
-        [889, 380, 1.22],
-        [468, 520, 1.0],
-        [468, 520, 1.0]
-      ];
+    : // serie de precios: sin cámara fija por frase (apuntaba a puntos que no eran los que dice la voz); el gráfico ya se completa
+      // al ritmo de la voz y señala las cifras que se dicen (ver chart-sync.ts)
+      [];
 const nf = (x: string) =>
   x
     .normalize("NFD")
@@ -135,7 +130,7 @@ const starts = sentences.map((sen) => {
   return undefined;
 });
 const stage = (r.plan.root.kids ?? []).find((n) => n.k === "group" && n.ox === 0.5 && n.oy === 0 && n.w === 936);
-if (stage) {
+if (stage && BEATS.length) {
   const cx = 468;
   let prev = { s: 1, x: 0, y: 0 };
   sentences.forEach((_, k) => {
@@ -160,7 +155,7 @@ const REACT: string[][] = process.env.REACT
   ? (JSON.parse(process.env.REACT) as string[][])
   : indicator
     ? [["bar0", "bar1"], ["bar0"], [], [], [], []]
-    : [[], ["trough"], [], ["end"], [], []];
+    : [];
 const inner = stage?.kids?.[0]?.kids?.[0];
 const all: N[] = [];
 const collect = (n: N) => {
