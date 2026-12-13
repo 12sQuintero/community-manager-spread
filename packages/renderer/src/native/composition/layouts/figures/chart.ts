@@ -15,11 +15,17 @@ export const sceneChart: SceneLayout = (x) => {
       // gráfico de precios REAL (serie de @cms/market): línea que se dibuja, precio que cuenta del primero al último valor y variación del periodo
       const m = sc.chart;
       if (!m) return;
+      // subir es BUENO salvo en las series «al revés» (pesos por dólar: si sube, el peso cae)
       const up = m.changePct >= 0,
-        color = up ? pal.good : pal.bad;
+        color = up !== !!m.inverse ? pal.good : pal.bad;
       const [dsep, gsep] = SEP[lang] ?? SEP.es!;
+      // separador de miles también con 4 cifras («1.628», como los subtítulos y el contador; es-ES por defecto escribe «1628»)
       const nf = (v: number, dec: number) =>
-        new Intl.NumberFormat(lang, { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v);
+        new Intl.NumberFormat(lang, {
+          minimumFractionDigits: dec,
+          maximumFractionDigits: dec,
+          useGrouping: "always"
+        } as Intl.NumberFormatOptions).format(v);
       const dec = m.decimals ?? (m.last >= 1000 ? 0 : m.last >= 1 ? 2 : 4);
       const sfx = m.unitLabel ? ` ${m.unitLabel}` : "";
       const fd = (iso: string) =>
@@ -102,6 +108,7 @@ export const sceneChart: SceneLayout = (x) => {
           dec,
           dsep,
           gsep,
+          g4: true, // «1.628», no «1628»: el canal separa los miles también con 4 cifras
           tsh: { dx: 0, dy: 0, b: 40, c: alpha(color, "88") },
           ha: "left"
         }

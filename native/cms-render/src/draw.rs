@@ -444,13 +444,15 @@ pub fn prepare(n: &Node, f: &Fonts, fps: u32, dur: f32, w: u32, h: u32) -> Prep 
             let st = tstyle(n);
             let dec = n.f("dec", 0.0) as usize;
             let (dsep, gsep) = (n.s("dsep").unwrap_or(".").to_string(), n.s("gsep").unwrap_or("").to_string());
+            // `g4`: separador de miles también con 4 cifras («1.628», como escribe el canal); sin él, desde 5 («1628», «19.042»)
+            let g4 = n.b("g4");
             let mut cache = HashMap::new();
             let frames = (dur * fps as f32).ceil() as u32 + 1;
             // prefijo/sufijo fijos («×136», «+51 %»): van dentro del contador para que todo el valor se centre junto
             let (pre, suf) = (n.s("pre").unwrap_or("").to_string(), n.s("suf").unwrap_or("").to_string());
             for fr in 0..frames {
                 let pr = eval(&n.tw, fr as f32 / fps as f32);
-                let s = format!("{}{}{}", pre, fmt_number(pr.val, dec, &dsep, &gsep), suf);
+                let s = format!("{}{}{}", pre, fmt_number(pr.val, dec, &dsep, &gsep, g4), suf);
                 cache.entry(s.clone()).or_insert_with(|| {
                     // cifras tabulares: cada dígito ocupa el ancho del «0»
                     let cell = f.advance('0', &st);
@@ -467,7 +469,7 @@ pub fn prepare(n: &Node, f: &Fonts, fps: u32, dur: f32, w: u32, h: u32) -> Prep 
                 });
             }
             // la caja se ajusta al valor final (centrado por el emisor mediante ha/x)
-            let last = format!("{}{}{}", pre, fmt_number(eval(&n.tw, dur).val, dec, &dsep, &gsep), suf);
+            let last = format!("{}{}{}", pre, fmt_number(eval(&n.tw, dur).val, dec, &dsep, &gsep, g4), suf);
             let sp = cache.get(&last);
             let (cw, ch) = sp.map(|s| (s.pm.width() as f32 + 2.0 * s.ox, s.pm.height() as f32 + 2.0 * s.oy)).unwrap_or((n.w, n.h));
             bw = cw; bh = ch; base_off = f.baseline(&st);
@@ -481,11 +483,11 @@ pub fn prepare(n: &Node, f: &Fonts, fps: u32, dur: f32, w: u32, h: u32) -> Prep 
     Prep { n: n.clone(), bx, by, bw, bh, base: base_off, sprite, extra, kids }
 }
 
-pub fn fmt_number(v: f32, dec: usize, dsep: &str, gsep: &str) -> String {
+pub fn fmt_number(v: f32, dec: usize, dsep: &str, gsep: &str, g4: bool) -> String {
     let s = format!("{:.*}", dec, v);
     let (int, frac) = s.split_once('.').map(|(a, b)| (a.to_string(), Some(b.to_string()))).unwrap_or((s.clone(), None));
     let mut grouped = String::new();
-    for (i, c) in int.chars().enumerate() { if i > 0 && (int.len() - i) % 3 == 0 && !gsep.is_empty() && int.len() > 4 { grouped.push_str(gsep); } grouped.push(c); }
+    for (i, c) in int.chars().enumerate() { if i > 0 && (int.len() - i) % 3 == 0 && !gsep.is_empty() && int.len() > if g4 { 3 } else { 4 } { grouped.push_str(gsep); } grouped.push(c); }
     match frac { Some(f) => format!("{grouped}{dsep}{f}"), None => grouped }
 }
 
@@ -643,7 +645,7 @@ fn draw_self(p: &Prep, cv: &mut Pixmap, tf: Transform, a: f32, mask: Option<&Mas
         }
         Extra::Counter(map) => {
             let dec = n.f("dec", 0.0) as usize;
-            let s = format!("{}{}{}", n.s("pre").unwrap_or(""), fmt_number(pr.val, dec, n.s("dsep").unwrap_or("."), n.s("gsep").unwrap_or("")), n.s("suf").unwrap_or(""));
+            let s = format!("{}{}{}", n.s("pre").unwrap_or(""), fmt_number(pr.val, dec, n.s("dsep").unwrap_or("."), n.s("gsep").unwrap_or(""), n.b("g4")), n.s("suf").unwrap_or(""));
             if let Some(sp) = map.get(&s) {
                 // la caja mide el valor final; con grow=center/right los valores intermedios (más cortos) se centran o se alinean a la derecha
                 let cw = sp.pm.width() as f32 + 2.0 * sp.ox;
@@ -816,10 +818,11 @@ mod tests {
 
     #[test]
     fn numeros_con_separadores() {
-        assert_eq!(fmt_number(4.5, 1, ",", "."), "4,5");
-        assert_eq!(fmt_number(1234.0, 0, ",", "."), "1234"); // es-ES no agrupa los de 4 cifras
-        assert_eq!(fmt_number(12345.0, 0, ",", "."), "12.345");
-        assert_eq!(fmt_number(0.0, 1, ",", "."), "0,0");
-        assert_eq!(fmt_number(1.2, 1, ".", ","), "1.2");
+        assert_eq!(fmt_number(4.5, 1, ",", ".", false), "4,5");
+        assert_eq!(fmt_number(1234.0, 0, ",", ".", false), "1234"); // es-ES no agrupa los de 4 cifras
+        assert_eq!(fmt_number(1628.0, 0, ",", ".", true), "1.628"); // con g4, sí (como escribe el canal)
+        assert_eq!(fmt_number(12345.0, 0, ",", ".", false), "12.345");
+        assert_eq!(fmt_number(0.0, 1, ",", ".", false), "0,0");
+        assert_eq!(fmt_number(1.2, 1, ".", ",", false), "1.2");
     }
 }

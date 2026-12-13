@@ -6,6 +6,7 @@
  */
 import { r3 } from "../../domain/plan.js";
 import { clauses } from "../../domain/editorial.js";
+import { figures } from "./chart-sync.js";
 import type { PlannedScene } from "../../../scenes.js";
 
 /** Escenas del cierre (no se tocan). */
@@ -48,10 +49,28 @@ const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,
 const NUMBER_WORDS =
   /(?<![a-z])(?:por ciento|porcentaje|puntos?|cero|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veinte|veinti[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|doscient[a-z]+|trescient[a-z]+|cuatrocient[a-z]+|quinient[a-z]+|seiscient[a-z]+|setecient[a-z]+|ochocient[a-z]+|novecient[a-z]+|mil|millon[a-z]*)(?![a-z])/;
 
-/** ¿La frase habla de DATOS? Cifras o el nombre de algo graficado (índice, empresas). */
-export function isDataSentence(text: string, names: string[]): boolean {
+/** Lo que se grafica, para saber si una cifra dicha es suya: rango de valores y variación del periodo (%). */
+export interface ChartFacts {
+  lo: number;
+  hi: number;
+  changePct: number;
+}
+
+/**
+ * ¿La frase habla de DATOS? Nombra algo graficado (índice, empresas) o da una cifra DEL gráfico: dentro de su rango, o un porcentaje
+ * cercano a su variación. Una cifra ajena («el bono al 5,092 %», «1.000 puntos básicos», «el 3 de diciembre») es contexto. Sin
+ * gráfico (`chart` ausente), cualquier cifra cuenta.
+ */
+export function isDataSentence(text: string, names: string[], chart?: ChartFacts): boolean {
   const t = fold(text);
-  if (/\d/.test(t) || NUMBER_WORDS.test(t)) return true;
+  if (chart) {
+    const own = figures(text).some((f) =>
+      f.pct
+        ? Math.abs(f.value - Math.abs(chart.changePct)) <= Math.max(1, Math.abs(chart.changePct) * 0.15)
+        : f.value >= chart.lo * 0.995 && f.value <= chart.hi * 1.005
+    );
+    if (own) return true;
+  } else if (/\d/.test(t) || NUMBER_WORDS.test(t)) return true;
   return names.some((n) => {
     const f = fold(n).trim();
     return f.length >= 3 && new RegExp(`(?<![a-z0-9])${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(t);
@@ -95,6 +114,8 @@ export function alternateDataContext(
     timeline: Timeline;
     names: string[];
     infer: Infer;
+    /** Lo graficado (rango y variación): las cifras ajenas a él son contexto. */
+    chart?: ChartFacts;
   }
 ): PlannedScene[] {
   const chart = planned.find((s) => s.layout === "chart");
@@ -105,7 +126,7 @@ export function alternateDataContext(
     t1 = closeAt < 0 ? planned.at(-1)!.end : planned[closeAt]!.start;
   // cuándo empieza cada cláusula (con su frase, para saber si es de datos o de contexto); el contexto, partido en ideas
   const marks = spokenClauses(o.sentences, o.timeline, (sentence) => {
-    const data = isDataSentence(sentence, o.names);
+    const data = isDataSentence(sentence, o.names, o.chart);
     return { data, split: data ? (c: string) => [c] : ideas };
   });
   const inBody = marks.filter((m) => m.t < t1 - 0.5);

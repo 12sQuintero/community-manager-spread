@@ -221,6 +221,7 @@ export function planTimeline(
       sentences,
       timeline,
       names,
+      chart: { lo: Math.min(...m.points), hi: Math.max(...m.points), changePct: m.changePct },
       infer: (text) =>
         inferScenes(text, { language: lang, category: cat, location: i.location })
           .map((x) => normalizeScene(x))

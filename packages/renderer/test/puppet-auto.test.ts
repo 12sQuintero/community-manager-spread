@@ -21,3 +21,11 @@ describe("narrador automático: emociones sacadas del guion", () => {
     expect(a).toEqual([["Repsol", { mood: "worried", action: "wince" }]]);
   });
 });
+
+describe("narrador automático: noticias con dos movimientos", () => {
+  it("sube una cosa y cae otra (el dólar sube, el peso pierde) es mala noticia, no un giro; «peor nivel» es bajada", () => {
+    expect(autoAnchors("El peso toca su peor nivel del año. El dólar sube un 13 % y el peso pierde un 12 %.")).toEqual([
+      ["El", { mood: "worried", action: "wince" }]
+    ]);
+  });
+});

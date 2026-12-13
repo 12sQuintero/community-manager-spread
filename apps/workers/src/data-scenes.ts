@@ -94,8 +94,17 @@ export async function resolveDataScenes(i: DataSceneInput): Promise<DataScenes> 
     log: (m) => log.warn({ id }, m)
   }).catch(() => undefined);
   if (!c) return out;
+  // varias empresas SIN índice: si el «gráfico principal» es una de ellas, el panel de empresas ya la enseña (con las demás) y es el
+  // gráfico del vídeo; el principal se quita para no repetirla. Con un índice (Ibex, S&P…), conviven: índice + panel
+  const dup =
+    out.market &&
+    c.companies?.some((co) =>
+      [co.name, ...(co.aliases ?? [])].some((n) => n.toLowerCase() === out.market!.name.toLowerCase())
+    );
+  if (dup) c.notes.push(`Gráfico de ${out.market!.name} quitado: ya sale en el panel de empresas.`);
   return {
     ...out,
+    ...(dup ? { market: undefined } : {}),
     ...(c.companies ? { companies: c.companies } : {}),
     reasons: [...out.reasons, ...c.reasons],
     notes: [...out.notes, ...c.notes]

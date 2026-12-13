@@ -72,6 +72,8 @@ export interface ChartSeries {
   unitLabel?: string;
   /** Texto del chip de variación (p. ej. «▲ +0,88 pp» para un tipo de interés); si falta, el cambio porcentual. */
   changeLabel?: string;
+  /** Serie en la que subir es malo para el protagonista (p. ej. pesos por dólar: si sube, el peso cae): se pinta en rojo al subir. */
+  inverse?: boolean;
   /** Contraste del último cierre con una segunda fuente (solo informativo; no se dibuja). */
   crossCheck?: "ok" | "unavailable";
   source: string;

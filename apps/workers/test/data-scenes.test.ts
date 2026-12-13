@@ -463,21 +463,36 @@ const yahoo = (closes: number[]) =>
   });
 const series = (last: number, prev: number) => [...Array.from({ length: 20 }, (_, k) => 50 + k / 10), prev, last];
 
-describe("panel de empresas en el worker", () => {
-  const SERIES: Record<string, number[]> = {
-    "REP.MC": series(26.37, 27.53),
-    "SAB.MC": series(3.388, 3.498),
-    "IAG.MC": series(5.626, 5.46)
-  };
-  const fetch = (async (u: string) => {
-    const sym = decodeURIComponent(String(u).match(/chart\/([^?]+)/)?.[1] ?? "");
-    return SERIES[sym] ? yahoo(SERIES[sym]!) : new Response("no", { status: 404 });
-  }) as unknown as typeof globalThis.fetch;
+/** Cierres simulados de cada símbolo (el índice se añade en su prueba). */
+const SERIES: Record<string, number[]> = {
+  "REP.MC": series(26.37, 27.53),
+  "SAB.MC": series(3.388, 3.498),
+  "IAG.MC": series(5.626, 5.46)
+};
+/** Yahoo simulado: la serie de cada símbolo de SERIES. */
+const coFetch = (async (u: string) => {
+  const sym = decodeURIComponent(String(u).match(/chart\/([^?]+)/)?.[1] ?? "");
+  return SERIES[sym] ? yahoo(SERIES[sym]!) : new Response("no", { status: 404 });
+}) as unknown as typeof globalThis.fetch;
 
+/** Escenas de datos de un guion con varias empresas (Yahoo simulado, sin logotipos). */
+const runCo = (title: string, script: string) =>
+  resolveDataScenes(
+    base({
+      fetch: coFetch,
+      root: mkdtempSync(path.join(os.tmpdir(), "cms-co-")),
+      config: config({ COMPANY_LOGOS: "false" }),
+      category: "economy",
+      title,
+      script
+    })
+  );
+
+describe("panel de empresas en el worker", () => {
   it("con dos o más empresas en el guion: serie real, variación que cuadra y nota; sin logotipos si están apagados", async () => {
     const r = await resolveDataScenes(
       base({
-        fetch,
+        fetch: coFetch,
         root: mkdtempSync(path.join(os.tmpdir(), "cms-co-")),
         config: config({ COMPANY_LOGOS: "false" }),
         category: "economy",
@@ -498,7 +513,7 @@ describe("panel de empresas en el worker", () => {
   it("si el guion da una cifra que no cuadra con el dato real, se enseña el real y se pide revisión; con una sola empresa, no hay panel", async () => {
     const r = await resolveDataScenes(
       base({
-        fetch,
+        fetch: coFetch,
         root: mkdtempSync(path.join(os.tmpdir(), "cms-co-")),
         config: config({ COMPANY_LOGOS: "false" }),
         title: "Bolsa",
@@ -509,7 +524,7 @@ describe("panel de empresas en el worker", () => {
     expect(r.reasons.some((x) => /9,5 % para Repsol/.test(x))).toBe(true);
     const one = await resolveDataScenes(
       base({
-        fetch,
+        fetch: coFetch,
         root: mkdtempSync(path.join(os.tmpdir(), "cms-co-")),
         title: "Bolsa",
         script: "Repsol se dejó un 4,21 por ciento."
@@ -518,11 +533,28 @@ describe("panel de empresas en el worker", () => {
     expect(one.companies).toBeUndefined();
   });
 
+  it("varias empresas sin índice: el panel es el gráfico (no se repite una empresa como gráfico principal); con índice, conviven", async () => {
+    const solo = await runCo(
+      "Repsol y Banco Sabadell caen en bolsa",
+      "Repsol se dejó un 4,21 por ciento y Banco Sabadell un 3,14. Repsol acumula una mala semana."
+    );
+    expect(solo.market).toBeUndefined();
+    expect(solo.companies?.map((c) => c.name)).toEqual(["Repsol", "Banco Sabadell"]);
+    expect(solo.notes.some((n) => /quitado: ya sale en el panel/.test(n))).toBe(true);
+    SERIES["^IBEX"] = series(19042.4, 19242.7);
+    const withIndex = await runCo(
+      "El Ibex cae y Repsol y Banco Sabadell lo lastran",
+      "El Ibex pierde un 1,04 por ciento. Repsol se dejó un 4,21 por ciento y Banco Sabadell un 3,14. El Ibex cierra en rojo."
+    );
+    expect(withIndex.market?.ticker).toBe("IBEX 35");
+    expect(withIndex.companies).toHaveLength(2);
+  });
+
   it("logotipo de la web oficial de cada una (si falla, se sigue sin él)", async () => {
     const { resolveCompanies } = await import("../src/companies.js");
     const sites: string[] = [];
     const r = await resolveCompanies("Repsol se dejó un 4,21 por ciento y Banco Sabadell un 3,14.", {
-      fetch,
+      fetch: coFetch,
       logos: true,
       fetchLogo: async (site) => {
         sites.push(site);

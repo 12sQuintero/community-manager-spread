@@ -3,7 +3,8 @@
  * anclada a su primera palabra, según lo que dice:
  *  - bajadas y alarma («cae», «pierde», «se hundió», «crisis»…): preocupación (la primera, con mueca de dolor);
  *  - subidas y alivio («sube», «gana», «voló», «récord»…): alegría (si es fuerte, con botes);
- *  - las dos cosas en la misma frase («se hundió… y lo salvó»): sorpresa, con un salto;
+ *  - caída y RESCATE en la misma frase («se hundió… y lo salvó», «rebota»): sorpresa, con un salto; si sube una cosa y cae otra
+ *    («el dólar sube y el peso pierde»), sigue siendo preocupación;
  *  - preguntas: pensativo, mirando arriba;
  *  - llamada a comentar o compartir: alegre, señalando o saludando;
  *  - aviso legal: neutral, asintiendo.
@@ -14,9 +15,11 @@ import type { Anchor } from "./anchors.js";
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 const DOWN =
-  /\b(cae|caen|cayo|caida|pierde|pierden|perdio|hunde|hundio|baja|bajo|bajan|deja|dejo|desploma|desplomo|retrocede|recorta|crisis|panico|miedo|riesgo|susto|alarma)\b/;
+  /\b(peor|minimo|cae|caen|cayo|caida|pierde|pierden|perdio|hunde|hundio|baja|bajo|bajan|deja|dejo|desploma|desplomo|retrocede|recorta|crisis|panico|miedo|riesgo|susto|alarma)\b/;
 const UP =
   /\b(sube|suben|subio|gana|ganan|gano|vuela|volo|record|maximo|maximos|dispara|disparo|rebota|rebote|repunta|salva|salvo)\b/;
+/** Rescate: cae y se salva en la misma frase (giro que sorprende). */
+const RESCUE = /\b(salva|salvo|rebota|rebote|repunta|recupera|recupero)\b/;
 const STRONG_UP = /\b(vuela|volo|record|dispara|disparo)\b/;
 const ASK = /\b(comentarios|comenta|comentame|dime|leo)\b/;
 const SHARE = /\b(envialo|enviaselo|comparte|compartelo|suscribete)\b/;
@@ -48,7 +51,9 @@ export function autoAnchors(script: string): Anchor[] {
     } else if (UP.test(f) && !DOWN.test(f))
       beat = STRONG_UP.test(f) ? { mood: "happy", action: "bounce" } : { mood: "happy" };
     // se hunde y se salva en la misma frase: el giro sorprende
-    else if (UP.test(f) && DOWN.test(f)) beat = { mood: "surprised", action: "jump" };
+    else if (RESCUE.test(f) && DOWN.test(f)) beat = { mood: "surprised", action: "jump" };
+    // sube una cosa y cae otra («el dólar sube y el peso pierde»): sigue siendo mala noticia
+    else if (DOWN.test(f)) beat = { mood: "worried" };
     else beat = { mood: "neutral", look: "center", turn: 0 };
     if (beat.mood === prevMood && !beat.action) continue;
     prevMood = beat.mood!;
