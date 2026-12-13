@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildNativePlan } from "../src/index.js";
 import type { N } from "../src/native/domain/plan.js";
-import { companyTimes, HOLD, ROW_GAP } from "../src/native/application/build/companies.js";
+import { companyTimes, HOLD, ROW_GAP } from "../src/native/domain/company-timing.js";
 import type { CompanyCard } from "../src/project.js";
 
 const words = (s: string, t0 = 0, step = 0.3) =>
