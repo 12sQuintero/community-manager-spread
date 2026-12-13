@@ -133,3 +133,61 @@ describe("dos dialectos del modelo local: Ollama y llama-server", () => {
     }
   });
 });
+
+/** Cuerpo de respuesta en streaming a partir de líneas de texto. */
+const body = (lines: string[]) =>
+  new ReadableStream<Uint8Array>({
+    start(c) {
+      for (const l of lines) c.enqueue(new TextEncoder().encode(l));
+      c.close();
+    }
+  });
+
+describe("chatStream: progreso real de la petición (TTFT, tokens, velocidad)", () => {
+  it("Ollama (NDJSON): junta el texto, avisa de cada fase y lee las estadísticas finales", async () => {
+    const { chatStream } = await import("../src/llm-stream.js");
+    const lines = [
+      ...Array.from({ length: 16 }, (_, i) => `${JSON.stringify({ message: { content: `t${i} ` }, done: false })}\n`),
+      `${JSON.stringify({ message: { content: "" }, done: true, eval_count: 16, eval_duration: 8e8, prompt_eval_count: 100, prompt_eval_duration: 2e8, total_duration: 1e9 })}\n`
+    ];
+    const seen: string[] = [];
+    const r = await chatStream(
+      {
+        baseUrl: "http://127.0.0.1:11434",
+        model: "m",
+        messages: [],
+        maxTokens: 10,
+        temperature: 0,
+        api: "ollama",
+        fetch: (async () => new Response(body(lines))) as typeof fetch
+      },
+      (p) => seen.push(`${p.phase}:${p.tokens}`)
+    );
+    expect(r.content).toBe(Array.from({ length: 16 }, (_, i) => `t${i} `).join(""));
+    expect(r.stats).toMatchObject({ outputTokens: 16, promptTokens: 100 });
+    expect(seen[0]).toBe("waiting:0");
+    expect(seen).toContain("writing:8");
+    expect(seen.at(-1)).toBe("done:16");
+  });
+  it("llama-server (SSE): lee los «data: …» con delta y termina en [DONE]", async () => {
+    const { chatStream } = await import("../src/llm-stream.js");
+    const lines = [
+      `data: ${JSON.stringify({ choices: [{ delta: { content: "<!doctype " } }] })}\n\n`,
+      `data: ${JSON.stringify({ choices: [{ delta: { content: "html>" } }] })}\n\n`,
+      "data: [DONE]\n\n"
+    ];
+    const r = await chatStream(
+      {
+        baseUrl: "http://127.0.0.1:8080",
+        model: "m",
+        messages: [],
+        maxTokens: 10,
+        temperature: 0,
+        api: "openai",
+        fetch: (async () => new Response(body(lines))) as typeof fetch
+      },
+      () => undefined
+    );
+    expect(r.content).toBe("<!doctype html>");
+  });
+});

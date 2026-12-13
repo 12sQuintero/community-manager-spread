@@ -112,52 +112,79 @@ function historyRoutes(c: Ctx) {
   });
 }
 
+/** Lo que se va contando al panel mientras se genera: fase (modelo, prueba, corrección) y métricas del streaming. */
+type Emit = (e: Record<string, unknown>) => void;
+
+/** Genera (con autocorrección) y guarda en el historial. `emit` recibe el progreso si la petición es en streaming. */
+async function produce(c: Ctx, body: z.infer<typeof Body>, emit: Emit = () => undefined) {
+  const previous = body.from ? await getSetting<string>(c.pool, htmlKey(body.from)) : undefined;
+  const { config } = c;
+  const opts = {
+    baseUrl: config.OLLAMA_BASE_URL,
+    model: config.OLLAMA_MODEL,
+    numCtx: config.OLLAMA_NUM_CTX,
+    allowRemote: config.ALLOW_REMOTE_OLLAMA
+  };
+  const first = await generateWebglScene(body.prompt, opts, previous, (p) => emit({ step: "model", round: 0, ...p }));
+  const r = await selfRepair(first, opts, emit);
+  const item: Item = {
+    id: randomUUID(),
+    prompt: body.prompt,
+    at: new Date().toISOString(),
+    ...(body.from ? { parent: body.from } : {})
+  };
+  await setSetting(c.pool, htmlKey(item.id), r.html);
+  const all = [item, ...(await history(c))];
+  for (const old of all.slice(KEEP)) await setSetting(c.pool, htmlKey(old.id), null).catch(() => undefined);
+  await setSetting(c.pool, HISTORY, all.slice(0, KEEP));
+  return {
+    ...item,
+    html: r.html,
+    stats: r.stats,
+    repairs: r.repairs,
+    errors: r.errors,
+    frameUrl: signed(c, "frame", item.id),
+    videoUrl: null
+  };
+}
+
 function generateRoute(c: Ctx) {
-  // cada generación es una llamada larga al modelo: como mucho 4 por minuto
+  // cada generación es una llamada larga al modelo: como mucho 6 por minuto
   let calls: number[] = [];
-  c.app.post("/v1/admin/webgl/generate", async (req, reply) => {
+  c.app.post<{ Querystring: { stream?: string } }>("/v1/admin/webgl/generate", async (req, reply) => {
     const b = Body.safeParse(req.body);
     if (!b.success)
       return reply.code(400).send({ error: "invalid_body", message: b.error.issues.map((i) => i.message).join("; ") });
     const now = Date.now();
     calls = calls.filter((t) => now - t < 60_000);
-    if (calls.length >= 4)
+    if (calls.length >= 6)
       return reply
         .code(429)
         .send({ error: "too_many_requests", message: "Demasiadas generaciones: espera un minuto." });
     calls.push(now);
-    const previous = b.data.from ? await getSetting<string>(c.pool, htmlKey(b.data.from)) : undefined;
-    const { config } = c;
-    try {
-      const opts = {
-        baseUrl: config.OLLAMA_BASE_URL,
-        model: config.OLLAMA_MODEL,
-        numCtx: config.OLLAMA_NUM_CTX,
-        allowRemote: config.ALLOW_REMOTE_OLLAMA
-      };
-      const r = await selfRepair(await generateWebglScene(b.data.prompt, opts, previous), opts);
-      const item: Item = {
-        id: randomUUID(),
-        prompt: b.data.prompt,
-        at: new Date().toISOString(),
-        ...(b.data.from ? { parent: b.data.from } : {})
-      };
-      await setSetting(c.pool, htmlKey(item.id), r.html);
-      const all = [item, ...(await history(c))];
-      for (const old of all.slice(KEEP)) await setSetting(c.pool, htmlKey(old.id), null).catch(() => undefined);
-      await setSetting(c.pool, HISTORY, all.slice(0, KEEP));
-      return {
-        ...item,
-        html: r.html,
-        stats: r.stats,
-        repairs: r.repairs,
-        errors: r.errors,
-        frameUrl: signed(c, "frame", item.id),
-        videoUrl: null
-      };
-    } catch (e) {
-      return reply.code(502).send({ error: "model_failed", message: e instanceof Error ? e.message : String(e) });
+    if (req.query.stream !== "1") {
+      try {
+        return await produce(c, b.data);
+      } catch (e) {
+        return reply.code(502).send({ error: "model_failed", message: e instanceof Error ? e.message : String(e) });
+      }
     }
+    // STREAMING (eventos SSE): el panel enseña la espera hasta el primer token, los tokens, la velocidad y cada fase
+    reply.hijack();
+    const raw = reply.raw;
+    raw.writeHead(200, {
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      connection: "keep-alive"
+    });
+    const send: Emit = (e) => raw.write(`data: ${JSON.stringify(e)}\n\n`);
+    try {
+      send({ type: "done", result: await produce(c, b.data, (e) => send({ type: "progress", ...e })) });
+    } catch (e) {
+      send({ type: "error", message: e instanceof Error ? e.message : String(e) });
+    }
+    raw.end();
   });
 }
 
@@ -228,15 +255,26 @@ function signedRoutes(c: Ctx) {
 }
 
 /** Prueba la escena en el navegador aislado y, si da errores, se la devuelve al modelo para que los corrija (hasta REPAIRS veces). */
-async function selfRepair(first: { html: string; stats?: unknown }, opts: Parameters<typeof generateWebglScene>[1]) {
+async function selfRepair(
+  first: { html: string; stats?: unknown },
+  opts: Parameters<typeof generateWebglScene>[1],
+  emit: Emit = () => undefined
+) {
   let cur = first;
-  let errors = webglChrome() ? await probeWebgl(cur.html) : [];
+  const probe = async (round: number) => {
+    emit({ step: "probe", round });
+    return probeWebgl(cur.html);
+  };
+  let errors = webglChrome() ? await probe(0) : [];
   let repairs = 0;
   while (errors.length && repairs < REPAIRS) {
     repairs++;
-    const fix = `La página falla al ejecutarse. Corrige estos errores SIN cambiar la idea ni el estilo, y respeta el contrato técnico:\n- ${errors.join("\n- ")}`;
-    cur = await generateWebglScene(fix, opts, cur.html).catch(() => cur);
-    errors = await probeWebgl(cur.html);
+    emit({ step: "repair", round: repairs, errors });
+    const fix = `La página falla al ejecutarse. Corrige estos errores SIN cambiar la idea ni el estilo, y respeta el contrato técnico y las reglas de programación:\n- ${errors.join("\n- ")}`;
+    cur = await generateWebglScene(fix, opts, cur.html, (p) => emit({ step: "model", round: repairs, ...p })).catch(
+      () => cur
+    );
+    errors = await probe(repairs);
   }
   return { ...cur, repairs, errors };
 }

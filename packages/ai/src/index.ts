@@ -247,6 +247,7 @@ export { weakSentences } from "./fast.js";
 export { hookProblems, HOOK_MAX_WORDS } from "./hook.js";
 export { stripThink, thinkField } from "./think.js";
 export { chat, llmApi, llmApiKey, type LlmApi } from "./llm.js";
+export { chatStream, type StreamProgress } from "./llm-stream.js";
 export {
   generateProductScript,
   type ProductScriptInput,

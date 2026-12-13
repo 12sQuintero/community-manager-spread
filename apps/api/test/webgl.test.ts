@@ -106,6 +106,28 @@ describe.skipIf(!DB)("sección WebGL del panel", () => {
     m.chrome.mockReturnValue(undefined);
   });
 
+  it("streaming: eventos SSE de progreso y un «done» con el resultado", async () => {
+    m.gen.mockImplementationOnce(async (_p: string, _o: unknown, _prev: unknown, onProgress?: (p: object) => void) => {
+      onProgress?.({ phase: "waiting", tokens: 0, elapsedMs: 5 });
+      onProgress?.({ phase: "writing", tokens: 8, elapsedMs: 900, ttftMs: 300, tokensPerSec: 50 });
+      return { html: HTML };
+    });
+    const r = await app.inject({
+      method: "POST",
+      url: "/v1/admin/webgl/generate?stream=1",
+      headers: h,
+      payload: { prompt: "una idea" }
+    });
+    expect(r.headers["content-type"]).toMatch(/text\/event-stream/);
+    const ev = r.body
+      .split("\n\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l.replace(/^data: /, "")));
+    expect(ev[0]).toMatchObject({ type: "progress", step: "model", phase: "waiting" });
+    expect(ev[1]).toMatchObject({ type: "progress", ttftMs: 300, tokensPerSec: 50 });
+    expect(ev.at(-1)).toMatchObject({ type: "done", result: { prompt: "una idea" } });
+  });
+
   it("valida: prompt corto → 400; error del modelo → 502; vídeo inexistente → 404; sin clave → 401", async () => {
     expect(
       (await app.inject({ method: "POST", url: "/v1/admin/webgl/generate", headers: h, payload: { prompt: "x" } }))

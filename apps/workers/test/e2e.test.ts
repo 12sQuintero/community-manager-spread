@@ -582,8 +582,8 @@ describe.skipIf(!DB)("pipeline e2e (postgres real)", { timeout: REAL_RENDER ? 24
         nat++;
         expect(o.plan.width).toBe(1080);
         expect(o.plan.root.kids?.length).toBeGreaterThan(3);
-        // apertura épica: sin miniatura elegida, la portada se compone al vuelo y es el primer fotograma (despejada a 0,95 s)
-        expect(o.plan.root.kids?.some((n) => n.k === "group" && n.vis?.[0] === 0 && n.vis[1] === 0.95)).toBe(true);
+        // una sola intro: la miniatura de apertura está desactivada por defecto (RENDER_OPENER=false, V-321q); abre el titular animado
+        expect(o.plan.root.kids?.some((n) => n.k === "group" && n.vis?.[0] === 0 && n.vis[1] === 0.95)).toBe(false);
         fakeVideo(o.output);
         return { stdout: "", stderr: "" };
       },

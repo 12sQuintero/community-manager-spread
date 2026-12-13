@@ -1,11 +1,101 @@
 /** Sección «WebGL»: idea visual → el modelo escribe la escena (HTML con su motor gráfico) → vista previa aislada → vídeo. */
 import { api, post } from "../core/api.js";
+import { ui } from "../core/state.js";
 import { el, toast } from "../core/dom.js";
 
 /*
  * Libertad creativa: aquí el modelo SÍ escribe código, pero se ejecuta siempre aislado (iframe en origen opaco, sin red ni acceso
  * al panel; la grabación, en un navegador sin red). A la izquierda, el historial de prompts para reutilizarlos o iterar sobre una versión.
  */
+const sec = (ms) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
+/** Tokens que suele ocupar una escena completa: solo para estimar la barra mientras escribe (nunca llega al 100 % hasta terminar). */
+const TYPICAL_TOKENS = 3000;
+const STEP = {
+  model: "El modelo escribe la escena",
+  probe: "Probando la escena en el navegador aislado",
+  repair: "Corrigiendo errores"
+};
+
+/** Tarjeta de carga con las métricas reales del streaming: fase, espera hasta el primer token (TTFT), tokens, velocidad y duración. */
+function loader() {
+  const L = {
+    phase: el("strong", {}, "Conectando con el modelo…"),
+    bar: el("progress", { max: 100, class: "pg-b", "aria-label": "Progreso de la generación" }),
+    metrics: el("div", { class: "wg-metrics" }),
+    note: el("small", { class: "dim" })
+  };
+  L.node = el("div", { class: "wg-loader", role: "status", "aria-live": "polite" }, L.phase, L.bar, L.metrics, L.note);
+  return L;
+}
+
+function metric(label, value, title) {
+  return el("span", { class: "wg-m", title }, el("small", { class: "dim" }, label), el("b", {}, value));
+}
+
+function paintProgress(L, e) {
+  const round = e.round ? ` (corrección ${e.round})` : "";
+  L.phase.textContent = `${STEP[e.step] ?? "Trabajando"}${round}`;
+  if (e.step === "model") {
+    const pct = e.phase === "waiting" ? undefined : Math.min(95, Math.round((e.tokens / TYPICAL_TOKENS) * 95));
+    if (pct === undefined) L.bar.removeAttribute("value");
+    else L.bar.value = pct;
+    L.metrics.replaceChildren(
+      metric(
+        "TTFT",
+        e.ttftMs === undefined ? "…" : sec(e.ttftMs),
+        "Espera hasta el primer token (el modelo lee el contexto)"
+      ),
+      metric("Tokens", String(e.tokens), "Tokens generados hasta ahora"),
+      metric(
+        "Generación",
+        e.tokensPerSec ? `${String(e.tokensPerSec).replace(".", ",")} tok/s` : "…",
+        "Velocidad de escritura"
+      ),
+      metric("Duración", sec(e.elapsedMs), "Tiempo total de esta petición"),
+      ...(e.keepAliveSec
+        ? [
+            metric(
+              "TTL",
+              `${Math.round(e.keepAliveSec / 60)} min`,
+              "El modelo se queda cargado en memoria este tiempo tras la petición"
+            )
+          ]
+        : [])
+    );
+    L.note.textContent =
+      e.phase === "waiting" ? "Esperando el primer token: el modelo está leyendo las reglas y la plantilla." : "";
+  } else {
+    L.bar.value = e.step === "probe" ? 97 : 90;
+    L.note.textContent = e.step === "repair" ? `Error encontrado: ${e.errors?.[0] ?? ""}` : "";
+  }
+}
+
+/** POST en streaming (SSE sobre fetch, con la clave en la cabecera): llama a `onEvent` con cada evento. */
+async function streamGenerate(body, onEvent) {
+  const r = await fetch("/v1/admin/webgl/generate?stream=1", {
+    method: "POST",
+    headers: { "x-api-key": ui.key, "content-type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok || !r.body) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error(j.message || j.error || `HTTP ${r.status}`);
+  }
+  const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += value;
+    let i;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const line = buf.slice(0, i).replace(/^data:\s*/, "");
+      buf = buf.slice(i + 2);
+      if (line) onEvent(JSON.parse(line));
+    }
+  }
+}
+
 const fmt = (iso) =>
   new Date(iso).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -118,13 +208,25 @@ async function generate(V, iterate) {
   const prompt = V.ta.value.trim();
   if (prompt.length < 3 || V.busy) return;
   V.busy = V.genBtn.disabled = V.iterBtn.disabled = true;
-  V.status.textContent = "El modelo está escribiendo la escena… (puede tardar unos minutos con un modelo local)";
+  const L = loader();
+  V.status.replaceChildren(L.node);
+  let result = null;
   try {
-    show(V, await post("/v1/admin/webgl/generate", { prompt, ...(iterate && V.cur ? { from: V.cur.id } : {}) }));
+    await streamGenerate({ prompt, ...(iterate && V.cur ? { from: V.cur.id } : {}) }, (e) => {
+      if (e.type === "progress") paintProgress(L, e);
+      else if (e.type === "error") throw new Error(e.message);
+      else if (e.type === "done") result = e.result;
+    });
+    if (!result) throw new Error("La generación terminó sin resultado.");
+    show(V, result);
     const d = V.cur;
+    const st = d.stats;
+    const speed = st?.tokensPerSec
+      ? ` · ${st.outputTokens} tokens a ${String(st.tokensPerSec).replace(".", ",")} tok/s`
+      : "";
     V.status.textContent = d.errors?.length
       ? `Sigue con errores tras ${d.repairs} correcciones automáticas: ${d.errors[0]}`
-      : `Lista${d.repairs ? ` (el modelo corrigió ${d.repairs} vez/veces sus errores)` : ""}. Si no te convence, itera.`;
+      : `Lista${d.repairs ? ` (el modelo corrigió ${d.repairs} vez/veces sus errores)` : ""}${speed}. Si no te convence, itera.`;
   } catch (e) {
     toast(e.message, true);
     V.status.textContent = "No se pudo generar.";

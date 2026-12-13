@@ -3692,3 +3692,30 @@ select[aria-label="Ejemplo real con velas de un valor"] {
     max-height: none;
   }
 }
+.wg-loader {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+}
+.wg-loader progress {
+  width: 100%;
+}
+.wg-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wg-m {
+  display: grid;
+  gap: 2px;
+  min-width: 92px;
+  padding: 6px 10px;
+  border: 1px solid var(--line, #2a3142);
+  border-radius: 8px;
+}
+.wg-m b {
+  font-variant-numeric: tabular-nums;
+}
+.wg [hidden] {
+  display: none !important;
+}
