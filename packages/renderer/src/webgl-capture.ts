@@ -4,6 +4,7 @@
  * se congela su bucle (`__frozen`) y se le pide cada fotograma con `__render(t)`; se lee el canvas (más la capa de texto) como
  * PNG y FFmpeg monta el vídeo. Si la página no cumple el contrato (`__render`, `__duration`), falla con un mensaje claro.
  */
+import type { Browser as PuppeteerBrowser } from "puppeteer-core";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import os from "node:os";
@@ -42,7 +43,7 @@ async function isolatedPage(exe: string, dir: string) {
   return { browser, page: await isolatedTab(browser) };
 }
 
-type Browser = Awaited<ReturnType<typeof import("puppeteer-core").default.launch>>;
+type Browser = PuppeteerBrowser;
 
 /**
  * Pestaña aislada: TODA petición de red se bloquea (solo la propia página en memoria). `capture` marca la grabación antes de que corra la
