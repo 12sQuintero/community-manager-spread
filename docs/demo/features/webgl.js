@@ -34,6 +34,15 @@ function makeView() {
     "Iterar sobre esta versión"
   );
   V.recBtn = el("button", { disabled: true, onclick: () => record(V) }, "Grabar vídeo");
+  V.fixBtn = el("button", { hidden: true, onclick: () => fixError(V) }, "Pedir al modelo que corrija el error");
+  // la escena (iframe aislado) avisa de sus errores de JavaScript con postMessage; solo se aceptan los de NUESTRO iframe
+  V.onMsg = (e) => {
+    if (e.source !== V.frame.contentWindow || typeof e.data?.webglError !== "string" || !V.cur) return;
+    V.lastError = e.data.webglError.slice(0, 500);
+    V.fixBtn.hidden = false;
+    V.status.textContent = `La escena tiene un error: ${V.lastError}`;
+  };
+  addEventListener("message", V.onMsg);
   return V;
 }
 
@@ -76,8 +85,16 @@ async function loadHistory(V) {
   );
 }
 
+function fixError(V) {
+  if (!V.lastError || !V.cur) return;
+  V.ta.value = `La página falla al ejecutarse con este error: ${V.lastError}. Corrígelo sin cambiar la idea ni el estilo.`;
+  generate(V, true);
+}
+
 function show(V, d) {
   V.cur = d;
+  V.lastError = "";
+  V.fixBtn.hidden = true;
   V.frame.src = d.frameUrl;
   V.iterBtn.disabled = V.recBtn.disabled = false;
   V.recBtn.title = V.canRender ? "" : "Para grabar hace falta la imagen con HYPERFRAMES=true";
@@ -104,7 +121,10 @@ async function generate(V, iterate) {
   V.status.textContent = "El modelo está escribiendo la escena… (puede tardar unos minutos con un modelo local)";
   try {
     show(V, await post("/v1/admin/webgl/generate", { prompt, ...(iterate && V.cur ? { from: V.cur.id } : {}) }));
-    V.status.textContent = "Lista. Si no se mueve o sale en blanco, itera pidiendo que lo corrija.";
+    const d = V.cur;
+    V.status.textContent = d.errors?.length
+      ? `Sigue con errores tras ${d.repairs} correcciones automáticas: ${d.errors[0]}`
+      : `Lista${d.repairs ? ` (el modelo corrigió ${d.repairs} vez/veces sus errores)` : ""}. Si no te convence, itera.`;
   } catch (e) {
     toast(e.message, true);
     V.status.textContent = "No se pudo generar.";
@@ -115,7 +135,10 @@ async function generate(V, iterate) {
 }
 
 async function pollRender(V, id) {
-  if (!document.body.contains(V.hist)) return clearInterval(V.poll);
+  if (!document.body.contains(V.hist)) {
+    removeEventListener("message", V.onMsg);
+    return clearInterval(V.poll);
+  }
   const d = await api(`/v1/admin/webgl/${id}`).catch(() => null);
   if (!d || d.job?.state === "running") return;
   clearInterval(V.poll);
@@ -172,7 +195,7 @@ export async function webgl() {
           "Libertad creativa: el modelo escribe la escena completa (personajes, gráficos, cámara) con WebGL y Canvas 2D. Se ejecuta aislada, sin red ni acceso al panel, y se graba a vídeo vertical."
         ),
         V.ta,
-        el("div", { class: "row" }, V.genBtn, V.iterBtn, V.recBtn),
+        el("div", { class: "row" }, V.genBtn, V.iterBtn, V.recBtn, V.fixBtn),
         V.status
       ),
       el(

@@ -148,3 +148,54 @@ export async function captureWebgl(
 
 /** Guarda el HTML junto al vídeo (para descargarlo o depurarlo). */
 export const saveHtml = (file: string, html: string) => writeFile(file, html, "utf8");
+
+/**
+ * Prueba la página sin grabar: la carga aislada, comprueba el contrato y dibuja 3 instantes (inicio, mitad, final). Devuelve los
+ * errores de JavaScript encontrados (vacío = válida). Sirve para que el modelo corrija su propio código antes de enseñarlo.
+ */
+export async function probeWebgl(html: string, o: { chrome?: string } = {}): Promise<string[]> {
+  const exe = o.chrome ?? webglChrome();
+  if (!exe) return [];
+  const dir = await mkdtemp(path.join(os.tmpdir(), "webgl-probe-"));
+  const { browser, page } = await isolatedPage(exe, dir);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e instanceof Error ? e.message : String(e)));
+  try {
+    await page.setContent(html, { waitUntil: "load", timeout: 20_000 });
+    const ok = await page
+      .waitForFunction(
+        () =>
+          typeof (window as unknown as Win).__render === "function" &&
+          Number((window as unknown as Win).__duration) > 0,
+        { timeout: 8000 }
+      )
+      .then(
+        () => true,
+        () => false
+      );
+    if (!ok)
+      errors.push(
+        "La página no define window.__render(t) y window.__duration (número de segundos) como pide el contrato."
+      );
+    else
+      for (const k of [0, 0.5, 0.95]) {
+        const msg = await page.evaluate((f: number) => {
+          try {
+            const w = window as unknown as Win;
+            w.__frozen = true;
+            w.__render(Number(w.__duration) * f);
+            return "";
+          } catch (e) {
+            return e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+          }
+        }, k);
+        if (msg) errors.push(msg);
+      }
+  } catch (e) {
+    errors.push(e instanceof Error ? e.message : String(e));
+  } finally {
+    await browser.close().catch(() => undefined);
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+  }
+  return [...new Set(errors)].slice(0, 5);
+}

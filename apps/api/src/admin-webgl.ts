@@ -8,7 +8,7 @@ import path from "node:path";
 import { z } from "zod";
 import { generateWebglScene } from "@cms/ai";
 import { getSetting, setSetting } from "@cms/database";
-import { captureWebgl, webglChrome } from "@cms/renderer";
+import { captureWebgl, probeWebgl, webglChrome } from "@cms/renderer";
 import { safeEq } from "./safe-eq.js";
 
 /**
@@ -42,6 +42,14 @@ const Body = z.object({
 /** CSP de la vista previa: la página del modelo corre en un origen opaco (sandbox), sin red ni acceso al panel. */
 const FRAME_CSP =
   "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
+
+/** Avisa al panel de los errores de JavaScript de la escena (el iframe aislado no se puede leer desde fuera: se lo cuenta él). */
+const RELAY =
+  '<script>addEventListener("error",function(e){parent.postMessage({webglError:String(e.message||e)},"*")});</script>';
+const withRelay = (html: string) =>
+  /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + RELAY) : RELAY + html;
+/** Rondas de autocorrección: si la escena falla al probarla, el modelo recibe el error y la corrige (con navegador disponible). */
+const REPAIRS = 2;
 
 const mp4 = (c: Ctx, id: string) => path.join(c.config.DATA_ROOT, "webgl", `${id}.mp4`);
 const history = async (c: Ctx) => (await getSetting<Item[]>(c.pool, HISTORY)) ?? [];
@@ -121,16 +129,13 @@ function generateRoute(c: Ctx) {
     const previous = b.data.from ? await getSetting<string>(c.pool, htmlKey(b.data.from)) : undefined;
     const { config } = c;
     try {
-      const r = await generateWebglScene(
-        b.data.prompt,
-        {
-          baseUrl: config.OLLAMA_BASE_URL,
-          model: config.OLLAMA_MODEL,
-          numCtx: config.OLLAMA_NUM_CTX,
-          allowRemote: config.ALLOW_REMOTE_OLLAMA
-        },
-        previous
-      );
+      const opts = {
+        baseUrl: config.OLLAMA_BASE_URL,
+        model: config.OLLAMA_MODEL,
+        numCtx: config.OLLAMA_NUM_CTX,
+        allowRemote: config.ALLOW_REMOTE_OLLAMA
+      };
+      const r = await selfRepair(await generateWebglScene(b.data.prompt, opts, previous), opts);
       const item: Item = {
         id: randomUUID(),
         prompt: b.data.prompt,
@@ -141,7 +146,15 @@ function generateRoute(c: Ctx) {
       const all = [item, ...(await history(c))];
       for (const old of all.slice(KEEP)) await setSetting(c.pool, htmlKey(old.id), null).catch(() => undefined);
       await setSetting(c.pool, HISTORY, all.slice(0, KEEP));
-      return { ...item, html: r.html, stats: r.stats, frameUrl: signed(c, "frame", item.id), videoUrl: null };
+      return {
+        ...item,
+        html: r.html,
+        stats: r.stats,
+        repairs: r.repairs,
+        errors: r.errors,
+        frameUrl: signed(c, "frame", item.id),
+        videoUrl: null
+      };
     } catch (e) {
       return reply.code(502).send({ error: "model_failed", message: e instanceof Error ? e.message : String(e) });
     }
@@ -197,7 +210,7 @@ function signedRoutes(c: Ctx) {
       .header("content-security-policy", FRAME_CSP)
       .header("cache-control", "private, no-store")
       .header("x-content-type-options", "nosniff")
-      .send(html);
+      .send(withRelay(html));
   });
   c.app.get<{ Params: { name: string }; Querystring: Q }>("/webgl-media/:name", async (req, reply) => {
     const id = req.params.name.replace(/\.mp4$/i, "");
@@ -212,4 +225,18 @@ function signedRoutes(c: Ctx) {
       .header("cache-control", "private, no-store")
       .send(createReadStream(f));
   });
+}
+
+/** Prueba la escena en el navegador aislado y, si da errores, se la devuelve al modelo para que los corrija (hasta REPAIRS veces). */
+async function selfRepair(first: { html: string; stats?: unknown }, opts: Parameters<typeof generateWebglScene>[1]) {
+  let cur = first;
+  let errors = webglChrome() ? await probeWebgl(cur.html) : [];
+  let repairs = 0;
+  while (errors.length && repairs < REPAIRS) {
+    repairs++;
+    const fix = `La página falla al ejecutarse. Corrige estos errores SIN cambiar la idea ni el estilo, y respeta el contrato técnico:\n- ${errors.join("\n- ")}`;
+    cur = await generateWebglScene(fix, opts, cur.html).catch(() => cur);
+    errors = await probeWebgl(cur.html);
+  }
+  return { ...cur, repairs, errors };
 }
