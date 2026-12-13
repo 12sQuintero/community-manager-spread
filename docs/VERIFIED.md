@@ -3051,3 +3051,16 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Observado:** Short del Ibex v5: antes el fotograma 0 era un destello dorado sin marca; ahora sale limpio con «?» + «Canal de Ejemplo» y el titular. A 120 px de ancho (cuadrícula de perfil) la marca se distingue. Tests: cabecera sin animación y arriba, ausente sin marca; destello con opacidad 0 en t = 0.
 - **Ampliado a petición del usuario:** diagonales de la marca en la apertura como en el cierre (patrón quieto al 22 % + dos barridos) y el «?» grande (81 px por celda en 1080) que emerge desde abajo hasta 60 px bajo el titular. Fotogramas 0 / 0,3 / 0,9 s revisados: en el 0 ya asoma la cara; a 0,9 s, la cabeza bajo el titular. Tests: 3 capas de diagonales (2 con barrido), «?» que se sale por abajo y asoma en el fotograma 0, sin «?» si no cabe la cara. Enviado por Telegram (v5).
 - **NOT_RUN:** cómo elige cada red la miniatura del Short (YouTube permite escoger fotograma; no se ha comprobado en una subida real).
+
+### V-321σ · Revisión de «Análisis» (Panorama 360° y Retención real) y correcciones
+
+- **Qué:** revisión independiente de las dos pantallas, su API, el SQL y el recolector. Se corrigen los fallos confirmados:
+  - una curva plana o que sube daba una «fuga relativa» de ±4000 (se dividía por 1e-6): ahora, si el vídeo pierde menos del 2 %, no hay `rel` y no entra en las conclusiones;
+  - el «gancho 3 s» no se normalizaba con el inicio (YouTube puede dar 1,6 en t = 0 y salía «90 %» perdiendo el 44 %): la curva se toma relativa al inicio;
+  - una medición fallida posterior (token caducado) ocultaba los datos buenos: `latestMetrics` devuelve la última medición sin error y, aparte, el error del último intento;
+  - la ley de potencia contaba cada red como un vídeo distinto: se agrupa por noticia;
+  - `days` se devolvía sin acotar (500, −5): ahora el valor consultado (1–90);
+  - Panorama decía que las vistas de las redes no se consultan (ya lo hace «Retención real», ahora enlazada) y sus bloques históricos parecían del periodo (rotulados «· histórico»);
+  - «Éxito de publicación 0 %» en verde sin publicaciones: «—»; decimales con coma.
+- **Observado:** tests nuevos en verde (curva plana sin `rel`; gancho con R(0) = 1,6 ≈ 56 %; error después de datos buenos con Postgres real; `days=500` → 90 y `−5` → 1; misma noticia en dos redes = un vídeo); demo del panel regenerada.
+- **Pendiente (sospechas sin verificar, no tocadas):** zona horaria de la serie diaria (UTC) y uso de `updated_at`; embudo con rechazadas en nivel 1; peores segundos dominados por el primer segundo; `publication_metrics` sin purga ni índice en `publications.published_at`; el recolector reintenta cada ronda publicaciones sin publicador (`LIMIT 25`).

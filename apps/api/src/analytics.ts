@@ -3,7 +3,8 @@ import type { Pool } from "pg";
 /**
  * Analítica 360° para /admin: embudo editorial, rendimiento por plataforma, serie diaria, fuentes, calidad de la IA, motor de render y
  * lo que requiere atención. Solo lectura y sin datos sensibles (nunca credenciales, textos de noticias ni claves).
- * Nota honesta: son métricas de NUESTRO pipeline; las vistas/likes de cada red social no se consultan (haría falta su API de métricas).
+ * Son métricas de NUESTRO pipeline y, salvo la serie diaria (`days`), históricas; las vistas, la retención y los me gusta de cada red los
+ * recoge el worker y los enseña «Retención real» (admin-retention.ts).
  */
 export async function analytics(pool: Pool, days = 14) {
   const d = Math.min(90, Math.max(1, Math.floor(days)));

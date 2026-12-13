@@ -73,6 +73,8 @@ export async function saveMetrics(
 
 export interface LatestMetricsRow {
   publication_id: string;
+  /** Noticia del vídeo: la misma pieza publicada en varias redes comparte este id. */
+  article_id: string;
   platform: string;
   account_label: string;
   title: string;
@@ -93,16 +95,22 @@ export interface LatestMetricsRow {
   timeline: unknown;
 }
 
-/** Última medición de cada publicación de los últimos `days` días, con la línea de tiempo y la duración del vídeo. */
+/**
+ * Última medición BUENA de cada publicación de los últimos `days` días (un fallo posterior, p. ej. un token caducado, no borra los datos
+ * que ya había), con la línea de tiempo y la duración del vídeo; `error` es el del último intento (null si fue bien).
+ */
 export async function latestMetrics(pool: Pool, days = 30): Promise<LatestMetricsRow[]> {
   const r = await pool.query<LatestMetricsRow>(
-    `SELECT DISTINCT ON (x.publication_id) x.publication_id, s.platform, s.label AS account_label, a.title, p.remote_url, p.published_at,
-            x.fetched_at, x.views, x.avg_view_sec, x.likes, x.comments, x.shares, x.saves, x.reach, x.retention, x.unavailable, x.error,
+    `SELECT DISTINCT ON (x.publication_id) x.publication_id, a.id AS article_id, s.platform, s.label AS account_label, a.title,
+            p.remote_url, p.published_at,
+            x.fetched_at, x.views, x.avg_view_sec, x.likes, x.comments, x.shares, x.saves, x.reach, x.retention, x.unavailable,
+            (SELECT e.error FROM publication_metrics e WHERE e.publication_id=x.publication_id
+              ORDER BY e.fetched_at DESC LIMIT 1) AS error,
             m.duration_ms, m.timeline
      FROM publication_metrics x JOIN publications p ON p.id=x.publication_id JOIN publication_jobs j ON j.id=p.job_id
      JOIN social_accounts s ON s.id=j.account_id JOIN media_assets m ON m.id=j.media_asset_id JOIN articles a ON a.id=m.article_id
      WHERE p.published_at > now() - make_interval(days => $1)
-     ORDER BY x.publication_id, x.fetched_at DESC`,
+     ORDER BY x.publication_id, (x.error IS NOT NULL), x.fetched_at DESC`,
     [days]
   );
   return r.rows;

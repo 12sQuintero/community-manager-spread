@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadConfig } from "@cms/config";
 import { assertTestDatabase, createPool, migrate, receiveArticle, saveMetrics } from "@cms/database";
 import { buildServer } from "../src/server.js";
+import { byVideo } from "../src/admin-retention.js";
 
 /** /v1/admin/retention con una publicación medida (curva SINTÉTICA de prueba) y su línea de tiempo. Solo borra sus propias filas. */
 const DB = process.env.TEST_DATABASE_URL;
@@ -113,7 +114,31 @@ describe.skipIf(!DB)("retención real en el panel", () => {
     expect(it0.report.leaks[0].layout).toBe("stat");
     expect(r.json().insights.videos).toBeGreaterThanOrEqual(1);
   });
+  it("un fallo posterior (token caducado) no borra los datos: se ve la última medición buena y el error del último intento", async () => {
+    await saveMetrics(pool, ids.pub, { error: "token caducado" });
+    const r = await app.inject({ method: "GET", url: "/v1/admin/retention?days=500", headers: h });
+    expect(r.json().days).toBe(90); // acotado, como lo que se consulta
+    const it0 = r.json().items.find((x: { publicationId: string }) => x.publicationId === ids.pub);
+    expect(it0).toMatchObject({ views: 50, error: "token caducado" });
+    expect(it0.report).toBeDefined();
+    expect((await app.inject({ method: "GET", url: "/v1/admin/retention?days=-5", headers: h })).json().days).toBe(1);
+  });
   it("exige la clave del panel", async () => {
     expect((await app.inject({ method: "GET", url: "/v1/admin/retention" })).statusCode).toBe(401);
+  });
+});
+
+describe("ley de potencia por vídeo", () => {
+  it("la misma noticia en varias redes cuenta como UN vídeo (suma vistas y compartidos)", () => {
+    const rows = [{ article_id: "A" }, { article_id: "A" }, { article_id: "B" }];
+    const items = [
+      { title: "A", platform: "youtube", views: 100, shares: 2 },
+      { title: "A", platform: "tiktok", views: 50 },
+      { title: "B", platform: "youtube", views: 5 }
+    ];
+    expect(byVideo(rows, items)).toEqual([
+      { title: "A", platform: "youtube + tiktok", views: 150, shares: 2 },
+      { title: "B", platform: "youtube", views: 5, shares: undefined }
+    ]);
   });
 });

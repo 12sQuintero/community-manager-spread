@@ -54,13 +54,13 @@ export async function panorama() {
       kpi("Publicadas", f.published, `${pct(f.published, f.received)}% del total`, "good"),
       kpi(
         "Éxito de publicación",
-        `${pct(totalPub, totalPub + totalFail)}%`,
+        totalPub + totalFail ? `${pct(totalPub, totalPub + totalFail)}%` : "—",
         `${totalPub} ok · ${totalFail} con problemas`,
-        totalFail ? "warn" : "good"
+        totalFail ? "warn" : totalPub > 0 && "good"
       ),
       kpi(
         "Render medio",
-        a.render.n ? `${(a.render.avg_ms / 1000).toFixed(1)} s` : "—",
+        a.render.n ? `${(a.render.avg_ms / 1000).toFixed(1).replace(".", ",")} s` : "—",
         `${a.render.n} vídeos${a.render.failed ? ` · ${a.render.failed} fallos` : ""}`
       ),
       kpi(
@@ -72,7 +72,7 @@ export async function panorama() {
     el(
       "div",
       { class: "card" },
-      el("h2", {}, "Embudo SPREAD"),
+      el("h2", {}, "Embudo SPREAD · histórico"),
       el("p", { class: "dim" }, "Dónde se queda cada noticia: de la fuente a la red social."),
       ...SPREAD.map(([k, name, label], i) => {
         const v = f[FUNNEL_KEYS[i]];
@@ -145,7 +145,7 @@ export async function panorama() {
     el(
       "div",
       { class: "card" },
-      el("h2", {}, "Rendimiento por plataforma"),
+      el("h2", {}, "Rendimiento por plataforma · histórico"),
       a.platforms.length
         ? el(
             "div",
@@ -209,7 +209,7 @@ export async function panorama() {
       el(
         "div",
         { class: "card" },
-        el("h2", {}, "Fuentes"),
+        el("h2", {}, "Fuentes · histórico"),
         a.sources.length
           ? table(
               ["Fuente", "Noticias", "Publicadas"],
@@ -221,7 +221,7 @@ export async function panorama() {
       el(
         "div",
         { class: "card" },
-        el("h2", {}, "Contenido"),
+        el("h2", {}, "Contenido · histórico"),
         el("div", { class: "dim" }, "Categorías"),
         ...a.categories.map((c) =>
           el(
@@ -255,7 +255,9 @@ export async function panorama() {
     el(
       "p",
       { class: "dim" },
-      "Métricas de TU pipeline. Las vistas y los me gusta de cada red social no se consultan aún (requieren su API de analítica)."
+      `Métricas de TU pipeline. Salvo «Actividad» (últimos ${a.days} días), los totales son históricos. Las vistas, la retención y los me gusta de cada red están en `,
+      el("a", { href: "#/retencion" }, "Retención real"),
+      "."
     )
   );
 }

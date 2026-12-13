@@ -6,7 +6,7 @@ export async function retencion() {
   const r = await api("/v1/admin/retention?days=30");
   const ins = r.insights;
   const P = (x) => (x == null ? "—" : `${Math.round(x * 100)} %`);
-  const S = (x) => (x == null ? "—" : `${Number(x).toFixed(1)} s`);
+  const S = (x) => (x == null ? "—" : `${Number(x).toFixed(1).replace(".", ",")} s`);
   const N = (x) => (x == null ? "—" : Number(x).toLocaleString("es-ES"));
   // curva (línea) sobre las escenas del vídeo (franjas; magenta = con clip) y los 3 peores segundos (puntos rojos)
   const chart = (it) => {
@@ -87,7 +87,7 @@ export async function retencion() {
     ins.byLayout.length
       ? table(
           ["Escena", "Fuga relativa (1 = media)", "Escenas"],
-          ins.byLayout.map((g) => [g.layout, g.rel.toFixed(2), String(g.n)]),
+          ins.byLayout.map((g) => [g.layout, g.rel == null ? "—" : g.rel.toFixed(2).replace(".", ","), String(g.n)]),
           "Pérdida de audiencia por tipo de escena (sin portada ni cierre)"
         )
       : null,

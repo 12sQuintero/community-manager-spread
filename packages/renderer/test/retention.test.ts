@@ -55,4 +55,33 @@ describe("retención real: curva × línea de tiempo", () => {
     expect(many.byLayout[0]!.layout).toBe("stat");
     expect(aggregateRetention([]).notes[0]).toMatch(/Aún no hay curvas/);
   });
+  it("curva plana o que sube (revisionados): no hay «fuga relativa» (no se divide por casi cero) ni conclusiones con ella", () => {
+    const flat = analyzeRetention(
+      [
+        { at: 0, ratio: 1 },
+        { at: 0.5, ratio: 1.02 },
+        { at: 1, ratio: 1 }
+      ],
+      20,
+      tl
+    )!;
+    expect(flat.scenes.every((s) => s.rel === undefined)).toBe(true);
+    expect(flat.avgDropPerSec).toBe(0);
+    const agg = aggregateRetention(Array.from({ length: 6 }, () => flat));
+    expect(agg.byLayout).toEqual([]);
+    expect(agg.notes.join(" ")).not.toMatch(/retienen mejor/);
+  });
+  it("relativa al inicio: si la red da más de 1 en t = 0 (YouTube), el gancho es «de cada 100 que empiezan»", () => {
+    const yt = analyzeRetention(
+      [
+        { at: 0, ratio: 1.6 },
+        { at: 0.15, ratio: 0.9 },
+        { at: 1, ratio: 0.5 }
+      ],
+      20,
+      tl
+    )!;
+    expect(yt.hook3s).toBeCloseTo(0.9 / 1.6, 2); // ≈ 56 %, no 90 %
+    expect(yt.hook3s).toBeLessThan(1);
+  });
 });

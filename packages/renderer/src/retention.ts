@@ -23,8 +23,9 @@ export interface SceneRetention {
   to: number;
   /** Audiencia perdida por segundo durante la escena (fracción/s). */
   dropPerSec: number;
-  /** dropPerSec / media del vídeo: > 1,5 = la escena pierde gente más deprisa que el resto. */
-  rel: number;
+  /** dropPerSec / media del vídeo: > 1,5 = la escena pierde gente más deprisa que el resto. Sin definir si el vídeo apenas pierde
+   * audiencia en total (curva plana o que sube por revisionados): dividir por casi cero daría miles. */
+  rel?: number;
   text: string;
 }
 export interface RetentionReport {
@@ -61,15 +62,24 @@ const said = (tl: VideoTimeline, a: number, b: number) =>
     .join(" ")
     .slice(0, 140);
 
+/** Pérdida total mínima (fracción de la audiencia inicial) para comparar escenas entre sí. */
+const MIN_LOSS = 0.02;
+
 export function analyzeRetention(
   curve: RetentionPoint[],
   durationSec: number,
   tl: VideoTimeline
 ): RetentionReport | undefined {
   if (curve.length < 2 || !(durationSec > 0)) return undefined;
-  const R = (t: number) => retentionAt(curve, durationSec, t);
+  // relativa al INICIO: YouTube da audienceWatchRatio, que puede pasar de 1 en t = 0 (revisionados); «gancho 3 s» = de cada 100 que
+  // empiezan, cuántos siguen a los 3 s (igual en todas las redes)
+  const start = retentionAt(curve, durationSec, 0);
+  const base = start > 0 ? start : 1;
+  const R = (t: number) => retentionAt(curve, durationSec, t) / base;
   const usable = Math.max(1, durationSec * 0.95);
-  const avg = Math.max(1e-6, (R(0) - R(usable)) / usable);
+  const lost = R(0) - R(usable);
+  const avg = lost / usable;
+  const relOk = lost >= MIN_LOSS;
   const scenes = tl.scenes.map((s, n): SceneRetention => {
     const len = Math.max(0.5, s.end - s.start);
     const from = R(s.start),
@@ -84,7 +94,7 @@ export function analyzeRetention(
       from: r3(from),
       to: r3(to),
       dropPerSec: r3(dropPerSec),
-      rel: r3(dropPerSec / avg),
+      ...(relOk ? { rel: r3(dropPerSec / avg) } : {}),
       text: said(tl, s.start, s.end)
     };
   });
@@ -102,7 +112,7 @@ export function analyzeRetention(
     durationSec,
     hook3s: r3(R(Math.min(3, durationSec))),
     end: r3(R(usable)),
-    avgDropPerSec: r3(avg),
+    avgDropPerSec: r3(Math.max(0, avg)),
     scenes,
     leaks
   };
@@ -123,12 +133,13 @@ export function aggregateRetention(reports: RetentionReport[], MIN = 5): Retenti
   const mid = reports.flatMap((r) => r.scenes.slice(1, -1));
   const mean = (xs: number[]) => (xs.length ? r3(xs.reduce((a, b) => a + b, 0) / xs.length) : undefined);
   const groups = new Map<string, number[]>();
-  for (const s of mid) groups.set(s.layout, [...(groups.get(s.layout) ?? []), s.rel]);
+  for (const s of mid) if (s.rel !== undefined) groups.set(s.layout, [...(groups.get(s.layout) ?? []), s.rel]);
   const byLayout = [...groups]
     .map(([layout, xs]) => ({ layout, rel: mean(xs)!, n: xs.length }))
     .sort((a, b) => b.rel - a.rel);
-  const w = mid.filter((s) => s.clip).map((s) => s.rel),
-    wo = mid.filter((s) => !s.clip).map((s) => s.rel);
+  const rels = (clip: boolean) => mid.flatMap((s) => (s.clip === clip && s.rel !== undefined ? [s.rel] : []));
+  const w = rels(true),
+    wo = rels(false);
   const notes: string[] = [];
   if (!reports.length)
     notes.push(
