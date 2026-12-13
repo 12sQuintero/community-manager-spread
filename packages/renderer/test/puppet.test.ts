@@ -14,6 +14,11 @@ const at = { x: 540, y: 1500, height: 900, skin: "gummy" as const };
 const tremor = (tw: Tw[]) => tw.filter((t) => t.p === "rot" && Math.abs(t.t) === 2.2).length;
 /** Cambios de opacidad de un nodo: [instante, valor]. */
 const ops = (n: N) => (n.tw ?? []).filter((t) => t.p === "op").map((t) => [t.at, t.t]);
+/** Instantes del temblor (pasos de ±2,2°) y del botecito de énfasis. */
+const tremorAt = (tw: Tw[]) =>
+  [...new Set(tw.filter((t) => t.p === "rot" && Math.abs(t.t) === 2.2).map((t) => t.at))].sort((a, b) => a - b);
+const starts = (tw: Tw[]) => tremorAt(tw).filter((t, k, a) => k === 0 || t - a[k - 1]! > 0.1);
+const pop = (t: Tw) => t.p === "y" && t.t === -8 && t.d === 0.09;
 const blinks = (tw: Tw[]) => tw.filter((t) => t.p === "sy" && t.t === 0.08).length;
 
 describe("marioneta 2D: actuación → nodo animado del motor nativo", () => {
@@ -92,17 +97,48 @@ describe("marioneta 2D: actuación → nodo animado del motor nativo", () => {
     expect(mouths).toEqual(expect.arrayContaining([2, 2.06]));
   });
 
-  it("patógrafos: la ansiedad tiembla al hablar y parpadea de más en las pausas; la tensión sacude; la calma no", () => {
+  it("patógrafos: la ansiedad tiembla en una palabra de concepto y parpadea de más en las pausas; la tensión sacude; la calma no", () => {
     const speech = [
       { start: 0.5, end: 1.0 },
       { start: 1.6, end: 2.0 }
     ];
     const run = (mood: "afraid" | "angry" | "neutral") =>
       tweens(performPuppet({ duration: 4, beats: [{ t: 0, mood }], speech }, at));
-    expect(tremor(run("afraid"))).toBeGreaterThanOrEqual(16);
+    expect(tremor(run("afraid"))).toBe(8); // un solo temblor (0,4 s a 20 pasos/s) en la palabra larga, no en cada palabra
     expect(tremor(run("neutral"))).toBe(0);
     expect(blinks(run("afraid"))).toBeGreaterThan(blinks(run("neutral"))); // parpadeo nervioso en la pausa
     expect(run("angry").some((t) => t.p === "y" && t.t === 7)).toBe(true); // sacudida seca en la palabra larga
+  });
+
+  it("con mesura: el temblor no va en cada palabra (≤ 1 cada 3 s) y va en las palabras RESALTADAS si las hay", () => {
+    const speech = Array.from({ length: 30 }, (_, k) => ({ start: 0.3 + k * 0.4, end: 0.3 + k * 0.4 + 0.5 }));
+    const free = starts(tweens(performPuppet({ duration: 13, beats: [{ t: 0, mood: "afraid" }], speech }, at)));
+    expect(free.length).toBeLessThanOrEqual(5); // 12 s de habla → como mucho 4-5 temblores, no 30
+    expect(free.every((t, k) => k === 0 || t - free[k - 1]! >= 3)).toBe(true);
+    const stress = [speech[4]!.start, speech[5]!.start, speech[20]!.start];
+    const keyed = starts(
+      tweens(performPuppet({ duration: 13, beats: [{ t: 0, mood: "afraid" }], speech, stress }, at))
+    );
+    expect(keyed.map((t) => +t.toFixed(3))).toEqual([1.9, 8.3]); // la de 2,3 s queda a menos de 3 s de la anterior
+  });
+
+  it("énfasis: mueca coordinada con la palabra resaltada (botecito si es positiva, hundirse y entornar si es negativa)", () => {
+    const speech = [
+      { start: 1, end: 1.4 },
+      { start: 1.5, end: 1.9 },
+      { start: 3, end: 3.5 },
+      { start: 5, end: 5.5 }
+    ];
+    const happy = performPuppet({ duration: 7, beats: [{ t: 0, mood: "neutral" }], speech, stress: [1, 1.5, 3] }, at);
+    const pops = tweens(happy).filter(pop);
+    expect(pops.map((t) => t.at)).toEqual([0.96, 2.96]); // 1,5 s queda a menos de 0,9 s: no se amontonan
+    const sad = performPuppet({ duration: 7, beats: [{ t: 0, mood: "sad" }], speech, stress: [3] }, at);
+    expect(tweens(sad).some((t) => t.p === "y" && t.t === 6 && t.at === 2.96)).toBe(true);
+    expect(tweens(sad).some((t) => t.p === "sy" && t.at === 2.96 && t.t < 0.7)).toBe(true); // entorna los párpados
+    // sin palabras resaltadas no hay énfasis; y nunca encima de un cambio de expresión
+    expect(tweens(performPuppet({ duration: 7, beats: [], speech }, at)).some(pop)).toBe(false);
+    const onBeat = performPuppet({ duration: 7, beats: [{ t: 3, mood: "happy" }], speech, stress: [3] }, at);
+    expect(tweens(onBeat).some(pop)).toBe(false);
   });
 
   it("piel pixel (la del canal, por defecto): nada gira salvo los brazos en los gestos, cejas en escalón y píxeles nítidos", () => {

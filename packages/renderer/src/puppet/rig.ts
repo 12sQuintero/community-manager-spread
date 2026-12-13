@@ -17,6 +17,8 @@ export interface Rig {
   /** Postura de la emoción (hundirse, echarse atrás) y tics involuntarios (patógrafos): grupos propios para no pisarse. */
   posture: N;
   tic: N;
+  /** Énfasis de la palabra resaltada (botecito o hundirse con aplastar/estirar): grupo propio, no pisa tics ni postura. */
+  accent: N;
   torso: N;
   face: N;
   /** Asentir y negar con la cabeza (aparte del giro). */
@@ -97,7 +99,8 @@ export function buildRig(skin: Skin, at: { x: number; y: number; height: number 
   // gestos de cabeza (asentir, negar) en su propio grupo: no compiten con el giro, que mueve la cara
   const gesture = group([face], 0.5, 0.3);
   const torso = group([part.armL!, part.armR!, part.body!, part.shine!, gesture], 0.5, 0.8);
-  const tic = group([torso], 0.5, 0.8);
+  const accent = group([torso], 0.5, 0.8);
+  const tic = group([accent], 0.5, 0.8);
   const posture = group([tic], 0.5, 1);
   const breath = group([posture], 0.5, 0.8);
   const squash = group([part.dot!, breath], 0.5, 1);
@@ -113,6 +116,7 @@ export function buildRig(skin: Skin, at: { x: number; y: number; height: number 
     breath,
     posture,
     tic,
+    accent,
     torso,
     face,
     gesture,

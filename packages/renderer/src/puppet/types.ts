@@ -44,4 +44,7 @@ export interface Performance {
   beats: Beat[];
   /** Palabras habladas (de la voz): la boca se abre en cada una. */
   speech: { start: number; end: number }[];
+  /** Momentos (s) en que empieza una palabra RESALTADA (la clave del subtítulo: cifra o palabra de tesis): ahí la marioneta
+   * hace la mueca de énfasis y, si la emoción lo pide, el patógrafo (temblor, sacudida). Sin ellos, solo en palabras largas y espaciadas. */
+  stress?: number[];
 }

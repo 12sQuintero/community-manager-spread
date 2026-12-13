@@ -7,7 +7,8 @@ export type {
   SceneInput,
   DirectionInput,
   BuildProjectInput,
-  BuildResult
+  BuildResult,
+  CompanyCard
 } from "./project/types.js";
 export { buildProject } from "./project/hyperframes.js";
 export { normalizeScene, planScenes } from "./project/scenes.js";

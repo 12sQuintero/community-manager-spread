@@ -4,6 +4,7 @@
  */
 import type { N } from "../native/domain/plan.js";
 import { anim } from "../motion.js";
+import { accents } from "./accents.js";
 import { act, armRest } from "./actions.js";
 import { EXPRESSIONS } from "./expressions.js";
 import { actionAt, blinks, microAt, microFlash, mouthTrack, poseMood, poseTurn, stateAt } from "./face.js";
@@ -54,6 +55,8 @@ export function performPuppet(perf: Performance, at: PuppetPlacement): N {
     if (b.action) act(r, b.action, actionAt(b), { browY: EXPRESSIONS[s.mood].browY, lid: EXPRESSIONS[s.mood].lid });
     if (b.micro) microFlash(r, b.micro, s.mood, microAt(b));
   }
+  // el ritmo de lo que se dice: una mueca en cada palabra resaltada del subtítulo
+  accents(r, sorted);
   mouthTrack(r, sorted);
   return r.root;
 }

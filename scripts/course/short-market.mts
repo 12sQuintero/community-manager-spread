@@ -3,6 +3,7 @@
  * Con BARS=barras.json (una IndicatorScene: barras de porcentajes con la fuente) en lugar de la serie.
  * Uso: SERIES=spx.json node --import tsx scripts/course/short-market.mts   (OUT=dir; REUSE=1; NORENDER=1)
  * VIRAL=1 activa gancho cinético, zoom de golpe, efectos y tarjeta final (ASK=«cierre literal del guion» para compartir);
+ * COMPANIES=empresas.json (CompanyCard[]: serie real, variación y logotipo de la web oficial) las enseña cuando la voz las nombra;
  * PUPPET=anclas.json (PUPPET_SIZE=s|m|l, PUPPET_POS=tr|br) pone de narrador la marioneta «?» con emociones ([palabra, momento][], ver docs/PUPPET.md).
  * La serie no se inventa: viene de Yahoo Finance y el pie de la escena lo dice.
  */
@@ -83,6 +84,7 @@ const r = buildNativePlan({
   viral: process.env.VIRAL
     ? { hook: true, punch: true, sfx: true, cta: true, ...(process.env.ASK ? { ask: process.env.ASK } : {}) }
     : { hook: false, punch: false, sfx: false, cta: false },
+  ...(process.env.COMPANIES ? { companies: JSON.parse(readFileSync(process.env.COMPANIES, "utf8")) } : {}),
   ...(process.env.PUPPET
     ? {
         puppet: {

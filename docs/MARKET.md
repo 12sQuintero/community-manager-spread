@@ -218,6 +218,18 @@ Muchos proyectos publican un `llms.txt` (índice de páginas en Markdown pensado
 - **Licencias: sin verificar** (no se pudieron consultar desde el entorno); por eso va siempre atribuido y en bloques cortos. Si no quieres usarlo: `CODE_DOCS=false`.
 - Caché de 7 días. Ajuste: `CODE_DOCS=true|false`.
 
+## Panel de empresas (logotipo + gráfico al nombrarlas)
+
+`companies` (`CompanyCard[]`) en `buildNativePlan`: cuando la noticia nombra varias empresas, cada una entra en un panel sobre la escena en el
+momento en que la voz la nombra (nombre o alias, también de varias palabras). Cada fila lleva el logotipo vectorial saneado de su web oficial
+(`fetchSiteLogo`, con «Logotipo: web») o, si la web no ofrece un SVG, una placa con su marca (iniciales); su minigráfico con la serie real
+(se dibuja de izquierda a derecha); la variación y una nota («viernes 11 dic»). Al pie, la fuente de los datos.
+
+Regla de viralidad que cumple: **nada desaparece antes de poder verse**. Las filas se acumulan (la anterior se atenúa, no se va), hay al
+menos 1,6 s entre dos filas aunque la voz las nombre seguidas y, tras la última, el panel entero aguanta 3,5 s como comparación (o hasta el
+cierre del vídeo; una fila que no tendría 1,5 s a la vista no entra). El panel tapa la escena de debajo de borde a borde mientras dura y
+luego la devuelve. Ni los logotipos ni las series se guardan en el repositorio. Código: `native/application/build/companies.ts`.
+
 ## Marca de propiedad (logotipo en pequeño)
 
 El logotipo del proyecto aparece en pequeño **abajo a la derecha** en los **vídeos** y en las **portadas** (los títulos dejan ese sitio libre). Se desactiva con `WATERMARK=false`

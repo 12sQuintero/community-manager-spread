@@ -16,6 +16,7 @@ import { planSound } from "./sound.js";
 import { frameScenes } from "./camera.js";
 import { placeDataChart } from "./data-chart.js";
 import { paintBadge } from "./badge.js";
+import { paintCompanies } from "./companies.js";
 import { paintNarrator } from "./narrator.js";
 import { paintTextLayers } from "./text-layers.js";
 import { paintFooter } from "./footer.js";
@@ -58,7 +59,8 @@ export function buildNativePlanImpl(i: BuildProjectInput): NativeBuildOut {
   const c6 = { ...c5, ...planSound(i, c5) };
   const c7 = { ...c6, ...frameScenes(i, c6) };
   const c8 = { ...c7, ...placeDataChart(i, c7) };
-  const c9 = { ...c8, ...paintBadge(i, c8) };
+  const c8b = { ...c8, ...paintCompanies(i, c8) };
+  const c9 = { ...c8b, ...paintBadge(i, c8b) };
   const c10 = { ...c9, ...paintNarrator(i, c9) };
   const c11 = { ...c10, ...paintTextLayers(i, c10) };
   const c12 = { ...c11, ...paintFooter(i, c11) };

@@ -31,6 +31,8 @@ export const PuppetPerformance = z.object({
   speech: z
     .array(z.object({ start: z.number().min(0), end: z.number().min(0) }))
     .max(2000)
-    .default([])
+    .default([]),
+  /** Momentos (s) de las palabras resaltadas: mueca de énfasis y patógrafo ahí (ver docs/PUPPET.md). */
+  stress: z.array(z.number().min(0)).max(400).optional()
 });
 export type PuppetPerformance = z.infer<typeof PuppetPerformance>;

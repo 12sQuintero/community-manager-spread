@@ -8,6 +8,8 @@ import type { artDirection } from "./direction.js";
 import type { paintBadge } from "./badge.js";
 import { anchorBeats } from "../../../puppet/anchors.js";
 import { performPuppet } from "../../../puppet/perform.js";
+import { captionKeyIndex } from "../../domain/caption-key.js";
+import type { alignVoice } from "./captions.js";
 
 /** Alto de la marioneta en píxeles para cada tamaño. */
 const PUPPET_SIZE = { s: 180, m: 250, l: 340 } as const;
@@ -18,11 +20,16 @@ function paintPuppet(i: BuildProjectInput, c: Parameters<typeof paintNarrator>[1
   if (!i.puppet || !i.cues?.length) return false;
   const { duration, P, width, ov, K } = c;
   const words = i.cues.map((q) => ({ text: q.text, start: q.start, end: q.end }));
+  // las palabras que el subtítulo resalta (misma regla que los subtítulos): ahí la marioneta hace su mueca de énfasis
+  const stress = c.chunks.flatMap((ch) => {
+    const k = captionKeyIndex(ch.words.map((w) => w.text));
+    return k >= 0 ? [ch.words[k]!.start] : [];
+  });
   const h = i.puppet.height ?? PUPPET_SIZE[i.puppet.size ?? "m"];
   const top = (i.puppet.position ?? "tr") === "tr";
   K.push(
     performPuppet(
-      { duration, beats: anchorBeats(words, i.puppet.anchors), speech: words },
+      { duration, beats: anchorBeats(words, i.puppet.anchors), speech: words, stress },
       {
         x: width - P.pad - h * 0.42 - (top ? (ov?.shiftLoc ?? 0) : 0),
         // arriba deja aire para los saltos (≈ 22 % de su alto) sin llegar a lo de debajo
@@ -37,7 +44,10 @@ function paintPuppet(i: BuildProjectInput, c: Parameters<typeof paintNarrator>[1
 
 export function paintNarrator(
   i: BuildProjectInput,
-  c: ReturnType<typeof resolveContext> & ReturnType<typeof artDirection> & ReturnType<typeof paintBadge>
+  c: ReturnType<typeof resolveContext> &
+    ReturnType<typeof artDirection> &
+    ReturnType<typeof paintBadge> &
+    ReturnType<typeof alignVoice>
 ) {
   const { duration, P, width, ov, K } = c;
   if (paintPuppet(i, c)) return {};

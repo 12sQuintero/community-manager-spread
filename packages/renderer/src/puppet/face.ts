@@ -141,7 +141,6 @@ export function blinks(r: Rig, duration: number, extra: number[] = []) {
   }
 }
 
-/** Boca: en cada palabra se abre (alterna «abierta» y «o»); entre palabras, la de la expresión vigente. */
 /** Boca: en cada palabra se abre (alterna «abierta» y «o»); entre palabras, la de la expresión vigente; destellos y muecas encima. */
 export function mouthTrack(r: Rig, perf: Performance) {
   const rest = (t: number) => EXPRESSIONS[stateAt(perf.beats, t).mood].rest;

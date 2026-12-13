@@ -62,6 +62,23 @@ export interface DirectionInput {
   transition?: string;
 }
 
+/** Una empresa del panel: datos reales y cómo se la nombra en la voz. */
+export interface CompanyCard {
+  /** Nombre como se dice en el guion (p. ej. «Banco Sabadell»); `aliases` admite otras formas («Sabadell»). */
+  name: string;
+  aliases?: string[];
+  /** Chip de variación (p. ej. «▼ −4,21 %») y nota bajo él (p. ej. «viernes 11 dic»). */
+  label: string;
+  note?: string;
+  /** Cierres reales (el último a la derecha) para el minigráfico. */
+  points: number[];
+  /** Logotipo vectorial saneado de su web oficial (con crédito); sin él, `glyph` (≤ 4 letras) en una placa. */
+  logo?: { svg: string; aspect: number; source: string };
+  glyph?: string;
+  /** Fuente de la serie (p. ej. «Yahoo Finance»): sale una vez al pie del panel. */
+  source?: string;
+}
+
 export interface BuildProjectInput {
   template: TemplateId;
   projectDir: string;
@@ -100,6 +117,11 @@ export interface BuildProjectInput {
   direction?: DirectionInput;
   /** Serie de precios real (instrumento inferido de la noticia): añade una escena de gráfico animado. Solo motor nativo. */
   market?: ChartSeries;
+  /**
+   * Empresas que nombra la noticia, con su serie REAL: cada una entra (logotipo o marca + minigráfico + variación) cuando la voz la nombra,
+   * en un panel sobre la escena; las anteriores se quedan en pantalla (nunca se van antes de poder verse). Ver docs/MARKET.md.
+   */
+  companies?: CompanyCard[];
   /** Marcador real de un partido (clubes inferidos de la noticia): añade una escena de marcador. Solo motor nativo. */
   score?: ScoreData;
   /** Indicador real (paro, inflación, PIB) del país de la noticia frente a referencias: añade una escena de barras. Solo motor nativo. */
