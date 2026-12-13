@@ -234,16 +234,19 @@ async function pollRender(V, id) {
     removeEventListener("message", V.onMsg);
     return clearInterval(V.poll);
   }
-  const d = await api(`/v1/admin/webgl/${id}`).catch(() => null);
-  if (!d || d.job?.state === "running") return;
+  // sondeo ligero (solo el estado); la escena completa se pide UNA vez, al terminar
+  const job = await api(`/v1/admin/webgl/${id}/job`).catch(() => null);
+  if (!job || job.state === "running") return;
   clearInterval(V.poll);
   V.recBtn.disabled = false;
-  if (d.job?.state === "error") {
+  if (job.state === "error") {
     V.status.textContent = "La grabación falló.";
-    return toast(d.job.message, true);
+    return toast(job.message, true);
   }
-  V.status.textContent = "Vídeo listo.";
-  if (V.cur?.id === id) show(V, d);
+  V.status.textContent = job.message ? `Vídeo listo con avisos: ${job.message}` : "Vídeo listo.";
+  if (job.message) toast(job.message, true);
+  const d = await api(`/v1/admin/webgl/${id}`).catch(() => null);
+  if (d && V.cur?.id === id) show(V, d);
 }
 
 async function record(V) {
