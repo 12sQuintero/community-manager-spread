@@ -270,4 +270,20 @@ describe("motor 3D: el prompt y el renderer usan la misma versión de Three.js",
     expect(THREE_VERSION).toBe(`0.${THREE_REV}.0`);
     expect(WEBGL_SYSTEM).toContain(`Three.js r${THREE_REV}`);
   });
+  it("la mascota de la plantilla son 4 mallas instanciadas (75 cubos) con los ojos escalables", async () => {
+    const { WEBGL_SYSTEM } = await import("@cms/ai");
+    const { threeBundle } = await import("@cms/renderer");
+    const a = WEBGL_SYSTEM.indexOf("const GRID");
+    const code = WEBGL_SYSTEM.slice(a, WEBGL_SYSTEM.indexOf("return g;\n}", a) + 11);
+    const THREE = new Function(`${await threeBundle()}; return THREE;`)();
+    const scene = new THREE.Scene();
+    const g = new Function("THREE", "scene", `${code}; return mascot3d(0.3);`)(THREE, scene);
+    const meshes: { isInstancedMesh?: boolean; count: number }[] = [];
+    g.traverse((o: { isMesh?: boolean }) => o.isMesh && meshes.push(o as never));
+    expect(meshes).toHaveLength(4);
+    expect(meshes.every((mesh) => mesh.isInstancedMesh)).toBe(true);
+    expect(meshes.reduce((s, mesh) => s + mesh.count, 0)).toBe(75);
+    expect(g.userData.eyes).toHaveLength(2);
+    expect(g.userData.eyes.map((e: { children: { count: number }[] }) => e.children[0]!.count)).toEqual([4, 4]);
+  });
 });

@@ -89,15 +89,24 @@ function voxel(w, h, d, color, parent) {
   m.castShadow = true; m.receiveShadow = true; (parent || scene).add(m); return m;
 }
 const GRID = ["..XXXXX..", ".XXXXXXX.", "XXXXXXXXX", "XXEEXEEXX", "XXEEXEEXX", "XXXXXXXXX", "XXXMMMXXX", "......XXX", ".....XXX.", "....XXX..", "....XXX..", ".........", "....XXX..", "....XXX.."];
-/** El «?» del canal como personaje 3D de vóxeles (grupo centrado; 1 unidad por celda). grupo.userData.eyes = ojos (para la mueca). */
+/** El «?» del canal como personaje 3D de vóxeles (grupo centrado; 1 unidad por celda) con InstancedMesh: 4 mallas en vez de 75 cubos. grupo.userData.eyes = [ojo izq., ojo der.] (grupos; escálalos para la mueca). */
 function mascot3d(cell) {
-  const g = new THREE.Group(); const eyes = [];
+  const g = new THREE.Group(); const box = new THREE.BoxGeometry(cell, cell, cell); const cells = { X: [], M: [], E0: [], E1: [] };
   for (let y = 0; y < GRID.length; y++) for (let x = 0; x < 9; x++) {
     const ch = GRID[y][x]; if (ch === ".") continue;
-    const v = voxel(cell, cell, cell, ch === "X" ? 0xffffff : 0x0b0e14, g);
-    v.position.set((x - 4) * cell, (6.5 - y) * cell, ch === "X" ? 0 : cell * 0.1);
-    if (ch === "E") eyes.push(v);
+    cells[ch === "E" ? "E" + (x < 4 ? 0 : 1) : ch].push([(x - 4) * cell, (6.5 - y) * cell, ch === "X" ? 0 : cell * 0.1]);
   }
+  const block = (list, color, parent, c) => {
+    const m = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: color, roughness: 0.55, metalness: 0.05 }), list.length);
+    const o = new THREE.Object3D();
+    list.forEach((p, i) => { o.position.set(p[0] - c[0], p[1] - c[1], p[2]); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+    m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+  };
+  block(cells.X, 0xffffff, g, [0, 0]); block(cells.M, 0x0b0e14, g, [0, 0]);
+  const eyes = [cells.E0, cells.E1].map((list) => {
+    const c = [0, 1].map((k) => list.reduce((s, p) => s + p[k], 0) / list.length);
+    const e = new THREE.Group(); e.position.set(c[0], c[1], 0); block(list, 0x0b0e14, e, c); g.add(e); return e;
+  });
   g.userData.eyes = eyes; scene.add(g); return g;
 }
 

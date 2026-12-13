@@ -48,6 +48,16 @@ Lo que NO sirvió: componer los textos dentro de WebGL como textura (271 ms: sub
 del usuario) el dibujo baja a unos pocos ms y el cuello de botella pasa a ser la codificación (≈ 16 ms/fotograma). La vista previa del panel
 sigue a resolución completa y con antialias; solo la grabación usa el modo rápido (`__cmsCapture`).
 
+Mascota «?» con `InstancedMesh` (4 mallas en vez de 75 cubos): las llamadas de dibujo de la escena de prueba bajan de 119 a 26
+por fotograma, con la imagen igual (PSNR medio 50 dB), pero el tiempo de grabación no cambia (132/140 → 133/138 ms en dos rondas):
+sin GPU manda el rasterizado de píxeles, no el número de mallas. Se mantiene porque no cuesta nada y con GPU real (o con muchas
+mascotas en escena) sí reduce trabajo de CPU.
+
+**WAMR3D** (motor Rust→Wasm con la API de Three.js, MIT, 0.9.5): evaluado y **no adoptado** por ahora. Su ventaja es la CPU con
+miles de mallas (lo mismo que ataca `InstancedMesh`, que ya no ganó aquí); solo dibuja en navegador (no sirve al motor Rust nativo),
+cubre la API de Three.js solo en parte (más errores → más rondas de corrección del modelo) y exigiría abrir la CSP a
+`wasm-unsafe-eval`. Pendiente si interesa: A/B medido con la misma escena.
+
 ## El modelo es el cuello de botella: dónde no molestarlo
 
 | Proceso | ¿Llama al LLM? |
