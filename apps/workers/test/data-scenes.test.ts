@@ -447,3 +447,91 @@ describe("escenas de datos reales del worker", () => {
     expect(docsCalls()).toBe(before);
   });
 });
+
+/** Respuesta de Yahoo (cierres diarios) y una serie que acaba en `prev` → `last`. */
+const yahoo = (closes: number[]) =>
+  json({
+    chart: {
+      result: [
+        {
+          meta: { currency: "EUR" },
+          timestamp: closes.map((_, k) => Math.floor(Date.UTC(2026, 10, 2 + k) / 1000)),
+          indicators: { quote: [{ close: closes }] }
+        }
+      ]
+    }
+  });
+const series = (last: number, prev: number) => [...Array.from({ length: 20 }, (_, k) => 50 + k / 10), prev, last];
+
+describe("panel de empresas en el worker", () => {
+  const SERIES: Record<string, number[]> = {
+    "REP.MC": series(26.37, 27.53),
+    "SAB.MC": series(3.388, 3.498),
+    "IAG.MC": series(5.626, 5.46)
+  };
+  const fetch = (async (u: string) => {
+    const sym = decodeURIComponent(String(u).match(/chart\/([^?]+)/)?.[1] ?? "");
+    return SERIES[sym] ? yahoo(SERIES[sym]!) : new Response("no", { status: 404 });
+  }) as unknown as typeof globalThis.fetch;
+
+  it("con dos o más empresas en el guion: serie real, variación que cuadra y nota; sin logotipos si están apagados", async () => {
+    const r = await resolveDataScenes(
+      base({
+        fetch,
+        root: mkdtempSync(path.join(os.tmpdir(), "cms-co-")),
+        config: config({ COMPANY_LOGOS: "false" }),
+        category: "economy",
+        title: "Repsol y Sabadell caen",
+        script: "Repsol se dejó un 4,21 por ciento y Banco Sabadell un 3,14. IAG subió un 3,04."
+      })
+    );
+    expect(r.companies?.map((c) => [c.name, c.label])).toEqual([
+      ["Repsol", "▼ −4,21 %"],
+      ["Banco Sabadell", "▼ −3,14 %"],
+      ["IAG", "▲ +3,04 %"]
+    ]);
+    expect(r.companies?.every((c) => !c.logo && c.points.length === 22)).toBe(true);
+    expect(r.reasons).toEqual([]);
+    expect(r.notes.some((n) => n.startsWith("Panel de empresas: Repsol ▼ −4,21 %"))).toBe(true);
+  });
+
+  it("si el guion da una cifra que no cuadra con el dato real, se enseña el real y se pide revisión; con una sola empresa, no hay panel", async () => {
+    const r = await resolveDataScenes(
+      base({
+        fetch,
+        root: mkdtempSync(path.join(os.tmpdir(), "cms-co-")),
+        config: config({ COMPANY_LOGOS: "false" }),
+        title: "Bolsa",
+        script: "Repsol se dejó un 9,5 por ciento y Banco Sabadell un 3,14."
+      })
+    );
+    expect(r.companies?.[0]?.label).toBe("▼ −4,21 %");
+    expect(r.reasons.some((x) => /9,5 % para Repsol/.test(x))).toBe(true);
+    const one = await resolveDataScenes(
+      base({
+        fetch,
+        root: mkdtempSync(path.join(os.tmpdir(), "cms-co-")),
+        title: "Bolsa",
+        script: "Repsol se dejó un 4,21 por ciento."
+      })
+    );
+    expect(one.companies).toBeUndefined();
+  });
+
+  it("logotipo de la web oficial de cada una (si falla, se sigue sin él)", async () => {
+    const { resolveCompanies } = await import("../src/companies.js");
+    const sites: string[] = [];
+    const r = await resolveCompanies("Repsol se dejó un 4,21 por ciento y Banco Sabadell un 3,14.", {
+      fetch,
+      logos: true,
+      fetchLogo: async (site) => {
+        sites.push(site);
+        if (site.includes("repsol")) return { svg: "<svg/>", aspect: 4, source: "repsol.com" };
+        throw new Error("HTTP 403");
+      },
+      log: () => {}
+    });
+    expect(sites.sort()).toEqual(["https://www.bancsabadell.com", "https://www.repsol.com"]);
+    expect(r.companies?.map((c) => c.logo?.source)).toEqual(["repsol.com", undefined]);
+  });
+});

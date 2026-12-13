@@ -7,6 +7,7 @@ import { resolveLocal } from "@cms/local";
 import { resolvePerson } from "@cms/politics";
 import { resolveHackerNews, resolveTech } from "@cms/tech";
 import { resolveEuribor, resolveMarketChart } from "@cms/market";
+import { resolveCompanies } from "./companies.js";
 import { geocodeMapPlace, LAND_PATH, OSM_ATTRIBUTION, pickMapScene, placesMentioned, resolveQuake } from "@cms/quakes";
 import type { BuildProjectInput } from "@cms/renderer";
 import { resolveInside } from "@cms/storage";
@@ -32,6 +33,8 @@ type Log = { warn: (obj: object, msg?: string) => void };
 /** Qué escena de datos reales lleva el vídeo (como mucho una) y qué debe saber la persona que revisa. */
 export interface DataScenes {
   market?: BuildProjectInput["market"];
+  /** Empresas que nombra el guion (panel con logotipo, minigráfico y variación al nombrarlas). Convive con la escena de datos. */
+  companies?: BuildProjectInput["companies"];
   score?: BuildProjectInput["score"];
   indicator?: BuildProjectInput["indicator"];
   quake?: BuildProjectInput["quake"];
@@ -78,6 +81,29 @@ const es = (n: number) => String(n).replace(".", ",");
  * Si el texto CONTRADICE al dato real, no se muestra y se deja un motivo de revisión; si algo falla, el vídeo sale igual sin escena.
  */
 export async function resolveDataScenes(i: DataSceneInput): Promise<DataScenes> {
+  const out = await resolveMainScene(i);
+  const { config, log, id } = i;
+  if (config.RENDER_ENGINE === "hyperframes" || !i.nativeReady || !config.MARKET_DATA || !config.COMPANY_PANEL)
+    return out;
+  // panel de empresas: se suma a la escena principal (p. ej. el gráfico del índice) y pasa por la misma revisión
+  const c = await resolveCompanies(i.script, {
+    fetch: i.fetch,
+    twelveDataKey: config.TWELVEDATA_API_KEY || undefined,
+    cacheDir: resolveInside(i.root, "market"),
+    logos: config.COMPANY_LOGOS,
+    log: (m) => log.warn({ id }, m)
+  }).catch(() => undefined);
+  if (!c) return out;
+  return {
+    ...out,
+    ...(c.companies ? { companies: c.companies } : {}),
+    reasons: [...out.reasons, ...c.reasons],
+    notes: [...out.notes, ...c.notes]
+  };
+}
+
+/** La escena de datos principal (como mucho una), por prioridad. */
+async function resolveMainScene(i: DataSceneInput): Promise<DataScenes> {
   const out: DataScenes = { reasons: [], notes: [] };
   const { config, log, id } = i;
   if (config.RENDER_ENGINE === "hyperframes" || !i.nativeReady) return out;

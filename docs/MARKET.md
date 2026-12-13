@@ -230,6 +230,14 @@ menos 1,6 s entre dos filas aunque la voz las nombre seguidas y, tras la última
 cierre del vídeo; una fila que no tendría 1,5 s a la vista no entra). El panel tapa la escena de debajo de borde a borde mientras dura y
 luego la devuelve. Ni los logotipos ni las series se guardan en el repositorio. Código: `native/application/build/companies.ts`.
 
+**Automático en el worker** (`COMPANY_PANEL=true` por defecto, junto con `MARKET_DATA`): si el guion nombra **dos o más** valores del
+catálogo (`detectCompanies`, por orden de mención), se descarga la serie de cada uno y se elige la variación por lo que DICE el guion
+(`citedPct`: la cifra de la misma frase tras su nombre, sin coger la de la empresa siguiente): la de la última sesión o la de cinco
+sesiones, la que coincida (±0,05 puntos), rotulada «viernes 11 dic» o «semana al 11 dic». Si el guion da una cifra que no cuadra con
+ninguna, se enseña la del día y el vídeo **va a revisión** con el motivo. Logotipos (`COMPANY_LOGOS=true`): de la web oficial de cada
+empresa (`COMPANY_SITES`); si la web no da un SVG o bloquea la descarga, placa con el ticker. Lo que falla se omite con una nota de revisión.
+Convive con la escena principal (p. ej. el gráfico del IBEX). Código: `packages/market/src/companies.ts` y `apps/workers/src/companies.ts`.
+
 ## Marca de propiedad (logotipo en pequeño)
 
 El logotipo del proyecto aparece en pequeño **abajo a la derecha** en los **vídeos** y en las **portadas** (los títulos dejan ese sitio libre). Se desactiva con `WATERMARK=false`

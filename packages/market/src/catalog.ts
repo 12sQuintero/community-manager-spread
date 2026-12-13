@@ -88,6 +88,7 @@ export const INSTRUMENTS: Instrument[] = [
   es("REP", "Repsol", "REP.MC", ["repsol"]),
   es("ACS", "ACS", "ACS.MC", ["acs"]),
   es("SAB", "Banco Sabadell", "SAB.MC", ["sabadell", "banco sabadell"]),
+  es("IAG", "IAG", "IAG.MC", ["iag", "international airlines group", "international consolidated airlines"]),
   stock("NVDA", "NVIDIA", ["nvidia"]),
   stock("AAPL", "Apple", ["apple"]),
   stock("MSFT", "Microsoft", ["microsoft"]),

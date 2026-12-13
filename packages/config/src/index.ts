@@ -136,6 +136,16 @@ const Schema = z
       .default("true")
       .transform((v) => v === "true"),
     TWELVEDATA_API_KEY: z.string().default(""),
+    /** Panel de empresas: si el guion nombra dos o más valores del catálogo, cada uno entra al nombrarlo con su serie real y su variación (ver docs/MARKET.md). */
+    COMPANY_PANEL: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
+    /** Logotipo de cada empresa del panel desde SU web oficial (SVG saneado, con crédito; sale a esas webs). `false`: placa con la marca. */
+    COMPANY_LOGOS: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
     /** Marcador real de partidos (TheSportsDB) en noticias deportivas con dos clubes del catálogo. La clave de pruebas «123» sirve; con la tuya (premium) hay más cobertura. */
     SPORTS_DATA: z
       .enum(["true", "false"])

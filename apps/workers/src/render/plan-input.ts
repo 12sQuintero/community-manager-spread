@@ -75,6 +75,7 @@ export function buildPlanInput(p: PlanParts, planned: boolean): Omit<BuildProjec
       : undefined,
     watermark: config.WATERMARK ? loadWatermark(config.WATERMARK_PATH || undefined) : undefined,
     market: data.market,
+    companies: data.companies,
     score: data.score,
     indicator: data.indicator,
     quake: data.quake,
