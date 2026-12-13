@@ -1473,6 +1473,20 @@ describe.skipIf(!DB)("pipeline e2e (postgres real)", { timeout: REAL_RENDER ? 24
       const again = await collectMetrics(d2, { minGapHours: 0 });
       expect(again.failed).toBe(first.measured);
       expect((await latestMetrics(pool, 30))[0]!.error).toBe("sin permiso de estadísticas");
+      // el fallo no borra lo medido: sigue la última medición buena
+      expect((await latestMetrics(pool, 30))[0]).toMatchObject({ views: "100" });
+      // una cuenta sin lectura de métricas se anota y respeta el hueco mínimo (no se vuelve a pedir en cada ronda)
+      const none: Deps = {
+        ...deps,
+        publisherFor: () => ({ ...(deps.publisherFor("telegram", {}, {}) as Publisher) }) as Publisher
+      };
+      const n1 = await collectMetrics(none, { minGapHours: 0 });
+      expect(n1.measured).toBe(0);
+      expect((await latestMetrics(pool, 30))[0]!.error).toBe("esta cuenta no ofrece lectura de métricas");
+      const count = async () => Number((await pool.query("SELECT count(*) FROM publication_metrics")).rows[0].count);
+      const before = await count();
+      await collectMetrics(none); // dentro de las 6 h: no se vuelve a pedir
+      expect(await count()).toBe(before);
     } finally {
       await pool.query("UPDATE social_accounts SET platform='telegram' WHERE label='t'");
     }

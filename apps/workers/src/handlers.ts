@@ -35,6 +35,7 @@ import {
   updateAccountCredentials,
   publicationsDueForMetrics,
   saveMetrics,
+  compactMetrics,
   type VisualRecord
 } from "@cms/database";
 import type { Publisher, PublishResult } from "@cms/publisher-core";
@@ -576,8 +577,10 @@ export async function collectMetrics(
             },
             30_000
           );
+          // sin lectura de métricas para esa cuenta: se anota (con su hueco mínimo) en lugar de volver a pedirla en cada ronda y
+          // quitar sitio (LIMIT) a las demás
+          await saveMetrics(d.pool, row.publication_id, m ?? { error: "esta cuenta no ofrece lectura de métricas" });
           if (!m) continue;
-          await saveMetrics(d.pool, row.publication_id, m);
           measured++;
         } catch (e) {
           failed++;
@@ -586,6 +589,8 @@ export async function collectMetrics(
         }
       }
       if (rows.length) d.log.info({ measured, failed }, "métricas de audiencia recogidas");
+      const compacted = await compactMetrics(d.pool).catch(() => 0);
+      if (compacted) d.log.info({ compacted }, "historial de métricas compactado");
       return { measured, failed, skipped: false };
     } finally {
       await lock.query("SELECT pg_advisory_unlock(7310001)");

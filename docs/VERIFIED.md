@@ -3064,3 +3064,13 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
   - «Éxito de publicación 0 %» en verde sin publicaciones: «—»; decimales con coma.
 - **Observado:** tests nuevos en verde (curva plana sin `rel`; gancho con R(0) = 1,6 ≈ 56 %; error después de datos buenos con Postgres real; `days=500` → 90 y `−5` → 1; misma noticia en dos redes = un vídeo); demo del panel regenerada.
 - **Pendiente (sospechas sin verificar, no tocadas):** zona horaria de la serie diaria (UTC) y uso de `updated_at`; embudo con rechazadas en nivel 1; peores segundos dominados por el primer segundo; `publication_metrics` sin purga ni índice en `publications.published_at`; el recolector reintenta cada ronda publicaciones sin publicador (`LIMIT 25`).
+
+### V-321τ · Análisis: zona horaria, embudo, métricas compactadas y recolector
+
+- **Qué:** las cuatro sospechas de V-321σ, aprobadas por el usuario:
+  - **Zona horaria:** la serie diaria de Panorama se agrupa en `ANALYTICS_TZ` (por defecto `Europe/Madrid`; una zona no válida hace fallar el arranque con un mensaje claro). «Publicadas» cuenta por `publications.published_at` y «fallidas» por `publication_jobs.status_at` (nuevo, lo fija el trigger al cambiar de estado; migración 0010), no por `updated_at`, que cambiaba al «marcar como visto».
+  - **Embudo:** las rechazadas o fallidas cuentan hasta donde llegaron de verdad: vídeo hecho → nivel 4, guion aprobado → 3, guion o análisis → 2.
+  - **Métricas:** `compactMetrics` (tras cada ronda del recolector) deja entero lo de los últimos 7 días; de lo anterior, solo la última medición buena de cada día y ningún error. Nunca borra la última buena. Índice nuevo en `publications.published_at`.
+  - **Recolector:** una cuenta sin lectura de métricas se anota con su motivo y respeta el hueco de 6 h, en lugar de pedirse en cada ronda y quitar sitio (`LIMIT 25`) a las demás.
+- **Observado:** tests con Postgres real: una noticia de las 00:30 en Madrid cuenta en su día (y en UTC en el anterior); rechazada con guion = «con guion»; compactación de un día viejo con 3 buenas + 1 error → queda la última buena, y lo reciente intacto; e2e del recolector: el error no borra las vistas medidas y la cuenta sin métricas no se vuelve a pedir dentro de las 6 h. Suite completa: 157 archivos, 1387 tests.
+- **NOT_RUN:** migración 0010 sobre la base de datos real del usuario (se aplica sola con el servicio `migrate` de Docker al actualizar).

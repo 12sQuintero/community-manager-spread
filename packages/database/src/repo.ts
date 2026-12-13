@@ -67,7 +67,7 @@ export {
   saveFeedSubscriptions
 } from "./repo/settings.js";
 export type { ChannelContext, ArticleVisuals, ArticleContextChoice, FeedSubscriptions } from "./repo/settings.js";
-export { publicationsDueForMetrics, saveMetrics, latestMetrics } from "./repo/metrics.js";
+export { publicationsDueForMetrics, saveMetrics, latestMetrics, compactMetrics } from "./repo/metrics.js";
 export type { MetricsDueRow, MetricsInput, LatestMetricsRow } from "./repo/metrics.js";
 export { importExternalVideo } from "./repo/external-video.js";
 export type { ExternalVideoInput } from "./repo/external-video.js";

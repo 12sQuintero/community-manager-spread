@@ -6,7 +6,7 @@ import type { Pool } from "pg";
  * Son métricas de NUESTRO pipeline y, salvo la serie diaria (`days`), históricas; las vistas, la retención y los me gusta de cada red los
  * recoge el worker y los enseña «Retención real» (admin-retention.ts).
  */
-export async function analytics(pool: Pool, days = 14) {
+export async function analytics(pool: Pool, days = 14, tz = "Europe/Madrid") {
   const d = Math.min(90, Math.max(1, Math.floor(days)));
   const q = async <T extends object>(sql: string, p: unknown[] = []) => (await pool.query<T>(sql, p)).rows;
 
@@ -23,6 +23,11 @@ export async function analytics(pool: Pool, days = 14) {
          WHEN a.status IN ('RENDERED') THEN 4
          WHEN a.status IN ('APPROVED','RENDERING','AWAITING_VIDEO_REVIEW') THEN 3
          WHEN a.status IN ('AWAITING_REVIEW') THEN 2
+         -- rechazadas o fallidas: hasta donde llegaron de verdad (vídeo hecho, guion aprobado, guion escrito), no al nivel 1
+         WHEN EXISTS (SELECT 1 FROM media_assets m WHERE m.article_id=a.id AND m.kind='video') THEN 4
+         WHEN EXISTS (SELECT 1 FROM editorial_reviews e WHERE e.article_id=a.id AND e.decision='approve') THEN 3
+         WHEN EXISTS (SELECT 1 FROM scripts sc WHERE sc.article_id=a.id)
+           OR EXISTS (SELECT 1 FROM editorial_reviews e WHERE e.article_id=a.id) THEN 2
          ELSE 1 END AS lvl FROM articles a)
      SELECT count(*)::int received, count(*) FILTER (WHERE lvl>=2)::int planned, count(*) FILTER (WHERE lvl>=3)::int approved,
             count(*) FILTER (WHERE lvl>=4)::int rendered, count(*) FILTER (WHERE lvl>=5)::int published FROM r`
@@ -51,14 +56,16 @@ export async function analytics(pool: Pool, days = 14) {
      GROUP BY s.platform ORDER BY s.platform`
   );
 
+  // días en la zona horaria del canal (no en la de la sesión de Postgres, normalmente UTC); publicadas por su fecha de publicación
+  // real y fallidas por cuándo fallaron (status_at), no por la última vez que se tocó la fila (p. ej. «marcar como visto»)
   const daily = await q<{ day: string; received: number; published: number; failed: number }>(
-    `WITH days AS (SELECT generate_series(date_trunc('day', now()) - make_interval(days => $1 - 1), date_trunc('day', now()), '1 day') AS d)
+    `WITH days AS (SELECT generate_series((now() AT TIME ZONE $2)::date - ($1 - 1), (now() AT TIME ZONE $2)::date, '1 day')::date AS d)
      SELECT to_char(days.d, 'YYYY-MM-DD') AS day,
-            (SELECT count(*)::int FROM articles a WHERE date_trunc('day', a.received_at)=days.d) AS received,
-            (SELECT count(*)::int FROM publication_jobs j WHERE j.status='PUBLISHED' AND date_trunc('day', j.updated_at)=days.d) AS published,
-            (SELECT count(*)::int FROM publication_jobs j WHERE j.status='FAILED' AND date_trunc('day', j.updated_at)=days.d) AS failed
+            (SELECT count(*)::int FROM articles a WHERE (a.received_at AT TIME ZONE $2)::date=days.d) AS received,
+            (SELECT count(*)::int FROM publications p WHERE p.published_at IS NOT NULL AND (p.published_at AT TIME ZONE $2)::date=days.d) AS published,
+            (SELECT count(*)::int FROM publication_jobs j WHERE j.status='FAILED' AND (j.status_at AT TIME ZONE $2)::date=days.d) AS failed
      FROM days ORDER BY days.d`,
-    [d]
+    [d, tz]
   );
 
   const sources = await q<{ name: string; articles: number; published: number }>(

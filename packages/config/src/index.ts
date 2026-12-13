@@ -222,6 +222,17 @@ const Schema = z
       .enum(["true", "false"])
       .default("true")
       .transform((v) => v === "true"),
+    /** Zona horaria de los días de la analítica del panel (Panorama): una noticia de las 00:30 en España cuenta en su día, no en el anterior (UTC). */
+    ANALYTICS_TZ: z
+      .string()
+      .default("Europe/Madrid")
+      .refine((tz) => {
+        try {
+          return !!Intl.DateTimeFormat("es", { timeZone: tz }).resolvedOptions().timeZone;
+        } catch {
+          return false;
+        }
+      }, "zona horaria IANA no válida (p. ej. Europe/Madrid)"),
     /** Logotipo pequeño como marca de propiedad en los vídeos y las portadas. `WATERMARK_PATH`: PNG propio con transparencia (por defecto, el logotipo del proyecto). */
     WATERMARK: z
       .enum(["true", "false"])

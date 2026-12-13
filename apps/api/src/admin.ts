@@ -188,7 +188,7 @@ export function registerAdmin(app: FastifyInstance, config: Config, pool: Pool) 
   registerAuto(app, config, pool, (id, exp) => sign(config.API_KEY, id, exp));
 
   app.get<{ Querystring: { days?: string } }>("/v1/admin/analytics", async (req) =>
-    analytics(pool, Number(req.query.days) || 14)
+    analytics(pool, Number(req.query.days) || 14, config.ANALYTICS_TZ)
   );
 
   app.get("/v1/admin/stats", async () => ({

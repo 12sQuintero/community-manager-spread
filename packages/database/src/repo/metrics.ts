@@ -115,3 +115,21 @@ export async function latestMetrics(pool: Pool, days = 30): Promise<LatestMetric
   );
   return r.rows;
 }
+
+/**
+ * Compacta el historial de métricas (crece ≈ 4 filas al día por publicación): lo de los últimos `keepDays` días se queda entero; de lo
+ * anterior, solo la última medición BUENA de cada día (la evolución de vistas sigue) y ningún error viejo. Nunca borra la última
+ * medición buena de una publicación (es la última buena de su día). Devuelve cuántas filas borró.
+ */
+export async function compactMetrics(pool: Pool, keepDays = 7): Promise<number> {
+  const r = await pool.query(
+    `DELETE FROM publication_metrics x
+     WHERE x.fetched_at < now() - make_interval(days => $1::int)
+       AND (x.error IS NOT NULL OR EXISTS (
+         SELECT 1 FROM publication_metrics y
+         WHERE y.publication_id = x.publication_id AND y.error IS NULL
+           AND y.fetched_at::date = x.fetched_at::date AND y.fetched_at > x.fetched_at))`,
+    [keepDays]
+  );
+  return r.rowCount ?? 0;
+}
