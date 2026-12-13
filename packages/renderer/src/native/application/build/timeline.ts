@@ -17,6 +17,13 @@ import type { alignVoice } from "./captions.js";
 import type { chooseScenes } from "./scene-specs.js";
 import { alternateDataContext, spokenClauses } from "./data-context.js";
 import { chartSync } from "./chart-sync.js";
+import { dateMention } from "../../domain/date-mention.js";
+
+/** Escena de calendario para una fecha dicha en el texto (ver date-mention.ts); undefined si no dice ninguna. */
+function dateScene(text: string, ref: string): Omit<PlannedScene, "start" | "end"> | undefined {
+  const iso = dateMention(text, ref);
+  return iso ? { layout: "date", icons: [], date: iso } : undefined;
+}
 
 export function planTimeline(
   i: BuildProjectInput,
@@ -91,6 +98,9 @@ export function planTimeline(
           return { layout: "code", icons: [], code: e };
         }
       }
+      // una fecha dicha («el 3 de diciembre») se enseña en el calendario, con el día marcado
+      const dt = span >= 2.5 ? dateScene(sentence, i.market?.asOf ?? new Date().toISOString().slice(0, 10)) : undefined;
+      if (dt) return dt;
       const g = inferScenes(sentence, { language: lang, category: cat, location: i.location })
         .map((x) => normalizeScene(x))
         .find((x): x is SceneBase => !!x);
@@ -223,9 +233,10 @@ export function planTimeline(
       names,
       chart: { lo: Math.min(...m.points), hi: Math.max(...m.points), changePct: m.changePct },
       infer: (text) =>
-        inferScenes(text, { language: lang, category: cat, location: i.location })
+        dateScene(text, m.asOf) ??
+        (inferScenes(text, { language: lang, category: cat, location: i.location })
           .map((x) => normalizeScene(x))
-          .find((x): x is SceneBase => !!x) as Omit<PlannedScene, "start" | "end"> | undefined
+          .find((x): x is SceneBase => !!x) as Omit<PlannedScene, "start" | "end"> | undefined)
     });
     planned.splice(0, planned.length, ...next);
     // y cada gráfico se completa al ritmo de la voz, señalando las cifras que se dicen (ver chart-sync.ts)

@@ -3124,3 +3124,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
   - Vídeo de 53,5 s revisado por fotogramas (portada con «12 %», gráfico que crece de 1.438 a 1.628 con la voz, contexto con iconos, tarjeta final con el cierre literal) tras corregir: chip encima de la cifra, «11 dic → 11 dic», etiqueta del mínimo sobre la línea, pie de dos líneas sobre los subtítulos y emoción de «sorpresa» en «el dólar sube y el peso pierde». Enviado por Telegram.
   - El prompt del modo completo tiene tope de tamaño (test): la receta va solo en el modo rápido (el de por defecto).
 - **NOT_RUN:** efecto real de la receta en la audiencia (hace falta la siguiente tanda de datos); guion escrito por el modelo local con la receta (solo pruebas de prompt).
+
+### V-321ω4 · Calendario con la fecha marcada
+
+- **Qué:** a petición del usuario, escena «date»: cuando la voz dice una fecha en un tramo de contexto, hoja del mes con el día marcado con impacto (sello que cae + anillo que late).
+- **Observado:** vídeo del peso: «el 3 de diciembre» (18,5 s) → «DICIEMBRE DE 2026» con el 3 marcado en dorado y el resto atenuado (fotogramas 17,5–20,5 s). Tests: lectura de fechas (sin año → año de referencia o el anterior; «31 de febrero» y «un 3 por ciento» no son fechas) y el plan con la hoja completa y el día en negrita. Enviado por Telegram.
+- **NOT_RUN:** fechas en otros idiomas (solo español) y expresiones relativas («ayer», «el viernes»).

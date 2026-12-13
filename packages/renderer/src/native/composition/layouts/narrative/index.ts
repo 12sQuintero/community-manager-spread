@@ -11,3 +11,4 @@ export { sceneQuote } from "./quote.js";
 export { sceneHeadline } from "./headline.js";
 export { sceneOrbit } from "./orbit.js";
 export { sceneAlert } from "./alert.js";
+export { sceneDate } from "./date.js";

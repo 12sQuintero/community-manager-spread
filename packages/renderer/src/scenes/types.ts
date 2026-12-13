@@ -27,6 +27,8 @@ export type Layout =
   | "score"
   | "indic"
   | "quake"
+  // fecha dicha en el guion: calendario con el día marcado
+  | "date"
   | "map"
   | "concept"
   | "local"
@@ -287,6 +289,8 @@ export interface PlannedScene {
   art?: ArtResult;
   chart?: ChartSeries;
   score?: ScoreData;
+  /** Fecha dicha (ISO) para la escena «date». */
+  date?: string;
   indicator?: IndicatorScene;
   quake?: QuakeScene;
   /** Concepto de bolsa ilustrado (id del registro y rótulo literal del texto). Solo motor nativo. */

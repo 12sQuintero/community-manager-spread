@@ -257,6 +257,14 @@ La línea ya no se dibuja entera de golpe: se completa al ritmo de la explicaci�
 Máximo y mínimo aparecen cuando la línea llega a ellos. Sustituye a la cámara fija por frase del script de Shorts, que apuntaba a puntos que
 no eran los que decía la voz. Código: `native/application/build/chart-sync.ts` (tiempos) y `layouts/figures/chart-voice.ts` (dibujo).
 
+## Calendario: la fecha que se dice, marcada
+
+Cuando la voz dice una fecha («el 3 de diciembre», «3 de diciembre de 2026») en un tramo de contexto, la escena es la hoja del
+calendario de ese mes (cabecera con mes y año, días de la semana y la cuadrícula, semana que empieza en lunes) y el día cae marcado
+como un sello, con un anillo que late; los demás días se atenúan. Sin año dicho, es el de los datos (o el anterior si esa fecha aún
+no ha llegado); fechas imposibles no cuentan. En las frases de datos manda el gráfico. Código: `native/domain/date-mention.ts` y
+`layouts/narrative/date.ts` (escena «date», interna: el modelo no puede pedirla).
+
 ## Panel de empresas (logotipo + gráfico al nombrarlas)
 
 `companies` (`CompanyCard[]`) en `buildNativePlan`: cuando la noticia nombra varias empresas, cada una entra en un panel sobre la escena en el

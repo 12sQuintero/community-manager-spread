@@ -11,7 +11,8 @@ import {
   sceneQuote,
   sceneHeadline,
   sceneOrbit,
-  sceneAlert
+  sceneAlert,
+  sceneDate
 } from "./narrative/index.js";
 import { sceneRise, sceneChart, sceneIndic, sceneChange, sceneStat, sceneCompare } from "./figures/index.js";
 import {
@@ -43,6 +44,7 @@ export const SCENE_LAYOUTS: Partial<Record<string, SceneLayout>> = {
   headline: sceneHeadline,
   orbit: sceneOrbit,
   alert: sceneAlert,
+  date: sceneDate,
   rise: sceneRise,
   fall: sceneRise,
   chart: sceneChart,
