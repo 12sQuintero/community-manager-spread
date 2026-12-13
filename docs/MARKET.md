@@ -38,10 +38,11 @@ toman de miniatura si no se elige otra) sale limpio. Como el cierre, la portada 
 fotograma 0, más los dos barridos en sentidos opuestos. Y el «?» del canal en GRANDE abajo: ya asoma en el fotograma 0 y termina de salir
 desde fuera de la pantalla, con un rebote, hasta quedar justo debajo del titular (si el titular es tan largo que no cabe la cara, no se
 pone). Ese «?» es la misma marioneta del narrador en grande: habla con la voz que suena durante la portada (boca palabra a palabra),
-respira y parpadea. La portada se va con un fundido suave de 0,45 s (antes un corte de 0,2 s). Si el vídeo lleva narrador marioneta, el «?»
+respira y parpadea. Con marca, la portada se va como una CORTINA que sube (opaca, 0,45 s); sin marca, con un fundido suave. Un fundido
+rompía el relevo: destapaba al narrador pequeño mientras el «?» grande aún volaba. Si el vídeo lleva narrador marioneta, el «?»
 grande hace el RELEVO sin cruzar por encima del titular: en 1,4 s describe un arco hacia la IZQUIERDA (sube encogiéndose pegado al
 borde, medio fuera de pantalla), da la vuelta asomando por el borde superior y BAJA desde arriba hasta el sitio exacto del narrador
-pequeño; ahí coincide con él y desaparece. Por el camino hace el truco del giro (como el pájaro que da la vuelta): mira hacia donde va,
+pequeño; ahí se cambian de golpe (el narrador está oculto hasta ese instante; mismo dibujo, sitio y tamaño: el cambio no se ve). Por el camino hace el truco del giro (como el pájaro que da la vuelta): mira hacia donde va,
 con la cara desplazada y el cuerpo estrecho, y al bajar vuelve a mirar de frente. Va como capa aparte, encima de la portada, para no
 fundirse con ella. Sin narrador, el «?» vuelve a bajar. Código: `native/composition/brand-cover.ts`; las líneas, `diagonalSvg` en `brand/sting.ts`.
 

@@ -146,7 +146,7 @@ describe("primer fotograma de marca (feed uniforme)", () => {
       const footY = 2093 + ys[k]!.t;
       if (540 + t.t > 200 && 540 + t.t < 800) expect(footY < 400 || footY > 1800).toBe(true); // por el centro solo arriba o abajo
     });
-    expect(m.tw!.some((t) => t.p === "op" && t.t === 0 && t.at === 2.95)).toBe(true); // al llegar, deja al narrador
+    expect(m.tw!.some((t) => t.p === "op" && t.t === 0 && t.at === 3 && t.d === 0)).toBe(true); // al llegar, cambio de golpe por el narrador
     // en el plan: con marioneta, el «?» grande es una capa aparte encima de la portada
     const cues = [
       { text: "Nvidia", start: 0.2, end: 0.6 },
@@ -165,5 +165,16 @@ describe("primer fotograma de marca (feed uniforme)", () => {
       (n, k) => k > coverAt && n.k === "group" && n.tw?.some((t) => t.p === "s" && t.at > 2)
     );
     expect(bigAt).toBeGreaterThan(coverAt);
+    // sin fundidos que rompan el relevo: la portada sube como una cortina (opaca) y el narrador no está hasta el relevo
+    const coverTw = kids[coverAt]!.tw!;
+    expect(coverTw.some((t) => t.p === "op" && t.t === 0)).toBe(false);
+    expect(coverTw.find((t) => t.p === "y")).toMatchObject({ t: -1920 });
+    const intro = kids[coverAt]!.vis![1] - 0.05;
+    const narrator = kids.find(
+      (n, k) =>
+        k < coverAt && n.tw?.some((t) => t.p === "op" && t.t === 1 && t.d === 0 && Math.abs(t.at - intro) < 1e-6)
+    );
+    expect(narrator).toBeDefined();
+    expect(narrator!.tw!.find((t) => t.p === "op")).toMatchObject({ at: 0, t: 0 }); // oculto desde el principio
   });
 });

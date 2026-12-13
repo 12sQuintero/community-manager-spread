@@ -3093,3 +3093,8 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 
 - **Qué:** a petición del usuario, la cabecera de la portada ya no lleva el «?» pequeño (el grande está abajo) y el nombre usa los colores del banner (`scripts/course/banner.mts`): «¿Por Qué» en blanco y «Cae?» en rojo #ef5350 (`PALETTES.terminal.bad`), en un solo bloque centrado con la última palabra resaltada. El arco del relevo pasa algo más por fuera en el tramo de arriba a la izquierda (antes tapaba el «¿» hacia los 2,2 s).
 - **Observado:** Short del Ibex v9: fotograma 0 con «Canal de Ejemplo» blanco/rojo arriba; relevo 1,8–2,9 s por la izquierda del nombre (al dar la vuelta solo asoman los pies por encima del «¿» un instante). Tests: colores (blanco, acento en la 3.ª palabra, #ef5350) y sin «?» en la cabecera.
+
+### V-321ψ · Relevo sin fundidos
+
+- **Qué:** el usuario vio que el fundido de la portada rompía el relevo: destapaba al narrador pequeño mientras el «?» grande aún volaba (dos «?» a la vez) y luego el grande se desvanecía. Ahora, con marca, la portada sale como una cortina opaca que sube (0,45 s); el narrador está oculto hasta el final de la portada y el «?» grande, que ya ha aterrizado en su sitio, se cambia por él de golpe en ese instante (mismo dibujo, sitio y tamaño). Sin marca, la portada mantiene el fundido suave.
+- **Observado:** Short del Ibex v10, fotogramas 2,4–3,05 s: la cortina sube con el «?» grande volando encima; a 2,95 s el «?» está en su sitio y a 3,05 s sigue el narrador en la misma posición, sin que haya dos a la vez. Tests: la portada no baja la opacidad y sube 1920 px; el narrador empieza oculto y aparece de golpe al acabar la portada; el «?» grande desaparece en ese mismo instante, sin fundido.
