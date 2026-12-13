@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ActPlan, actsClient, assembleActs, extractJs, planJson } from "../src/webgl-acts.js";
+import { jsId, normalizePlan } from "../src/webgl-plan.js";
 
 const plan = ActPlan.parse({
   title: "La manzana y la rata",
@@ -33,6 +34,49 @@ describe("WebGL por actos: plan → mundo → actos montados por nuestro código
     expect(ActPlan.safeParse({ ...plan, actors: [{ id: "la rata", desc: "" }] }).success).toBe(false);
     expect(planJson('Aquí tienes:\n```json\n{"a":1}\n```')).toEqual({ a: 1 });
     expect(planJson("nada")).toBeUndefined();
+  });
+  it("arregla sin llamar al modelo un plan con detalles mal: 7 hashtags, ids con acentos, 8 actos, tiempos que no cuadran y > 40 s", () => {
+    const messy = {
+      title: "De la manzana al agujero negro",
+      duration: 35,
+      actors: [{ id: "Manzana" }, { name: "la rata" }, { id: "platillo-volante" }, { id: "Manzana" }],
+      acts: Array.from({ length: 8 }, (_, i) => ({
+        title: `A${i + 1}`,
+        from: String(i * 6),
+        to: i * 6 + 6,
+        action: `hace ${i + 1}`
+      })),
+      lines: [
+        { t: 1, text: "Hola" },
+        { t: 47, who: "narrador", text: "Adiós" },
+        { t: 2, text: "" }
+      ],
+      sfx: [
+        { t: 1, k: "HIT" },
+        { t: 3, k: "music" }
+      ],
+      hashtags: ["#a", "b", "c", "d", "e", "f", "g"]
+    };
+    const p = ActPlan.parse(normalizePlan(messy));
+    expect(p.hashtags).toEqual(["a", "b", "c", "d", "e"]);
+    expect(p.actors.map((a) => a.id)).toEqual(["manzana", "laRata", "platilloVolante"]);
+    expect(p.acts).toHaveLength(6);
+    expect(p.acts[0]!.title).toBe("A1 / A2"); // une los dos actos seguidos más cortos
+    expect(p.acts[0]!.from).toBe(0);
+    expect(p.acts.at(-1)!.to).toBe(40); // 48 s escalados a 40
+    expect(p.duration).toBe(40);
+    expect(p.lines.map((l) => [l.t, l.who])).toEqual([
+      [0.83, "narrador"],
+      [39.17, "narrador"]
+    ]);
+    expect(p.sfx).toEqual([{ t: 0.83, k: "hit" }]);
+    expect(jsId("3D cubo")).toBe("obj3dCubo");
+  });
+  it("si falta lo esencial pide el plan UNA vez más diciendo qué falló", async () => {
+    const m = fakeModel([JSON.stringify({ title: "x", acts: [] }), JSON.stringify(plan)]);
+    const ai = actsClient({ baseUrl: "http://127.0.0.1:11434", model: "m", fetch: m.fetch });
+    expect((await ai.plan("historia")).plan.acts).toHaveLength(2);
+    expect(m.asked[1]).toMatch(/no era válido \(/);
   });
   it("extrae el JavaScript aunque venga con vallas o etiquetas <script>", () => {
     expect(extractJs("Claro:\n```js\nconst a = 1;\n```\nListo")).toBe("const a = 1;");

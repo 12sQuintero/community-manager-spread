@@ -4,6 +4,7 @@ import { chat, type ChatRequest } from "./llm.js";
 import { chatStream, type StreamProgress } from "./llm-stream.js";
 import { stripThink } from "./think.js";
 import { WEBGL_SYSTEM, type WebglOptions } from "./webgl.js";
+import { normalizePlan } from "./webgl-plan.js";
 
 /**
  * Modo «por actos» de la sección WebGL, para historias largas que un modelo local no escribe bien de una vez:
@@ -40,7 +41,7 @@ export const ActPlan = z
     hashtags: z.array(z.string().max(40)).max(5).default([])
   })
   .refine(
-    (p) => p.acts[0]!.from === 0 && p.acts.every((a, i) => a.to > a.from && (i === 0 || a.from === p.acts[i - 1]!.to)),
+    (p) => p.acts[0]?.from === 0 && p.acts.every((a, i) => a.to > a.from && (i === 0 || a.from === p.acts[i - 1]!.to)),
     {
       message: "los actos deben ser contiguos y empezar en 0"
     }
@@ -161,11 +162,23 @@ export function actsClient(opts: WebglOptions, onProgress?: (p: StreamProgress) 
   };
   return {
     async plan(idea: string): Promise<{ plan: ActPlan; stats?: OllamaStats }> {
-      const r = await call(ACT_PLAN_SYSTEM, `Idea o guion de la persona:\n${idea}`, true, 4000);
-      const parsed = ActPlan.safeParse(planJson(r.content));
+      const ask = `Idea o guion de la persona:\n${idea}`;
+      const r = await call(ACT_PLAN_SYSTEM, ask, true, 4000);
+      // los detalles (listas largas, ids, tiempos, actos de más) se arreglan sin llamar al modelo
+      let parsed = ActPlan.safeParse(normalizePlan(planJson(r.content)));
+      if (parsed.success) return { plan: parsed.data, stats: r.stats };
+      // falta algo esencial (sin actores o sin actos): UNA segunda oportunidad diciéndole qué falló
+      const why = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+      const again = await call(
+        ACT_PLAN_SYSTEM,
+        `${ask}\n\nTu plan anterior no era válido (${why}). Devuelve el JSON completo corregido.`,
+        true,
+        4000
+      );
+      parsed = ActPlan.safeParse(normalizePlan(planJson(again.content)));
       if (!parsed.success)
         throw new AiError(`El plan por actos no es válido: ${parsed.error.issues[0]?.message ?? "JSON"}`, true);
-      return { plan: parsed.data, stats: r.stats };
+      return { plan: parsed.data, stats: again.stats };
     },
     async world(p: ActPlan, fix?: { code: string; errors: string[] }): Promise<string> {
       const ask = fix

@@ -78,7 +78,7 @@ coherencia. En vez de pedirle «trocea y envía las partes» con texto libre, el
 
 | Paso | Llamada | Qué devuelve | Qué hace nuestro código |
 | --- | --- | --- | --- |
-| 1. Plan | 1 (JSON) | actores con id, 2–6 actos contiguos con tiempos, acción y cámara, frases y efectos, datos para publicar | Lo valida (zod: actos contiguos desde 0, ids JavaScript, ≤ 40 s). |
+| 1. Plan | 1 (JSON; 2.ª solo si falta lo esencial) | actores con id, 2–6 actos contiguos con tiempos, acción y cámara, frases y efectos, datos para publicar | Lo **arregla con reglas** (`normalizePlan`: recorta listas, ids a camelCase sin acentos, une los actos seguidos más cortos si hay más de 6, recoloca tiempos contiguos y escala a 40 s) y lo valida; solo si faltan actores o actos vuelve a preguntar UNA vez diciendo qué falló. |
 | 2. Mundo | 1 | Fragmento JS que crea UNA vez todos los actores | Lo monta con la plantilla y lo prueba; si falla, corrige solo el mundo. |
 | 3. Actos | 1 por acto, en orden | `function actN(t, k)` (k = 0→1 en el acto) con el plan, el mundo y el acto anterior como contexto | Monta mundo + actos hechos y prueba; si falla, corrige **solo ese acto** (máx. 2). |
 
