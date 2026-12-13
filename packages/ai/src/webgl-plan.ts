@@ -23,8 +23,40 @@ export function jsId(v: unknown): string {
     .split(/[^A-Za-z0-9]+/)
     .filter(Boolean);
   const id = words.map((w, i) => (i === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1))).join("");
-  return (/^[a-z]/.test(id) ? id : `obj${id}`).slice(0, 31);
+  if (!id) return ""; // sin nombre: el actor se descarta
+  const out = (/^[a-z]/.test(id) ? id : `obj${id}`).slice(0, 31);
+  // nombres que ya usa la plantilla (o JavaScript): redeclararlos rompería el mundo con un SyntaxError
+  return RESERVED.has(out) ? `${out}Obj` : out;
 }
+const RESERVED = new Set([
+  "scene",
+  "camera",
+  "renderer",
+  "ctx",
+  "sun",
+  "W",
+  "H",
+  "THREE",
+  "clamp",
+  "lerp",
+  "ease",
+  "seg",
+  "voxel",
+  "mascot3d",
+  "text2d",
+  "drawScene",
+  "window",
+  "document",
+  "obj",
+  "let",
+  "const",
+  "var",
+  "function",
+  "class",
+  "new",
+  "this",
+  "return"
+]);
 
 /** Une los dos actos seguidos más cortos hasta que quedan `MAX_ACTS`. */
 function mergeActs(acts: Obj[]): Obj[] {

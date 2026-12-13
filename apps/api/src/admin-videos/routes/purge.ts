@@ -28,17 +28,23 @@ export function registerPurgeRoutes(app: FastifyInstance, config: Config, pool: 
           : `Solo se borran vídeos rechazados o fallidos (este está en ${r.status}).`
     });
   });
-  // todos los rechazados y fallidos de una vez
-  app.post("/v1/admin/videos/purge", async () => {
+  // todos los rechazados y fallidos de una vez; el fallo de uno (p. ej. permisos de un fichero) no corta los demás
+  app.post("/v1/admin/videos/purge", async (req) => {
     let count = 0;
     let freedBytes = 0;
+    const failed: string[] = [];
     for (const id of await purgeableIds(pool)) {
-      const r = await purgeVideo(config, pool, id);
-      if (r.ok) {
-        count++;
-        freedBytes += r.freedBytes;
+      try {
+        const r = await purgeVideo(config, pool, id);
+        if (r.ok) {
+          count++;
+          freedBytes += r.freedBytes;
+        }
+      } catch (e) {
+        failed.push(id);
+        req.log.warn({ id, error: (e as Error).message }, "borrado: no se pudo completar un vídeo");
       }
     }
-    return { count, freedBytes };
+    return { count, freedBytes, ...(failed.length ? { failed } : {}) };
   });
 }

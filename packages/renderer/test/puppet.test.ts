@@ -130,4 +130,18 @@ describe("marioneta 2D: actuación → nodo animado del motor nativo", () => {
       nodes.some((n) => ops(n).some(([a, v]) => a === 1 && v === 1) && ops(n).some(([a, v]) => a === 0 && v === 0))
     ).toBe(true);
   });
+
+  it("sin choques: el «no» con la cabeza va aparte del giro, y gesto y microexpresión esperan al cambio de emoción", () => {
+    const root = performPuppet(
+      { duration: 5, beats: [{ t: 1, mood: "angry", action: "shake", micro: "afraid" }], speech: [] },
+      at
+    );
+    const tw = tweens(root);
+    // el gesto empieza tras la transición de la emoción (0,2 s) y la microexpresión tras el gesto
+    expect(tw.some((t) => t.p === "x" && t.t === 18 && t.at === 1.2)).toBe(true);
+    expect(tw.some((t) => t.d === 0.012 && t.at === 1.8)).toBe(true);
+    // el nodo del «no» no es el de la cara (que mueve el giro)
+    const shaker = all(root).find((n) => (n.tw ?? []).some((t) => t.p === "x" && t.t === 18));
+    expect((shaker?.tw ?? []).some((t) => t.p === "x" && t.t === 0 && t.d === 0.35)).toBe(false);
+  });
 });

@@ -52,7 +52,8 @@ export const samePrompt = (s: string) =>
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9ñ]+/g, " ")
+    // letras y números de CUALQUIER alfabeto: un prompt en cirílico o con solo emojis no comparte caché con otro
+    .replace(/[^\p{L}\p{N}\p{Extended_Pictographic}]+/gu, " ")
     .trim();
 /** CSP de la vista previa: la página del modelo corre en un origen opaco (sandbox), sin red ni acceso al panel. */
 export const FRAME_CSP =
@@ -70,16 +71,17 @@ export const mp4 = (c: Ctx, id: string) => path.join(c.config.DATA_ROOT, "webgl"
 export const history = async (c: Ctx) => (await getSetting<Item[]>(c.pool, HISTORY)) ?? [];
 export const signed = (c: Ctx, kind: "frame" | "media", id: string) => {
   const exp = Math.floor(Date.now() / 1000) + 3600;
-  return `/webgl-${kind}/${id}${kind === "media" ? ".mp4" : ""}?exp=${exp}&sig=${c.sign(id, exp)}`;
+  // el tipo va dentro de la firma: un enlace de la vista previa no sirve para descargar el vídeo (ni al revés)
+  return `/webgl-${kind}/${id}${kind === "media" ? ".mp4" : ""}?exp=${exp}&sig=${c.sign(`${kind}:${id}`, exp)}`;
 };
-export const okSig = (c: Ctx, id: string, q: { exp?: string; sig?: string }) => {
+export const okSig = (c: Ctx, kind: "frame" | "media", id: string, q: { exp?: string; sig?: string }) => {
   const exp = Number(q.exp);
   return (
     ID.test(id) &&
     Number.isInteger(exp) &&
     exp >= Date.now() / 1000 &&
     typeof q.sig === "string" &&
-    safeEq(q.sig, c.sign(id, exp))
+    safeEq(q.sig, c.sign(`${kind}:${id}`, exp))
   );
 };
 

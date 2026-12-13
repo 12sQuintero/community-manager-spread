@@ -6,7 +6,7 @@ import type { N } from "../native/domain/plan.js";
 import { anim } from "../motion.js";
 import { act, armRest } from "./actions.js";
 import { EXPRESSIONS } from "./expressions.js";
-import { blinks, microFlash, moodBrowY, mouthTrack, poseMood, poseTurn, stateAt } from "./face.js";
+import { actionAt, blinks, microAt, microFlash, mouthTrack, poseMood, poseTurn, stateAt } from "./face.js";
 import { pathographs } from "./pathographs.js";
 import { buildRig, setAt0 } from "./rig.js";
 import { SKINS, type SkinName } from "./skins/index.js";
@@ -51,8 +51,8 @@ export function performPuppet(perf: Performance, at: PuppetPlacement): N {
     if (b.mood) poseMood(r, b.mood, b.t);
     // la emoción también tira de la mirada (la tristeza mira abajo, el asco aparta la vista)
     if (b.turn !== undefined || b.look || b.mood) poseTurn(r, s, b.t);
-    if (b.action) act(r, b.action, b.t, { turn: s.turn, browY: moodBrowY(s.mood), lid: EXPRESSIONS[s.mood].lid });
-    if (b.micro) microFlash(r, b.micro, s.mood, b.t + (b.action ? 0.5 : 0));
+    if (b.action) act(r, b.action, actionAt(b), { browY: EXPRESSIONS[s.mood].browY, lid: EXPRESSIONS[s.mood].lid });
+    if (b.micro) microFlash(r, b.micro, s.mood, microAt(b));
   }
   mouthTrack(r, sorted);
   return r.root;

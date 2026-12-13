@@ -5,7 +5,8 @@
  * bloqueando en cada pestaña. Sin uso durante `IDLE_MS`, el navegador se cierra y su perfil temporal se borra.
  */
 import type { Browser, BrowserContext } from "puppeteer-core";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -28,13 +29,36 @@ const ARGS: Record<Mode, string[]> = {
   gpu: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default"]
 };
 
+/**
+ * SIN RED a nivel de navegador (la intercepción de peticiones de cada pestaña no ve WebSocket ni las ventanas emergentes):
+ * todo va a un proxy inexistente, ningún nombre se resuelve, sin WebRTC por UDP ni tráfico de fondo.
+ */
+const NO_NETWORK = [
+  "--proxy-server=127.0.0.1:9",
+  "--proxy-bypass-list=<-loopback>",
+  "--host-resolver-rules=MAP * ~NOTFOUND",
+  "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+  "--disable-background-networking",
+  "--dns-prefetch-disable"
+];
+
 async function launchMode(exe: string, dir: string, mode: Mode): Promise<Browser> {
   const { default: puppeteer } = await import("puppeteer-core");
   return puppeteer.launch({
     executablePath: exe,
     headless: true,
     userDataDir: path.join(dir, `profile-${mode}`),
-    args: ["--no-sandbox", ...ARGS[mode], "--disable-extensions", "--mute-audio"]
+    // --disable-dev-shm-usage: en Docker /dev/shm es de 64 MB y varias pestañas grabando lo agotan
+    args: [
+      "--no-sandbox",
+      ...ARGS[mode],
+      ...NO_NETWORK,
+      "--disable-dev-shm-usage",
+      "--disable-extensions",
+      "--mute-audio"
+    ],
+    // una escena que se cuelga (bucle infinito en __render) no bloquea la grabación más de 60 s por llamada
+    protocolTimeout: 60_000
   });
 }
 
@@ -74,10 +98,16 @@ async function close(s: Shared) {
   await rm(s.dir, { recursive: true, force: true }).catch(() => undefined);
 }
 
-async function acquire(exe: string, gpu: boolean): Promise<Shared> {
-  if (shared && (shared.exe !== exe || shared.gpu !== gpu)) await close(shared);
+/** Toma el navegador compartido (lo crea SIN esperas antes de publicarlo: dos llamadas a la vez comparten el mismo). */
+function acquire(exe: string, gpu: boolean): Shared {
+  // otro navegador (otra ruta o modo GPU): el anterior se cierra cuando lo suelte quien lo esté usando
+  if (shared && (shared.exe !== exe || shared.gpu !== gpu)) {
+    const old = shared;
+    shared = undefined;
+    if (old.users <= 0) void close(old);
+  }
   if (!shared) {
-    const dir = await mkdtemp(path.join(os.tmpdir(), "webgl-chrome-"));
+    const dir = mkdtempSync(path.join(os.tmpdir(), "webgl-chrome-"));
     const s: Shared = {
       exe,
       gpu,
@@ -101,7 +131,9 @@ async function acquire(exe: string, gpu: boolean): Promise<Shared> {
 
 function release(s: Shared) {
   s.users--;
-  if (s.users <= 0 && shared === s) {
+  if (s.users > 0) return;
+  if (shared !== s) void close(s); // ya sustituido: se cierra al quedar libre
+  else {
     s.idle = setTimeout(() => void close(s), IDLE_MS);
     s.idle.unref();
   }
@@ -113,9 +145,13 @@ export async function withIsolatedContext<T>(
   gpu: boolean,
   fn: (ctx: BrowserContext) => Promise<T>
 ): Promise<T> {
-  const s = await acquire(exe, gpu);
+  const s = acquire(exe, gpu);
   try {
     const ctx = await (await s.browser).createBrowserContext();
+    // ventanas emergentes (window.open) de la escena: se cierran al nacer
+    ctx.on("targetcreated", (t) => {
+      if (t.opener()) void t.page().then((p) => p?.close().catch(() => undefined));
+    });
     try {
       return await fn(ctx);
     } finally {

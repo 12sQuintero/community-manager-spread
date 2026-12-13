@@ -30,7 +30,7 @@ pub fn eval(tws: &[Tween], t: f32) -> Props {
     let get = |name: &str, base: f32| -> f32 {
         let mut l: Vec<&Tween> = tws.iter().filter(|w| w.p == name).collect();
         if l.is_empty() { return base; }
-        l.sort_by(|a, b| a.at.partial_cmp(&b.at).unwrap());
+        l.sort_by(|a, b| a.at.total_cmp(&b.at)); // total_cmp: un tiempo NaN no hace entrar en pánico al render
         eval_prop(&l, t, base)
     };
     let s = get("s", 1.0);

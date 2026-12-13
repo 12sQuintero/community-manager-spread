@@ -84,13 +84,15 @@ function historyRoutes(c: Ctx) {
   c.app.delete<{ Params: { id: string } }>("/v1/admin/webgl/:id", async (req, reply) => {
     const { id } = req.params;
     if (!ID.test(id)) return reply.code(400).send({ error: "bad_id" });
+    const all = await history(c);
     await setSetting(
       c.pool,
       HISTORY,
-      (await history(c)).filter((x) => x.id !== id)
+      all.filter((x) => x.id !== id)
     );
     await setSetting(c.pool, htmlKey(id), null);
-    await rm(mp4(c, id), { force: true });
+    // si se pasó a «Vídeos» (articleId), ese MP4 es el vídeo publicable: no se borra aquí (se borra desde «Vídeos»)
+    if (!all.find((x) => x.id === id)?.articleId) await rm(mp4(c, id), { force: true });
     return { ok: true };
   });
 }
@@ -215,7 +217,7 @@ function generateRoute(c: Ctx) {
 function signedRoutes(c: Ctx) {
   type Q = { exp?: string; sig?: string };
   c.app.get<{ Params: { id: string }; Querystring: Q }>("/webgl-frame/:id", async (req, reply) => {
-    if (!okSig(c, req.params.id, req.query)) return reply.code(403).send({ error: "forbidden" });
+    if (!okSig(c, "frame", req.params.id, req.query)) return reply.code(403).send({ error: "forbidden" });
     const html = await getSetting<string>(c.pool, htmlKey(req.params.id));
     if (!html) return reply.code(404).send({ error: "not_found" });
     reply
@@ -231,7 +233,7 @@ function signedRoutes(c: Ctx) {
   });
   c.app.get<{ Params: { name: string }; Querystring: Q }>("/webgl-media/:name", async (req, reply) => {
     const id = req.params.name.replace(/\.mp4$/i, "");
-    if (!/\.mp4$/i.test(req.params.name) || !okSig(c, id, req.query))
+    if (!/\.mp4$/i.test(req.params.name) || !okSig(c, "media", id, req.query))
       return reply.code(403).send({ error: "forbidden" });
     const f = mp4(c, id);
     const s = await stat(f).catch(() => undefined);

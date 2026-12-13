@@ -93,6 +93,16 @@ export function poseMood(r: Rig, mood: Mood, at: number, d = 0.18) {
   }
 }
 
+/**
+ * Cuándo empieza cada cosa de un momento. El motor nativo deja ganar a la animación que EMPEZÓ antes si dos se solapan en la
+ * misma pieza, así que lo puntual va DESPUÉS del cambio de expresión: el gesto tras 0,2 s y la microexpresión tras el gesto.
+ */
+export const actionAt = (b: Beat) => b.t + (b.mood ? 0.2 : 0);
+export function microAt(b: Beat): number {
+  if (b.action) return actionAt(b) + 0.6;
+  return actionAt(b) + (b.mood ? 0.05 : 0);
+}
+
 /** Microexpresión: destello de otra emoción ≈ 1/20 s (0,06 s = 2 fotogramas a 30 fps) y vuelta a la vigente. */
 export function microFlash(r: Rig, flash: Mood, current: Mood, at: number) {
   poseMood(r, flash, at, 0.012);
@@ -145,15 +155,17 @@ export function mouthTrack(r: Rig, perf: Performance) {
   // lo involuntario manda sobre la palabra: microexpresión y mueca de dolor
   const over: { t: number; end: number; shape: MouthShape }[] = [];
   for (const b of perf.beats) {
-    if (b.micro) over.push({ t: b.t, end: b.t + MICRO_S, shape: EXPRESSIONS[b.micro].rest });
-    if (b.action === "wince") over.push({ t: b.t, end: b.t + 0.6, shape: "grimace" });
+    if (b.micro) over.push({ t: microAt(b), end: microAt(b) + MICRO_S, shape: EXPRESSIONS[b.micro].rest });
+    if (b.action === "wince") over.push({ t: actionAt(b), end: actionAt(b) + 0.6, shape: "grimace" });
   }
-  const covered = (t: number) => over.some((o) => t >= o.t && t < o.end);
+  const covered = (t: number, except?: (typeof over)[number]) =>
+    over.some((o) => o !== except && t >= o.t && t < o.end);
   const all = [
     ...events.filter((e) => !covered(e.t)),
     ...over.flatMap((o) => [
       { t: o.t, shape: o.shape },
-      { t: o.end, shape: rest(o.end) }
+      // al acabar una (p. ej. la microexpresión) no se pisa otra que siga activa (la mueca de dolor)
+      ...(covered(o.end, o) ? [] : [{ t: o.end, shape: rest(o.end) }])
     ])
   ].sort((a, b) => a.t - b.t);
   let cur: MouthShape = "smile";
@@ -163,5 +175,3 @@ export function mouthTrack(r: Rig, perf: Performance) {
     cur = e.shape;
   }
 }
-
-export const moodBrowY = (mood: Mood) => EXPRESSIONS[mood].browY[0];

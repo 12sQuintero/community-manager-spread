@@ -2971,3 +2971,37 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Qué:** dibujo separado de huesos y actuación (`puppet/skin.ts`, `puppet/skins/{pixel,gummy}.ts`); piel `pixel` (por defecto) a partir de la cuadrícula 9×14 del narrador, con sombreado y reflejo pixel, ojos 2×2 con brillo, cejas en escalón y 9 bocas en sub-píxeles; en pixel nada gira (`tilt` → desplazamiento; cejas por variantes; brazos rectos en reposo).
 - **Observado:** galería de las 10 expresiones en pixel sin píxeles girados (tristeza con cejas en escalón hacia el interior arriba, ira al revés, desprecio asimétrico); demo «emociones» en pixel: 23,8 s en 10,7 s; fotogramas revisados (sorpresa con salto, miedo con dientes, tristeza, calma, desprecio, triunfo con brazos en «V»). Test: todas las piezas con `crispEdges` y solo los brazos con giro.
 - **NOT_RUN:** opinión del público; brazos en los gestos todavía giran (se ven como sprite rotado).
+
+### V-321λ · Auditoría (seguridad y corrección) del trabajo reciente y arreglos
+
+- **Qué:** dos revisiones independientes (seguridad; corrección) de los últimos ~25 commits. Arreglado:
+  - **Red de las escenas del modelo:** WebSocket y `window.open` saltaban la intercepción por pestaña. Ahora Chrome arranca con proxy inexistente, sin resolución DNS, WebRTC solo por proxy y sin tráfico de fondo, y las ventanas emergentes se cierran.
+  - **Navegador compartido:** se creaba con una carrera que podía dejar Chromes huérfanos (ahora se crea sin esperas y un cambio de modo no cierra uno en uso). Lleva `--disable-dev-shm-usage` y `protocolTimeout` de 60 s.
+  - **FFmpeg de la grabación:** sin manejadores de error tumbaba la API (ENOENT/EPIPE) y podía colgar el trabajo. Ahora tiene manejadores, mata a FFmpeg si falla un fotograma y la espera de «drain» compite con el fin del proceso.
+  - **Borrado:** `REJECTED_RETENTION_DAYS` pasa a 0 por defecto (era irreversible al actualizar); el borrado en bloque sigue aunque falle uno; `size()` no sigue enlaces simbólicos; las rutas de recursos solo borran ficheros fuera del primer nivel.
+  - **Firmas:** los enlaces firmados de WebGL llevan el tipo (vista previa ≠ vídeo).
+  - **Borrado de escena WebGL:** ya no borra el MP4 que se pasó a «Vídeos».
+  - **Modo por actos y caché:** JSON escapado en `<script>`; la caché por prompt admite cualquier alfabeto; los ids de actores evitan nombres de la plantilla; la continuación solo «empieza de cero» si la respuesta arranca con el documento; los errores heredados no se piden a cada acto.
+  - **Marioneta:** el motor deja ganar a la animación que empezó antes. Por eso el «no» y el «sí» con la cabeza van en un grupo propio; gesto y microexpresión empiezan tras el cambio de emoción (0,2 s / +0,6 s); el segundo bote espera al asentamiento; el encogimiento de hombros mueve las cejas de cada lado (y sus variantes pixel); el fin de una microexpresión no tapa una mueca de dolor.
+  - **CPU del panel:** la primera lectura ya no es la media desde el arranque, y el valor se limita a 0–100.
+  - **Motor nativo:** `total_cmp` en vez de `unwrap` (un tiempo NaN no tumba el render). La palabra clave de los subtítulos crece en alto ×1,28 pero en ancho solo lo que cabe en el hueco (antes se montaba sobre las vecinas: «los18.810y»).
+- **Observado:**
+  - Test real con Chromium y un servidor local: WebSocket, `window.open`, fetch e img sin intercepción → 0 peticiones con el arreglo y 5 sin él.
+  - Tres usos simultáneos comparten un único proceso de Chrome.
+  - FFmpeg inexistente → error «ffmpeg: …» sin caída.
+  - Marioneta: «no» y microexpresión en sus instantes.
+  - 33 tests de Rust y la suite completa en verde.
+  - Vídeo del Ibex revisado fotograma a fotograma: la cifra golpea sin solaparse.
+- **NOT_RUN:** fugas por WebRTC/STUN o DNS-prefetch con red real de Docker; Chrome sin `--no-sandbox` (mover la grabación a un contenedor sin secretos ni red queda pendiente).
+
+### V-321μ · Vídeo «El Ibex salva los 19.000 puntos, pero pierde un 2,2% en la semana»
+
+- **Qué:** Short del formato del canal con la serie diaria real del IBEX 35 (Yahoo Finance, 23/10–11/12/2026) y la causa citada literalmente.
+- **Observado:**
+  - Cierres de Yahoo: 4/12 19.466,30 y 11/12 19.042,40, que dan −2,18 % semanal (redondeado −2,2 %).
+  - El viernes abrió en 18.938,70, tocó un mínimo de 18.810,10 y cayó −1,04 % frente a 19.242,70.
+  - Diario Financiero (11/12/2026) confirma la caída semanal del 2,18 %. Cita textual del analista de XTB: «La Reserva Federal ha vuelto a subir los tipos justo cuando las empresas que financian la expansión de la inteligencia artificial empiezan a acusar el encarecimiento del crédito».
+  - Valores: Repsol −4,21 %, Banco Sabadell −3,14 %, IAG +3,04 %.
+  - Teleceuta da los mismos niveles de apertura, mínimo y cierre.
+  - Vídeo 1080×1920 de 49 s con voz; enviado por Telegram.
+- **NOT_RUN:** publicación en redes.

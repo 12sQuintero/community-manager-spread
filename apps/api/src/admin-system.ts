@@ -29,19 +29,19 @@ const cpuTimes = (): Times =>
     },
     { idle: 0, total: 0 }
   );
-let lastCpu = cpuTimes();
+let lastCpu: Times | undefined; // la primera lectura mide una ventana corta, no todo el tiempo desde el arranque
 
 /** % de CPU desde la lectura anterior (la primera vez, en una ventana de 200 ms). */
 async function cpuPercent(): Promise<number> {
   let prev = lastCpu;
-  if (cpuTimes().total - prev.total <= 0) {
+  if (!prev || cpuTimes().total - prev.total <= 0) {
     prev = cpuTimes();
     await new Promise((r) => setTimeout(r, 200));
   }
   const now = cpuTimes();
   lastCpu = now;
   const total = now.total - prev.total;
-  return total > 0 ? Math.round(100 * (1 - (now.idle - prev.idle) / total)) : 0;
+  return total > 0 ? Math.min(100, Math.max(0, Math.round(100 * (1 - (now.idle - prev.idle) / total)))) : 0;
 }
 
 /** Fichero de cgroup v2 (memoria del contenedor) o "" si no existe. */

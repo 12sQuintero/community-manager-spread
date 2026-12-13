@@ -628,9 +628,13 @@ fn draw_self(p: &Prep, cv: &mut Pixmap, tf: Transform, a: f32, mask: Option<&Mas
                 let mut wtf = tf;
                 let pop = 0.45;
                 if wd.key && t >= s && t < s + pop {
-                    let k = 1.0 + 0.28 * (std::f32::consts::PI * (t - s) / pop).sin();
+                    // golpe: crece en ALTO todo (×1,28) pero en ANCHO solo lo que cabe en el hueco entre palabras (cada lado ≤ ≈ 8 % de
+                    // la altura del sprite): las palabras largas (cifras) ya no se montan sobre las vecinas
+                    let (ww, wh) = (wd.white.pm.width() as f32, wd.white.pm.height() as f32);
+                    let pulse = (std::f32::consts::PI * (t - s) / pop).sin();
+                    let (kx, ky) = (1.0 + (0.16 * wh / ww.max(1.0)).min(0.28) * pulse, 1.0 + 0.28 * pulse);
                     let (cx, cy) = (p.bx + wd.x + wd.white.pm.width() as f32 / wd.white.sc / 2.0 + wd.white.ox, p.by + wd.y + wd.white.pm.height() as f32 / wd.white.sc / 2.0 + wd.white.oy);
-                    wtf = tf.pre_translate(cx, cy).pre_scale(k, k).pre_translate(-cx, -cy);
+                    wtf = tf.pre_translate(cx, cy).pre_scale(kx, ky).pre_translate(-cx, -cy);
                 }
                 draw_sprite(cv, &wd.white, wtf, p.bx + wd.x, p.by + wd.y, a * white_a, mask);
                 if acc_a > 0.0 { draw_sprite(cv, &wd.acc, wtf, p.bx + wd.x, p.by + wd.y, a * acc_a, mask); }

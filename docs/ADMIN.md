@@ -163,7 +163,7 @@ Los vídeos rechazados o fallidos ocupan el volumen `cms_data` (MP4, audio, port
 | --- | --- | --- |
 | Uno | Pantalla del vídeo rechazado o fallido → «Eliminar definitivamente» | Ese vídeo |
 | Todos | «Vídeos» → «Eliminar rechazados y fallidos (N)» | Todos los rechazados y fallidos |
-| Automático | Worker, al arrancar y cada 6 h | Rechazados hace más de `REJECTED_RETENTION_DAYS` días (7 por defecto; 0 = nunca) |
+| Automático | Worker, al arrancar y cada 6 h | Rechazados hace más de `REJECTED_RETENTION_DAYS` días (0 por defecto = solo a mano; p. ej. 7 para activarlo: es irreversible) |
 
 Garantías (`packages/database/src/repo/purge.ts`, probadas contra PostgreSQL real): una sola transacción con el artículo
 bloqueado (`FOR UPDATE`); solo estados `REJECTED`/`FAILED`; si alguna publicación llegó a salir (`remote_id` o

@@ -37,15 +37,23 @@ function point(r: Rig, t: number) {
   tilt(r, r.torso, 0, t + 1.2, { d: 0.3 });
 }
 
-function shrug(r: Rig, t: number, browY: number) {
+/** Todas las cejas de un lado (la recta y, en pixel, sus variantes en escalón), para moverlas juntas. */
+const browsOf = (r: Rig, side: "L" | "R") =>
+  [`brow${side}`, `brow${side}_up`, `brow${side}_down`].map((k) => r.part[k]).filter((n) => !!n);
+
+function shrug(r: Rig, t: number, browY: [number, number]) {
   to(r.part.armL!, { rotation: 70 }, t, 0.18, "back.out(2)");
   to(r.part.armR!, { rotation: -70 }, t, 0.18, "back.out(2)");
   to(r.squash, { scaleY: 0.95, scaleX: 1.03 }, t, 0.18);
-  for (const b of [r.part.browL!, r.part.browR!]) to(b, { y: browY - 16 }, t, 0.15, "back.out(2)");
+  (["L", "R"] as const).forEach((side, i) => {
+    for (const b of browsOf(r, side)) to(b!, { y: browY[i]! - 16 }, t, 0.15, "back.out(2)");
+  });
   to(r.part.armL!, { rotation: armRest(r).L }, t + 0.8, 0.3);
   to(r.part.armR!, { rotation: armRest(r).R }, t + 0.8, 0.3);
   to(r.squash, { scaleY: 1, scaleX: 1 }, t + 0.8, 0.3, "back.out(2)");
-  for (const b of [r.part.browL!, r.part.browR!]) to(b, { y: browY }, t + 0.8, 0.25);
+  (["L", "R"] as const).forEach((side, i) => {
+    for (const b of browsOf(r, side)) to(b!, { y: browY[i]! }, t + 0.8, 0.25);
+  });
 }
 
 /** Triunfo: brazos arriba en «V», se yergue y da un bote. */
@@ -68,22 +76,22 @@ function wince(r: Rig, t: number) {
 
 function nod(r: Rig, t: number) {
   for (let i = 0; i < 2; i++) {
-    to(r.face, { y: 14 }, t + i * 0.3, 0.14, "power2.out");
-    to(r.face, { y: 0 }, t + i * 0.3 + 0.14, 0.16, "power2.inOut");
+    to(r.gesture, { y: 14 }, t + i * 0.3, 0.14, "power2.out");
+    to(r.gesture, { y: 0 }, t + i * 0.3 + 0.14, 0.16, "power2.inOut");
   }
 }
 
-function shake(r: Rig, t: number, turn: number) {
-  for (let i = 0; i < 4; i++) to(r.face, { x: turn * 44 + (i % 2 ? -18 : 18) }, t + i * 0.12, 0.12, "sine.inOut");
-  to(r.face, { x: turn * 44 }, t + 0.48, 0.15);
+function shake(r: Rig, t: number) {
+  for (let i = 0; i < 4; i++) to(r.gesture, { x: i % 2 ? -18 : 18 }, t + i * 0.12, 0.12, "sine.inOut");
+  to(r.gesture, { x: 0 }, t + 0.48, 0.15);
 }
 
 /** Aplica un gesto en el segundo t; `ctx` trae lo que el gesto necesita conservar (giro y cejas de la expresión vigente). */
-export function act(r: Rig, action: Action, t: number, ctx: { turn: number; browY: number; lid: number }) {
+export function act(r: Rig, action: Action, t: number, ctx: { browY: [number, number]; lid: number }) {
   if (action === "jump") hop(r, t, 170);
   else if (action === "bounce") {
     hop(r, t, 55, 0.6);
-    hop(r, t + 0.8, 45, 0.5);
+    hop(r, t + 1.2, 45, 0.5); // tras el asentamiento del primero (si se solapan, el motor deja ganar al que empezó antes)
   } else if (action === "wave") wave(r, t);
   else if (action === "point") point(r, t);
   else if (action === "shrug") shrug(r, t, ctx.browY);
@@ -92,5 +100,5 @@ export function act(r: Rig, action: Action, t: number, ctx: { turn: number; brow
   else if (action === "wince") {
     wince(r, t);
     for (const l of [r.lidL, r.lidR]) to(l, { scaleY: ctx.lid }, t + 0.6, 0.25);
-  } else shake(r, t, ctx.turn);
+  } else shake(r, t);
 }

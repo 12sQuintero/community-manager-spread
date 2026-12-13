@@ -86,9 +86,13 @@ function encoder(ffmpeg: string, fps: number, out: string) {
   );
   let err = "";
   ff.stderr.on("data", (d) => (err += String(d)));
-  const done = new Promise<void>((res, rej) =>
-    ff.on("close", (code) => (code === 0 ? res() : rej(new Error(`ffmpeg: ${err.slice(0, 300)}`))))
-  );
+  // sin estos manejadores, un FFMPEG_PATH erróneo (ENOENT) o un EPIPE si FFmpeg se cae tumbarían la API entera
+  ff.stdin.on("error", () => undefined);
+  const done = new Promise<void>((res, rej) => {
+    ff.on("error", (e) => rej(new Error(`ffmpeg: ${e.message}`)));
+    ff.on("close", (code) => (code === 0 ? res() : rej(new Error(`ffmpeg: ${err.slice(0, 300) || `código ${code}`}`))));
+  });
+  done.catch(() => undefined); // se espera más abajo; evita «unhandled rejection» si la grabación falla antes
   return { ff, done };
 }
 
@@ -168,21 +172,27 @@ async function captureIn(ctx: BrowserContext, html: string, out: string, o: Capt
     while (ready.has(next)) {
       const buf = ready.get(next)!;
       ready.delete(next++);
-      if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
+      // si FFmpeg muere mientras se espera «drain», `done` falla y corta la espera (antes se quedaba colgada)
+      if (!ff.stdin.write(buf)) await Promise.race([new Promise((r) => ff.stdin.once("drain", r)), done]);
     }
   };
   const t0 = Date.now();
-  await Promise.all(
-    tabs.map(async (tab, k) => {
-      for (let f = k; f < frames; f += TABS) {
-        const b64 = await tab.evaluate(frameAt, f / fps);
-        if (!b64) throw new Error("La página no tiene un canvas que grabar");
-        ready.set(f, Buffer.from(b64, "base64"));
-        await flush();
-      }
-    })
-  );
-  await flush();
+  try {
+    await Promise.all(
+      tabs.map(async (tab, k) => {
+        for (let f = k; f < frames; f += TABS) {
+          const b64 = await tab.evaluate(frameAt, f / fps);
+          if (!b64) throw new Error("La página no tiene un canvas que grabar");
+          ready.set(f, Buffer.from(b64, "base64"));
+          await flush();
+        }
+      })
+    );
+    await flush();
+  } catch (e) {
+    ff.kill("SIGKILL"); // nada de FFmpeg vivo con un MP4 a medias
+    throw e;
+  }
   if (process.env.CMS_PROF) console.log("PROF ms/fotograma", Math.round((Date.now() - t0) / frames));
   ff.stdin.end();
   await done;

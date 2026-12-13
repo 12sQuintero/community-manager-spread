@@ -51,17 +51,22 @@ export async function produceActs(prompt: string, opts: WebglOptions, emit: Emit
   let repairs = w.rounds;
   const acts: string[] = [];
   let errors = w.errors;
+  // errores que ya traía lo anterior (mundo o actos previos sin arreglar): no se le piden a cada acto nuevo, que solo
+  // gastaría llamadas al modelo intentando corregir lo que no es suyo
+  let known = new Set(w.errors);
   for (let i = 0; i < parts; i++) {
     label = { step: "act", part: i + 1, parts };
     const write = () => ai.act(plan, w.code, i, acts[i - 1]);
+    const prior = known;
     const a = await untilClean(
       await write().catch(write),
-      (c) => check(i + 1, w.code, [...acts, c]),
+      async (c) => (await check(i + 1, w.code, [...acts, c])).filter((e) => !prior.has(e)),
       (c, errs) => ai.act(plan, w.code, i, acts[i - 1], { code: c, errors: errs }),
       repair(i + 1)
     );
     repairs += a.rounds;
-    errors = a.errors;
+    errors = [...prior, ...a.errors];
+    known = new Set(errors);
     acts.push(a.code);
   }
   return { html: assembleActs(plan, w.code, acts), stats, repairs, errors, plan: summary(plan) };

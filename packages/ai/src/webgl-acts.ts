@@ -94,14 +94,17 @@ const CAPTIONS = `function __captions(t) {
   }
 }`;
 
+/** JSON seguro dentro de <script>: un «</script>» o «<!--» del modelo no puede cerrar la etiqueta ni romper la página. */
+const inlineJson = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
+
 /** Monta la página: plantilla + mundo + actos escritos + línea de tiempo (actos pasados en k = 1, el actual en su progreso). */
 export function assembleActs(plan: ActPlan, world: string, acts: string[]): string {
   const done = plan.acts.slice(0, acts.length);
   const end = done.at(-1)?.to ?? plan.duration;
   const zone = [
     `window.__duration = ${end};`,
-    `window.__audio = ${JSON.stringify({ lines: plan.lines.filter((l) => l.t < end), sfx: plan.sfx.filter((s) => s.t < end) })};`,
-    `window.__meta = ${JSON.stringify({ title: plan.title, description: plan.description, hashtags: plan.hashtags })};`,
+    `window.__audio = ${inlineJson({ lines: plan.lines.filter((l) => l.t < end), sfx: plan.sfx.filter((s) => s.t < end) })};`,
+    `window.__meta = ${inlineJson({ title: plan.title, description: plan.description, hashtags: plan.hashtags })};`,
     "// ----- MUNDO -----",
     world,
     ...acts.map((a, i) => `// ----- ACTO ${i + 1} -----\n${a}`),

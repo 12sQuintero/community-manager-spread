@@ -156,6 +156,8 @@ export function extractHtml(raw: string): string | undefined {
 }
 
 const HTML_START = /<!doctype html|<html[\s>]/i;
+/** La continuación «empieza de cero» solo si ARRANCA con el documento (un «<html» citado en medio no descarta lo anterior). */
+const STARTS_HTML = /^\s*(?:<!doctype html|<html[\s>])/i;
 const MAX_CONTINUES = 2;
 const CONTINUE =
   "La respuesta se cortó por longitud. Continúa EXACTAMENTE desde el último carácter que escribiste, sin repetir nada, sin explicaciones ni vallas de código, hasta cerrar con </html>.";
@@ -163,7 +165,7 @@ const CONTINUE =
 /** Une una respuesta cortada con su continuación: quita vallas, el solape si el modelo repite el final, o usa la nueva si empezó de cero. */
 export function joinContinuation(prev: string, next: string): string {
   const n = stripThink(next).replace(/```(?:html)?/gi, "");
-  if (HTML_START.test(n)) return n;
+  if (STARTS_HTML.test(n)) return n;
   for (let k = Math.min(200, n.length); k >= 20; k--) if (prev.endsWith(n.slice(0, k))) return prev + n.slice(k);
   return prev + n;
 }

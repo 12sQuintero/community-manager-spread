@@ -24,7 +24,8 @@ const KIND: Partial<Record<Mood, Kind>> = {
 
 /** Temblor fino (≈ 10 Hz, ±2,2°) durante una palabra. */
 function tremble(r: Rig, from: number, to_: number) {
-  for (let t = from, i = 0; t < to_; t += 0.05, i++) tilt(r, r.tic, i % 2 ? -2.2 : 2.2, t, { d: 0.05, ease: "sine.inOut" });
+  for (let t = from, i = 0; t < to_; t += 0.05, i++)
+    tilt(r, r.tic, i % 2 ? -2.2 : 2.2, t, { d: 0.05, ease: "sine.inOut" });
   tilt(r, r.tic, 0, to_, { d: 0.08 });
 }
 
