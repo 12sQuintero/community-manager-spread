@@ -1,5 +1,6 @@
 /** Tipos de las escenas planificadas (los comparten los dos motores). */
 import type { ChartSync } from "../native/domain/chart-reveal.js";
+import type { SourceMention } from "../native/domain/context-mention.js";
 import type { ScoreData } from "./score.js";
 export type { ScoreData };
 import type { Mood, Pal, TransitionName } from "../design.js";
@@ -27,8 +28,10 @@ export type Layout =
   | "score"
   | "indic"
   | "quake"
-  // fecha dicha en el guion: calendario con el día marcado
+  // internas del contexto: fecha dicha (calendario), fuente citada (publicación) y moneda nombrada (dinero)
   | "date"
+  | "source"
+  | "money"
   | "map"
   | "concept"
   | "local"
@@ -289,8 +292,10 @@ export interface PlannedScene {
   art?: ArtResult;
   chart?: ChartSeries;
   score?: ScoreData;
-  /** Fecha dicha (ISO) para la escena «date». */
+  /** Fecha dicha (ISO), fuente citada y símbolo de la moneda para las escenas «date», «source» y «money». */
   date?: string;
+  source?: SourceMention;
+  money?: string;
   indicator?: IndicatorScene;
   quake?: QuakeScene;
   /** Concepto de bolsa ilustrado (id del registro y rótulo literal del texto). Solo motor nativo. */

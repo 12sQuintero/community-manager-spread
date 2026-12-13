@@ -18,11 +18,19 @@ import type { chooseScenes } from "./scene-specs.js";
 import { alternateDataContext, spokenClauses } from "./data-context.js";
 import { chartSync } from "./chart-sync.js";
 import { dateMention } from "../../domain/date-mention.js";
+import { currencyMention, sourceMention } from "../../domain/context-mention.js";
 
-/** Escena de calendario para una fecha dicha en el texto (ver date-mention.ts); undefined si no dice ninguna. */
-function dateScene(text: string, ref: string): Omit<PlannedScene, "start" | "end"> | undefined {
+/**
+ * Escena propia de lo que se menciona en un texto de contexto: la FUENTE citada (publicación modelada), una FECHA (calendario) o
+ * una MONEDA (dinero); undefined si no menciona nada de eso. Ver date-mention.ts y context-mention.ts.
+ */
+function mentionScene(text: string, ref: string): Omit<PlannedScene, "start" | "end"> | undefined {
+  const source = sourceMention(text);
+  if (source) return { layout: "source", icons: [], source };
   const iso = dateMention(text, ref);
-  return iso ? { layout: "date", icons: [], date: iso } : undefined;
+  if (iso) return { layout: "date", icons: [], date: iso };
+  const money = currencyMention(text);
+  return money ? { layout: "money", icons: [], money } : undefined;
 }
 
 export function planTimeline(
@@ -99,7 +107,8 @@ export function planTimeline(
         }
       }
       // una fecha dicha («el 3 de diciembre») se enseña en el calendario, con el día marcado
-      const dt = span >= 2.5 ? dateScene(sentence, i.market?.asOf ?? new Date().toISOString().slice(0, 10)) : undefined;
+      const dt =
+        span >= 2.5 ? mentionScene(sentence, i.market?.asOf ?? new Date().toISOString().slice(0, 10)) : undefined;
       if (dt) return dt;
       const g = inferScenes(sentence, { language: lang, category: cat, location: i.location })
         .map((x) => normalizeScene(x))
@@ -233,7 +242,7 @@ export function planTimeline(
       names,
       chart: { lo: Math.min(...m.points), hi: Math.max(...m.points), changePct: m.changePct },
       infer: (text) =>
-        dateScene(text, m.asOf) ??
+        mentionScene(text, m.asOf) ??
         (inferScenes(text, { language: lang, category: cat, location: i.location })
           .map((x) => normalizeScene(x))
           .find((x): x is SceneBase => !!x) as Omit<PlannedScene, "start" | "end"> | undefined)

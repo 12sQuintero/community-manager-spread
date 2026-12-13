@@ -3130,3 +3130,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Qué:** a petición del usuario, escena «date»: cuando la voz dice una fecha en un tramo de contexto, hoja del mes con el día marcado con impacto (sello que cae + anillo que late).
 - **Observado:** vídeo del peso: «el 3 de diciembre» (18,5 s) → «DICIEMBRE DE 2026» con el 3 marcado en dorado y el resto atenuado (fotogramas 17,5–20,5 s). Tests: lectura de fechas (sin año → año de referencia o el anterior; «31 de febrero» y «un 3 por ciento» no son fechas) y el plan con la hoja completa y el día en negrita. Enviado por Telegram.
 - **NOT_RUN:** fechas en otros idiomas (solo español) y expresiones relativas («ayer», «el viernes»).
+
+### V-321ω5 · Publicación citada modelada y dinero cayendo
+
+- **Qué:** a petición del usuario, dos escenas de contexto nuevas: «source» (periódico o informe con el nombre literal de la fuente que cita la voz) y «money» (moneda con su símbolo y billetes cayendo cuando se nombra una divisa).
+- **Observado:** vídeo del peso por fotogramas: «Según The Rio Times» → periódico con la cabecera «The Rio Times» y una línea subrayada; «el 3 de diciembre» → calendario; «un dólar más fuerte» → moneda «$» girando y billetes cayendo; «la caída del peso» → «$». Primer intento: la expresión regular no reconocía «Según» con mayúscula ni «el análisis de XTB» (corregido). Tests de detección (prensa/informe, sin nombre propio → nada; primera moneda nombrada) y del plan. Enviado por Telegram.
+- **NOT_RUN:** logotipo real de la cabecera (se usa solo el nombre, en letra del canal); otras monedas más allá de dólar, euro, libra, yen, bolívar, real y peso.

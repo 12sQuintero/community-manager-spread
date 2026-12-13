@@ -265,6 +265,17 @@ como un sello, con un anillo que late; los demás días se atenúan. Sin año di
 no ha llegado); fechas imposibles no cuentan. En las frases de datos manda el gráfico. Código: `native/domain/date-mention.ts` y
 `layouts/narrative/date.ts` (escena «date», interna: el modelo no puede pedirla).
 
+## Publicación citada y dinero (escenas de contexto)
+
+- **Fuente citada** («según The Rio Times», «según el análisis de XTB», «de acuerdo con el Banco de España»): escena «source», una
+  publicación modelada con el NOMBRE LITERAL de la fuente en la cabecera: un periódico (doble filete, columnas, hueco de foto) si el
+  nombre es de prensa, o un informe si no lo es. El texto son barras: no se inventa ningún titular. Un rotulador subraya una línea.
+- **Moneda nombrada** («un dólar más fuerte», «el euro», «el bolívar»): escena «money», una moneda con su símbolo que gira sobre su
+  canto y billetes con ese símbolo que caen detrás.
+
+Prioridad en un tramo de contexto: fuente → fecha (calendario) → moneda → iconos. En las frases de datos manda el gráfico.
+Código: `native/domain/context-mention.ts`, `layouts/narrative/source.ts` y `money.ts` (escenas internas: el modelo no las pide).
+
 ## Panel de empresas (logotipo + gráfico al nombrarlas)
 
 `companies` (`CompanyCard[]`) en `buildNativePlan`: cuando la noticia nombra varias empresas, cada una entra en un panel sobre la escena en el
