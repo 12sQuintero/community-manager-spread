@@ -4,7 +4,7 @@ import { $, ICONS, dialog, el, svg, toast } from "../core/dom.js";
 import { applyPrefs, cycleTheme, prefs, toggleKeys } from "../core/prefs.js";
 import { LABEL, NAV, badge, badges, deepLink, go, onRender, setBadge, setRoute } from "../core/router.js";
 import { store, ui } from "../core/state.js";
-import { modelsUi } from "../features/shared/index.js";
+import { modelsUi, systemUi } from "../features/shared/index.js";
 import { views } from "./views.js";
 
 export function buildNav() {
@@ -182,6 +182,7 @@ export async function render({ focus = false } = {}) {
   for (const id of ["logout", "btn-palette", "btn-keys", "btn-theme", "btn-help"])
     $(`#${id}`).hidden = !ui.key && id !== "btn-theme";
   modelsUi.start();
+  systemUi.start();
   $("#app").classList.toggle("nokey", !ui.key);
   side.hidden = !ui.key;
   $("#btn-theme").hidden = false;

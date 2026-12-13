@@ -68,13 +68,14 @@ function text2d(str, x, y, size, color, alpha) {
   ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 12; ctx.fillText(str, x, y); ctx.restore();
 }
 const THREE_OK = typeof THREE !== "undefined";
-// al grabar (__cmsCapture) se dibuja a 720×1280 sin antialias: WebGL va por CPU en el servidor y así tarda la mitad
+// al grabar (__cmsCapture) se dibuja a CAPTURE_W (por defecto 720×1280) y sin antialias; FFmpeg lo escala a 1080×1920
 const CAPTURE = window.__cmsCapture === true;
+const CAPTURE_W = Number(window.__cmsCaptureW) || 720; // ancho de dibujo al grabar (lo fija el sistema)
 const renderer = THREE_OK ? new THREE.WebGLRenderer({ canvas: document.getElementById("stage"), antialias: !CAPTURE, preserveDrawingBuffer: true }) : null;
 const scene = THREE_OK ? new THREE.Scene() : null;
 const camera = THREE_OK ? new THREE.PerspectiveCamera(40, W / H, 0.1, 200) : null;
 if (THREE_OK) {
-  renderer.setSize(CAPTURE ? 720 : W, CAPTURE ? 1280 : H, false);
+  renderer.setSize(CAPTURE ? CAPTURE_W : W, CAPTURE ? Math.round((CAPTURE_W * 16) / 9) : H, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   scene.background = new THREE.Color(0x0b0e14);

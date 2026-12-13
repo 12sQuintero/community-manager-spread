@@ -10,24 +10,62 @@ import os from "node:os";
 import path from "node:path";
 
 const IDLE_MS = 5 * 60_000;
-type Shared = { exe: string; dir: string; browser: Promise<Browser>; users: number; idle?: NodeJS.Timeout };
+type Mode = "gpu" | "cpu";
+type Shared = {
+  exe: string;
+  gpu: boolean;
+  dir: string;
+  browser: Promise<Browser>;
+  mode: Mode;
+  users: number;
+  idle?: NodeJS.Timeout;
+};
 let shared: Shared | undefined;
 
-async function launch(exe: string, dir: string): Promise<Browser> {
+/** WebGL por CPU (SwiftShader, igual en cualquier máquina) o por la GPU del equipo (mucho más rápido si la hay). */
+const ARGS: Record<Mode, string[]> = {
+  cpu: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  gpu: ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=default"]
+};
+
+async function launchMode(exe: string, dir: string, mode: Mode): Promise<Browser> {
   const { default: puppeteer } = await import("puppeteer-core");
   return puppeteer.launch({
     executablePath: exe,
     headless: true,
-    userDataDir: path.join(dir, "profile"),
-    args: [
-      "--no-sandbox",
-      "--use-gl=angle",
-      "--use-angle=swiftshader",
-      "--enable-unsafe-swiftshader",
-      "--disable-extensions",
-      "--mute-audio"
-    ]
+    userDataDir: path.join(dir, `profile-${mode}`),
+    args: ["--no-sandbox", ...ARGS[mode], "--disable-extensions", "--mute-audio"]
   });
+}
+
+/** Nombre del dibujador WebGL 2 que ve una página («SwiftShader…», «ANGLE (NVIDIA…)»…), o "" si no hay WebGL 2. */
+export async function webglRenderer(b: Browser): Promise<string> {
+  const ctx = await b.createBrowserContext();
+  try {
+    const page = await ctx.newPage();
+    return await page.evaluate(() => {
+      const gl = document.createElement("canvas").getContext("webgl2");
+      if (!gl) return "";
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    });
+  } finally {
+    await ctx.close().catch(() => undefined);
+  }
+}
+
+/** Con `gpu`, comprueba que WebGL va por GPU de verdad; si no (Docker, sin drivers, por software), vuelve a SwiftShader. */
+async function launch(s: Shared): Promise<Browser> {
+  if (!s.gpu) return launchMode(s.exe, s.dir, "cpu");
+  const b = await launchMode(s.exe, s.dir, "gpu").catch(() => undefined);
+  const name = b ? await webglRenderer(b).catch(() => "") : "";
+  if (b && name && !/swiftshader|llvmpipe|software|basic render/i.test(name)) {
+    s.mode = "gpu";
+    return b;
+  }
+  await b?.close().catch(() => undefined);
+  console.warn(`WebGL: no hay GPU utilizable (${name || "sin WebGL 2"}); se graba por CPU (SwiftShader).`);
+  return launchMode(s.exe, s.dir, "cpu");
 }
 
 async function close(s: Shared) {
@@ -36,11 +74,19 @@ async function close(s: Shared) {
   await rm(s.dir, { recursive: true, force: true }).catch(() => undefined);
 }
 
-async function acquire(exe: string): Promise<Shared> {
-  if (shared && shared.exe !== exe) await close(shared);
+async function acquire(exe: string, gpu: boolean): Promise<Shared> {
+  if (shared && (shared.exe !== exe || shared.gpu !== gpu)) await close(shared);
   if (!shared) {
     const dir = await mkdtemp(path.join(os.tmpdir(), "webgl-chrome-"));
-    const s: Shared = { exe, dir, browser: launch(exe, dir), users: 0 };
+    const s: Shared = {
+      exe,
+      gpu,
+      dir,
+      browser: Promise.resolve(undefined as unknown as Browser),
+      mode: "cpu",
+      users: 0
+    };
+    s.browser = launch(s);
     shared = s;
     // si el navegador muere (o no arranca), la próxima vez se lanza otro
     s.browser.then(
@@ -62,8 +108,12 @@ function release(s: Shared) {
 }
 
 /** Ejecuta `fn` en un contexto de incógnito nuevo del navegador compartido; el contexto se cierra siempre al terminar. */
-export async function withIsolatedContext<T>(exe: string, fn: (ctx: BrowserContext) => Promise<T>): Promise<T> {
-  const s = await acquire(exe);
+export async function withIsolatedContext<T>(
+  exe: string,
+  gpu: boolean,
+  fn: (ctx: BrowserContext) => Promise<T>
+): Promise<T> {
+  const s = await acquire(exe, gpu);
   try {
     const ctx = await (await s.browser).createBrowserContext();
     try {
@@ -80,3 +130,6 @@ export async function withIsolatedContext<T>(exe: string, fn: (ctx: BrowserConte
 export async function closeWebglBrowser(): Promise<void> {
   if (shared) await close(shared);
 }
+
+/** Modo real del navegador compartido ("gpu" o "cpu"), para informar en el panel y en los registros. */
+export const webglMode = (): Mode | undefined => shared?.mode;

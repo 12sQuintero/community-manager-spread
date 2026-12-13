@@ -251,6 +251,13 @@ const Schema = z
     /** Cada cuántos minutos el worker pide a las redes las métricas de audiencia (vistas, tiempo medio, curva de retención). 0 = nunca. */
     METRICS_INTERVAL_MIN: z.coerce.number().int().min(0).max(10080).default(360),
     /** Días que se guardan los vídeos RECHAZADOS antes de borrarlos por completo (base de datos y ficheros). 0 = nunca (solo a mano). */
+    /** Sección WebGL: grabar con la GPU del equipo (solo fuera de Docker o con GPU expuesta); si no funciona, vuelve a CPU solo. */
+    WEBGL_GPU: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
+    /** Ancho al que dibuja el 3D al grabar (FFmpeg escala a 1080×1920). Medido de punta a punta: 540 = −6 % de tiempo frente a 720, algo menos nítido. */
+    WEBGL_CAPTURE_WIDTH: z.coerce.number().int().min(360).max(1080).default(720),
     REJECTED_RETENTION_DAYS: z.coerce.number().int().min(0).max(3650).default(7),
     /** Clips de vídeo ilustrativos (Pixabay con clave; NASA sin clave para ciencia/espacio) en lugar del icono de una escena «hero». */
     CLIPS_ENABLED: z

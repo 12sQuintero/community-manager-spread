@@ -54,6 +54,12 @@ actos, que prueba cada parte). Fotogramas en JPEG 0,95 en vez de PNG (511 → 10
 sin ganancia de tiempo medible (129–132 ms/fotograma): el 85 % del fotograma es el dibujo WebGL por CPU. Pestañas de grabación:
 la mitad de los núcleos (2–6). Ojo: en Docker Chrome tampoco usa la GPU del equipo, así que allí también dibuja por CPU.
 
+Resolución del 3D al grabar (`WEBGL_CAPTURE_WIDTH`, 720 por defecto): aislado, 720 → 540 parecía −30 %, pero de punta a
+punta (35 s, 840 fotogramas, 2 pestañas con la CPU saturada) fue 131 → 123 ms/fotograma (−6 %), así que se queda en 720 por
+nitidez. **GPU real** (`WEBGL_GPU=true`, instalación sin Docker con GPU): no se fuerza SwiftShader; al arrancar se comprueba
+qué dibuja WebGL 2 y, si es por software o no hay WebGL 2, vuelve a CPU sola con un aviso (comprobado sin GPU: +2 s la primera
+vez). No medido con GPU real.
+
 Mascota «?» con `InstancedMesh` (4 mallas en vez de 75 cubos): las llamadas de dibujo de la escena de prueba bajan de 119 a 26
 por fotograma, con la imagen igual (PSNR medio 50 dB), pero el tiempo de grabación no cambia (132/140 → 133/138 ms en dos rondas):
 sin GPU manda el rasterizado de píxeles, no el número de mallas. Se mantiene porque no cuesta nada y con GPU real (o con muchas

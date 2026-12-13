@@ -139,11 +139,12 @@ async function produce(c: Ctx, body: z.infer<typeof Body>, emit: Emit = () => un
   // por actos solo al crear: iterar una versión ya montada se hace sobre la página entera
   const acts = body.mode === "acts" && !previous;
   const r = acts
-    ? await produceActs(body.prompt, opts, emit)
+    ? await produceActs(body.prompt, opts, emit, config.WEBGL_GPU)
     : await selfRepair(
         await generateWebglScene(body.prompt, opts, previous, (p) => emit({ step: "model", round: 0, ...p })),
         opts,
-        emit
+        emit,
+        config.WEBGL_GPU
       );
   const item: Item = {
     id: randomUUID(),
@@ -247,12 +248,13 @@ function signedRoutes(c: Ctx) {
 async function selfRepair(
   first: { html: string; stats?: unknown },
   opts: Parameters<typeof generateWebglScene>[1],
-  emit: Emit = () => undefined
+  emit: Emit = () => undefined,
+  gpu = false
 ) {
   let cur = first;
   const probe = async (round: number) => {
     emit({ step: "probe", round });
-    return probeWebgl(cur.html);
+    return probeWebgl(cur.html, { gpu });
   };
   let errors = webglChrome() ? await probe(0) : [];
   let repairs = 0;

@@ -18,6 +18,10 @@ export interface CaptureOptions {
   /** Navegador (Chrome/Chromium). Por defecto: el de la imagen Docker (`HYPERFRAMES=true`) o `CHROME_PATH`. */
   chrome?: string;
   maxSeconds?: number;
+  /** Ancho al que dibuja el 3D al grabar (360–1080; FFmpeg escala a 1080×1920). Medido de punta a punta: 720 → 540 = −6 % (la CPU ya va saturada). */
+  captureWidth?: number;
+  /** Usar la GPU del equipo en vez de SwiftShader (CPU); si no hay WebGL por GPU, se vuelve a CPU sola. */
+  gpu?: boolean;
 }
 
 export const webglChrome = (): string | undefined => chromeFromImage()?.exe ?? process.env.CHROME_PATH;
@@ -26,17 +30,19 @@ type Win = { __frozen?: boolean; __render: (t: number) => void; __duration?: unk
 
 /**
  * Pestaña aislada: TODA petición de red se bloquea (solo la propia página en memoria). `capture` marca la grabación antes de que corra la
- * escena: la plantilla 3D dibuja entonces a 720×1280 y sin antialias (WebGL por CPU: ≈ 2× más rápido; FFmpeg escala a 1080×1920).
+ * escena: la plantilla 3D dibuja entonces a `captureWidth` (por defecto 720) y sin antialias; FFmpeg escala a 1080×1920.
  */
-async function isolatedTab(ctx: BrowserContext, capture = false) {
+async function isolatedTab(ctx: BrowserContext, captureWidth = 0) {
   const page = await ctx.newPage();
   await page.setViewport({ width: 540, height: 960 });
   await page.setRequestInterception(true);
   page.on("request", (r) => void (r.url().startsWith("data:") ? r.continue() : r.abort("blockedbyclient")));
-  if (capture)
-    await page.evaluateOnNewDocument(() => {
-      (window as unknown as { __cmsCapture: boolean }).__cmsCapture = true;
-    });
+  if (captureWidth)
+    await page.evaluateOnNewDocument((w: number) => {
+      const win = window as unknown as { __cmsCapture: boolean; __cmsCaptureW: number };
+      win.__cmsCapture = true;
+      win.__cmsCaptureW = w;
+    }, captureWidth);
   return page;
 }
 
@@ -122,7 +128,7 @@ export async function captureWebgl(html: string, out: string, o: CaptureOptions 
   const exe = o.chrome ?? webglChrome();
   if (!exe)
     throw new Error("No hay navegador para grabar: construye la imagen con HYPERFRAMES=true o define CHROME_PATH");
-  return withIsolatedContext(exe, (ctx) => captureIn(ctx, html, out, o));
+  return withIsolatedContext(exe, !!o.gpu, (ctx) => captureIn(ctx, html, out, o));
 }
 
 async function captureIn(ctx: BrowserContext, html: string, out: string, o: CaptureOptions): Promise<CaptureResult> {
@@ -149,7 +155,7 @@ async function captureIn(ctx: BrowserContext, html: string, out: string, o: Capt
   // pestañas de grabación (modo rápido) con la misma página; la primera solo sirvió para validar y leer el guion
   const tabs = await Promise.all(
     Array.from({ length: TABS }, async () => {
-      const t = await isolatedTab(ctx, true);
+      const t = await isolatedTab(ctx, Math.min(1080, Math.max(360, Math.round(o.captureWidth ?? 720))));
       await t.setContent(src, { waitUntil: "load", timeout: 20_000 });
       await t.waitForFunction(() => typeof (window as unknown as Win).__render === "function", { timeout: 15_000 });
       return t;
@@ -197,10 +203,10 @@ export const saveHtml = (file: string, html: string) => writeFile(file, html, "u
  * Prueba la página sin grabar: la carga aislada, comprueba el contrato y dibuja 3 instantes (inicio, mitad, final). Devuelve los
  * errores de JavaScript encontrados (vacío = válida). Sirve para que el modelo corrija su propio código antes de enseñarlo.
  */
-export async function probeWebgl(html: string, o: { chrome?: string } = {}): Promise<string[]> {
+export async function probeWebgl(html: string, o: { chrome?: string; gpu?: boolean } = {}): Promise<string[]> {
   const exe = o.chrome ?? webglChrome();
   if (!exe) return [];
-  return withIsolatedContext(exe, (ctx) => probeIn(ctx, html));
+  return withIsolatedContext(exe, !!o.gpu, (ctx) => probeIn(ctx, html));
 }
 
 async function probeIn(ctx: BrowserContext, html: string): Promise<string[]> {

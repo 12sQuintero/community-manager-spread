@@ -3386,6 +3386,49 @@ ul.cal li {
   padding: 14px;
 }
 
+/* uso de recursos del servidor en la cabecera: CPU, RAM, GPU y VRAM con barrita (verde < 70 %, ámbar < 90 %, rojo) */
+.sysbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.schip {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  column-gap: 5px;
+  align-items: baseline;
+  font-size: 0.82rem;
+  line-height: 1.1;
+}
+.schip small {
+  color: var(--dim, #888);
+}
+.sbar {
+  grid-column: 1 / -1;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  overflow: hidden;
+}
+.sfill {
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  background: #2fd39a;
+}
+.sfill.warn {
+  background: #f2b84b;
+}
+.sfill.bad {
+  background: #ef5b5b;
+}
+@media (max-width: 900px) {
+  .sysbar {
+    display: none;
+  }
+}
+
 /* indicador permanente del estado de los modelos (cabecera) */
 .mchip {
   display: inline-flex;

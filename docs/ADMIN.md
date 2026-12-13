@@ -124,6 +124,11 @@ El panel se usa en pantallas desde 320 px: sin desbordes horizontales en ninguna
 ## Estado de los modelos
 En la cabecera hay un indicador (`Modelo conectado` / `Modelo desconectado` / `Modelo: clave rechazada` / `Modelo sin configurar`) que se comprueba solo cada 20 s mientras la pestaña está visible (como la comprobación de `dev.ps1`). Al pulsarlo se abre el detalle: modelo de lenguaje (Ollama, llama-server, LM Studio o Strata: servidor, dirección, latencia y si hay clave de API; nunca se muestra su valor) y modelo de profundidad del «parallax» (opcional; solo el nombre del archivo). La consulta es ligera: lista los modelos del servidor, no carga nada ni gasta tokens. Ruta: `GET /v1/admin/models/status`.
 
+Junto al indicador del modelo, **uso de recursos** (cada 5 s con la pestaña visible; `GET /v1/admin/system/usage`, en caché
+2 s): CPU, RAM (la del contenedor si tiene límite) y, si existe `nvidia-smi`, uso de GPU y VRAM. Sin `nvidia-smi` (p. ej. en
+Docker), la VRAM que muestra es la del modelo cargado según Ollama (`/api/ps`: cuánto del modelo está en la GPU). Colores:
+verde < 70 %, ámbar < 90 %, rojo desde 90 %. Se oculta en pantallas de menos de 900 px.
+
 Un `401/403` se distingue de «caído»: con Strata significa que su clave de API se renovó y la de `docker.env`/`.env` quedó vieja; el aviso explica cómo sincronizarla (`scripts\start-system.ps1`).
 
 

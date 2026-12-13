@@ -28,7 +28,7 @@ async function untilClean(
  * Modo «por actos» (historias largas): plan JSON → mundo → un acto por llamada, en secuencia. Cada parte se prueba montada
  * con las anteriores en el navegador aislado y se corrige sola; nuestro código monta la página final (`assembleActs`).
  */
-export async function produceActs(prompt: string, opts: WebglOptions, emit: Emit) {
+export async function produceActs(prompt: string, opts: WebglOptions, emit: Emit, gpu = false) {
   let label: Record<string, unknown> = { step: "plan" };
   const ai = actsClient(opts, (p) => emit({ ...label, ...p }));
   const { plan, stats } = await ai.plan(prompt);
@@ -36,7 +36,7 @@ export async function produceActs(prompt: string, opts: WebglOptions, emit: Emit
   const chrome = !!webglChrome();
   const check = (part: number, world: string, acts: string[]) => {
     emit({ step: "probe", part, parts });
-    return chrome ? probeWebgl(assembleActs(plan, world, acts)) : Promise.resolve([]);
+    return chrome ? probeWebgl(assembleActs(plan, world, acts), { gpu }) : Promise.resolve([]);
   };
   const repair = (part: number) => (round: number, errors: string[]) =>
     emit({ step: "repair", round, part, parts, errors });

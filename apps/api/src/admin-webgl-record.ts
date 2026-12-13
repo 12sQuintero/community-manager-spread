@@ -13,7 +13,11 @@ async function recordScene(c: Ctx, id: string, html: string, opts: AudioOptions)
   const dir = path.dirname(mp4(c, id));
   await mkdir(dir, { recursive: true });
   const silent = path.join(dir, `${id}.silent.mp4`);
-  const cap = await captureWebgl(html, silent, { ffmpeg: c.config.FFMPEG_PATH });
+  const cap = await captureWebgl(html, silent, {
+    ffmpeg: c.config.FFMPEG_PATH,
+    gpu: c.config.WEBGL_GPU,
+    captureWidth: c.config.WEBGL_CAPTURE_WIDTH
+  });
   const script = AudioScript.safeParse(cap.audio ?? {});
   const meta = Meta.safeParse(cap.meta ?? {});
   const work = path.join(dir, `${id}-audio`);

@@ -23,6 +23,7 @@ import { ollamaErrorKind } from "@cms/ai";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { registerAdminNet } from "./admin-net.js";
 import { registerAdminOllama } from "./admin-ollama.js";
+import { registerAdminSystem } from "./admin-system.js";
 import { registerAdminProduct } from "./admin-product.js";
 import { registerAdminWebgl } from "./admin-webgl.js";
 import { safeEq } from "./safe-eq.js";
@@ -171,6 +172,7 @@ export function registerAdmin(app: FastifyInstance, config: Config, pool: Pool) 
 
   registerAdminFeeds(app, pool);
   registerAdminOllama(app, config, pool);
+  registerAdminSystem(app, config);
   registerAdminProduct(app, config);
   registerAdminWebgl(app, config, pool, (id, exp) => sign(config.API_KEY, `webgl-${id}`, exp));
   registerAdminNet(app);
