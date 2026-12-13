@@ -14,6 +14,47 @@ interface StingPal {
   bad: string;
 }
 
+/**
+ * Líneas diagonales de transición sobre el fondo de la firma: trazos dorados y blancos que barren en diagonal (dos tandas en
+ * sentidos opuestos), por detrás del «?». Dan movimiento al fondo negro sin quitarle protagonismo al logo.
+ */
+function diagonals(
+  W: number,
+  H: number,
+  at: number,
+  dir: 1 | -1,
+  t: (...a: [string, number, number, number, number, string?]) => Tw
+): N {
+  const sw = W * 2;
+  const lines = [
+    [0.12, 10, "#ffb000", 0.9],
+    [0.3, 3, "#ffffff", 0.35],
+    [0.46, 18, "#ffb000", 0.55],
+    [0.62, 4, "#ffffff", 0.5],
+    [0.8, 8, "#ffb000", 0.35]
+  ] as const;
+  const body = lines
+    .map(([f, w, c, o]) => {
+      const x = f * sw;
+      return `<line x1="${x}" y1="${H}" x2="${x + H * 0.58}" y2="0" stroke="${c}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round"/>`;
+    })
+    .join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sw} ${H}" width="${sw}" height="${H}">${body}</svg>`;
+  return {
+    k: "svg",
+    x: dir > 0 ? -sw : W,
+    y: 0,
+    w: sw,
+    h: H,
+    st: { svg, stretch: true },
+    tw: [
+      t("x", 0, dir * (W + sw * 0.55), at, 0.75, "power3.out"),
+      t("op", 0, 1, at, 0.12),
+      t("op", 1, 0, at + 0.55, 0.4, "power1.in")
+    ]
+  };
+}
+
 /** Devuelve el plan con la firma añadida al final (no modifica el original). `brand` vacío = solo el «?». */
 export function withSting(plan: NativePlan, pal: StingPal, brand = "", sound = true): NativePlan {
   const a = r3(plan.duration),
@@ -47,6 +88,8 @@ export function withSting(plan: NativePlan, pal: StingPal, brand = "", sound = t
   });
   const kids: N[] = [
     { k: "rect", x: 0, y: 0, w: W, h: H, st: { fill: pal.bg0, opaque: true }, tw: [t("op", 0, 1, a, 0.15)] },
+    diagonals(W, H, a + 0.02, 1, t),
+    diagonals(W, H, a + 0.42, -1, t),
     // entra con la mueca (golpe) …
     face(true, [t("s", 0.2, 1, a + 0.05, 0.35, "back.out(2.2)"), t("op", 1, 0, a + 0.5, 0.08)]),
     // … y se endereza: la cara normal toma el relevo con un pequeño rebote

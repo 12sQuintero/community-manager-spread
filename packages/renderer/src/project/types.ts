@@ -153,7 +153,15 @@ export interface BuildProjectInput {
    * Narrador como MARIONETA (docs/PUPPET.md): en lugar del «?» pequeño de la esquina, el «?» completo actúa con emociones,
    * gestos y boca sincronizada. `anchors` ata cada momento a una palabra del guion (necesita `cues` por palabra). Solo motor nativo.
    */
-  puppet?: { anchors: Anchor[]; skin?: "pixel" | "gummy"; height?: number };
+  puppet?: {
+    anchors: Anchor[];
+    skin?: "pixel" | "gummy";
+    /** Tamaño: «s» 180 px, «m» 250 px (por defecto), «l» 340 px de alto; `height` lo fija a mano. */
+    size?: "s" | "m" | "l";
+    height?: number;
+    /** «tr» arriba a la derecha, donde vive el «?» del canal (por defecto); «br» abajo a la derecha, bajo los subtítulos. */
+    position?: "tr" | "br";
+  };
   /** Línea de datos del pie (p. ej. «Datos: Twelve Data · No es asesoramiento financiero»). */
   dataLine?: string;
   /** Sticker/GIF animado opcional (solo lo dibuja el motor nativo). `credit` aparece en el pie del vídeo. */

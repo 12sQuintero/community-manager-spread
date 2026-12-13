@@ -3022,3 +3022,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
   - El guion no dice «solo IAG subió»: subieron otros; la fuente dice que IAG «ha volado por encima del resto».
   - Enviado por Telegram.
 - **NOT_RUN:** opinión del público y retención real.
+
+### V-321ξ · Ajustes del usuario: marioneta arriba a la derecha en tres tamaños, boca con margen y firma con diagonales
+
+- **Qué:** `puppet.size` (s 180 · m 250 · l 340 px) y `puppet.position` («tr» por defecto, con aire para saltar = 22 % de su alto; «br» opcional); en la piel pixel la boca sube ¼ de celda (siempre queda un píxel blanco entre la boca y el borde de la cabeza); la firma final añade dos tandas de líneas diagonales dorado/blanco que barren el fondo en sentidos opuestos.
+- **Observado:** Short del Ibex v3 (53 s): marioneta arriba a la derecha sin tocar la tarjeta del Ibex; tiras de fotogramas del salto y de los botes sin cortes en el borde superior (con 0 % de aire la cabeza tocaba el borde); galería pixel con margen bajo todas las bocas (antes la alegre y la triste tocaban el borde); firma con las diagonales barriendo. Tests: firma con 2 caras + 2 tandas de diagonales; narrador marioneta a la derecha, en el tercio superior y con s < m < l. Enviado por Telegram.
+- **NOT_RUN:** opinión del público.

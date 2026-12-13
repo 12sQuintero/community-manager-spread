@@ -9,24 +9,38 @@ import type { paintBadge } from "./badge.js";
 import { anchorBeats } from "../../../puppet/anchors.js";
 import { performPuppet } from "../../../puppet/perform.js";
 
+/** Alto de la marioneta en píxeles para cada tamaño. */
+const PUPPET_SIZE = { s: 180, m: 250, l: 340 } as const;
+
+/** Narrador como marioneta: el «?» completo actúa (emociones, patógrafos, boca con la voz), por defecto arriba a la derecha.
+ * Devuelve false si no se pidió (o no hay tiempos por palabra) y entonces se pinta el «?» pequeño de siempre. */
+function paintPuppet(i: BuildProjectInput, c: Parameters<typeof paintNarrator>[1]): boolean {
+  if (!i.puppet || !i.cues?.length) return false;
+  const { duration, P, width, ov, K } = c;
+  const words = i.cues.map((q) => ({ text: q.text, start: q.start, end: q.end }));
+  const h = i.puppet.height ?? PUPPET_SIZE[i.puppet.size ?? "m"];
+  const top = (i.puppet.position ?? "tr") === "tr";
+  K.push(
+    performPuppet(
+      { duration, beats: anchorBeats(words, i.puppet.anchors), speech: words },
+      {
+        x: width - P.pad - h * 0.42 - (top ? (ov?.shiftLoc ?? 0) : 0),
+        // arriba deja aire para los saltos (≈ 22 % de su alto) sin llegar a lo de debajo
+        y: top ? P.pad + h * 1.22 : c.height - 20,
+        height: h,
+        skin: i.puppet.skin ?? "pixel"
+      }
+    )
+  );
+  return true;
+}
+
 export function paintNarrator(
   i: BuildProjectInput,
   c: ReturnType<typeof resolveContext> & ReturnType<typeof artDirection> & ReturnType<typeof paintBadge>
 ) {
   const { duration, P, width, ov, K } = c;
-  // narrador como marioneta: el «?» completo actúa (emociones, patógrafos, boca con la voz) abajo a la derecha
-  if (i.puppet && i.cues?.length) {
-    const words = i.cues.map((q) => ({ text: q.text, start: q.start, end: q.end }));
-    // ≈ 19 % del alto: cabe bajo los subtítulos sin taparlos, también cuando salta
-    const h = i.puppet.height ?? 360;
-    K.push(
-      performPuppet(
-        { duration, beats: anchorBeats(words, i.puppet.anchors), speech: words },
-        { x: width - P.pad - h * 0.42, y: c.height - 20, height: h, skin: i.puppet.skin ?? "pixel" }
-      )
-    );
-    return {};
-  }
+  if (paintPuppet(i, c)) return {};
   // SUBTOP (derecha): el narrador del canal, un «?» en pixel-art con ojitos que parpadean y una boca que habla todo el vídeo.
   // Comparte fila con la etiqueta de categoría (izquierda); la ubicación ya no se muestra.
   {

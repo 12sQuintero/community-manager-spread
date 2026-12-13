@@ -81,7 +81,8 @@ const arm = (side: -1 | 1): Part =>
   });
 
 /** Bocas en sub-píxeles de ¼ de celda (12 × 4 dentro de las 3 celdas M de la cuadrícula). */
-const M = (rows: string[]): Part => part(rows, { x: X0 + 3 * C, y: Y0 + 6 * C, cw: C / 4, oy: 0.3 });
+// subida ¼ de celda: la boca es la última fila de la cabeza y así queda SIEMPRE un píxel blanco entre ella y el borde
+const M = (rows: string[]): Part => part(rows, { x: X0 + 3 * C, y: Y0 + 6 * C - C / 4, cw: C / 4, oy: 0.3 });
 const MOUTHS: Record<MouthShape, Part> = {
   smile: M(["K..........K", ".KK......KK.", "...KKKKKK...", "............"]),
   open: M(["KKKKKKKKKKKK", ".KKKKKKKKKK.", "..KKPPPPKK..", "....KKKK...."]),

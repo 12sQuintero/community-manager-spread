@@ -18,7 +18,11 @@ describe("firma final del canal (el «?» animado)", () => {
     const on = buildNativePlan({ ...base, brand: "Canal de Ejemplo" }).plan;
     expect(on.duration).toBeCloseTo(off.duration + STING_SEC, 3);
     const sting = on.root.kids!.find((n) => n.vis?.[0] === off.duration)!;
-    expect(sting.kids!.filter((n) => n.k === "svg")).toHaveLength(2);
+    // las dos caras del «?» y, detrás, las dos tandas de líneas diagonales que barren el fondo negro
+    expect(sting.kids!.filter((n) => n.k === "svg" && !n.st?.stretch)).toHaveLength(2);
+    const diag = sting.kids!.filter((n) => n.k === "svg" && n.st?.stretch);
+    expect(diag).toHaveLength(2);
+    expect(diag.every((n) => String(n.st?.svg).includes("<line") && n.tw!.some((t) => t.p === "x"))).toBe(true);
     expect(sting.kids!.some((n) => n.st?.text === "Canal de Ejemplo")).toBe(true);
     expect(on.sfx).toContainEqual({ t: expect.any(Number), k: "pop" });
   });
@@ -40,5 +44,23 @@ describe("palabra clave cinética de los subtítulos", () => {
       { text: "5%", start: 0.3, end: 0.6 }
     ]);
     expect(ws.filter((w) => w.k === 1).map((w) => w.t)).toEqual(["5%"]);
+  });
+
+  it("narrador marioneta: arriba a la derecha en los tres tamaños, entero dentro del encuadre (también al saltar)", () => {
+    const cues = [
+      { text: "Nvidia", start: 0.2, end: 0.6 },
+      { text: "sube", start: 0.7, end: 1.0 }
+    ];
+    const heights = (["s", "m", "l"] as const).map((size) => {
+      const p = buildNativePlan({ ...base, cues, puppet: { anchors: [["sube", { action: "jump" }]], size } }).plan;
+      const puppet = p.root.kids!.find((n) => n.k === "group" && (n.tw ?? []).some((t) => t.p === "s" && t.d === 0))!;
+      const scale = puppet.tw!.find((t) => t.p === "s")!.t;
+      const top = puppet.y!; // la caja del personaje (780 de alto, suelo en 760) empieza en y
+      expect(puppet.x! + puppet.w! * 0.5).toBeGreaterThan(p.width / 2); // a la derecha
+      expect(top + 760 * scale).toBeLessThan(p.height / 3); // arriba
+      return 780 * scale;
+    });
+    expect(heights[0]).toBeLessThan(heights[1]!);
+    expect(heights[1]).toBeLessThan(heights[2]!);
   });
 });
