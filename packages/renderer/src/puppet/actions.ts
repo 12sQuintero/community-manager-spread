@@ -1,0 +1,74 @@
+/**
+ * Gestos puntuales con los principios clásicos de animación: anticipación (se encoge antes de saltar), aplastar y estirar,
+ * exageración y asentamiento elástico. Cada gesto vuelve a la pose de reposo para que el siguiente empiece limpio.
+ */
+import { to } from "./face.js";
+import type { Rig } from "./rig.js";
+import type { Action } from "./types.js";
+
+/** Rotación de reposo de los brazos (hacia fuera, colgando). */
+export const ARM_REST = { L: 12, R: -12 } as const;
+
+function hop(r: Rig, t: number, height: number, k = 1) {
+  to(r.squash, { scaleX: 1 + 0.15 * k, scaleY: 1 - 0.15 * k }, t, 0.12, "power2.out"); // anticipación
+  to(r.squash, { scaleX: 1 - 0.1 * k, scaleY: 1 + 0.12 * k }, t + 0.12, 0.16, "power2.out"); // estirar al despegar
+  to(r.jump, { y: -height }, t + 0.12, 0.28, "power2.out");
+  to(r.shadow, { scale: 0.6, opacity: 0.5 }, t + 0.12, 0.28, "power2.out");
+  to(r.squash, { scaleX: 0.96, scaleY: 1.05 }, t + 0.4, 0.2, "sine.inOut");
+  to(r.jump, { y: 0 }, t + 0.4, 0.24, "power2.in");
+  to(r.shadow, { scale: 1, opacity: 1 }, t + 0.4, 0.24, "power2.in");
+  to(r.squash, { scaleX: 1 + 0.2 * k, scaleY: 1 - 0.2 * k }, t + 0.64, 0.07, "power2.out"); // aplastar al caer
+  to(r.squash, { scaleX: 1, scaleY: 1 }, t + 0.71, 0.45, "elastic.out(1,0.45)");
+}
+
+function wave(r: Rig, t: number) {
+  const a = r.part.armR!;
+  to(a, { rotation: -150 }, t, 0.2, "back.out(1.6)");
+  for (let i = 0; i < 4; i++) to(a, { rotation: i % 2 ? -158 : -118 }, t + 0.2 + i * 0.16, 0.16, "sine.inOut");
+  to(a, { rotation: ARM_REST.R }, t + 0.9, 0.3, "back.out(1.4)");
+  to(r.torso, { rotation: -4 }, t, 0.2);
+  to(r.torso, { rotation: 0 }, t + 0.9, 0.3);
+}
+
+function point(r: Rig, t: number) {
+  to(r.part.armR!, { rotation: -100 }, t, 0.18, "back.out(2.2)");
+  to(r.torso, { rotation: -6 }, t, 0.18, "back.out(2)");
+  to(r.part.armR!, { rotation: ARM_REST.R }, t + 1.2, 0.3, "power2.inOut");
+  to(r.torso, { rotation: 0 }, t + 1.2, 0.3);
+}
+
+function shrug(r: Rig, t: number, browY: number) {
+  to(r.part.armL!, { rotation: 70 }, t, 0.18, "back.out(2)");
+  to(r.part.armR!, { rotation: -70 }, t, 0.18, "back.out(2)");
+  to(r.squash, { scaleY: 0.95, scaleX: 1.03 }, t, 0.18);
+  for (const b of [r.part.browL!, r.part.browR!]) to(b, { y: browY - 16 }, t, 0.15, "back.out(2)");
+  to(r.part.armL!, { rotation: ARM_REST.L }, t + 0.8, 0.3);
+  to(r.part.armR!, { rotation: ARM_REST.R }, t + 0.8, 0.3);
+  to(r.squash, { scaleY: 1, scaleX: 1 }, t + 0.8, 0.3, "back.out(2)");
+  for (const b of [r.part.browL!, r.part.browR!]) to(b, { y: browY }, t + 0.8, 0.25);
+}
+
+function nod(r: Rig, t: number) {
+  for (let i = 0; i < 2; i++) {
+    to(r.face, { y: 14 }, t + i * 0.3, 0.14, "power2.out");
+    to(r.face, { y: 0 }, t + i * 0.3 + 0.14, 0.16, "power2.inOut");
+  }
+}
+
+function shake(r: Rig, t: number, turn: number) {
+  for (let i = 0; i < 4; i++) to(r.face, { x: turn * 44 + (i % 2 ? -18 : 18) }, t + i * 0.12, 0.12, "sine.inOut");
+  to(r.face, { x: turn * 44 }, t + 0.48, 0.15);
+}
+
+/** Aplica un gesto en el segundo t; `ctx` trae lo que el gesto necesita conservar (giro y cejas de la expresión vigente). */
+export function act(r: Rig, action: Action, t: number, ctx: { turn: number; browY: number }) {
+  if (action === "jump") hop(r, t, 170);
+  else if (action === "bounce") {
+    hop(r, t, 55, 0.6);
+    hop(r, t + 0.8, 45, 0.5);
+  } else if (action === "wave") wave(r, t);
+  else if (action === "point") point(r, t);
+  else if (action === "shrug") shrug(r, t, ctx.browY);
+  else if (action === "nod") nod(r, t);
+  else shake(r, t, ctx.turn);
+}

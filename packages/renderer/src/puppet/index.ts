@@ -1,0 +1,3 @@
+/** Marioneta 2D del canal (el «?»): actuación en JSON → nodo animado del motor nativo. */
+export { performPuppet, type PuppetPlacement } from "./perform.js";
+export { ACTIONS, LOOKS, MOODS, type Action, type Beat, type Look, type Mood, type Performance } from "./types.js";

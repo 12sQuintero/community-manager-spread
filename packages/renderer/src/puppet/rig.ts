@@ -1,0 +1,88 @@
+/**
+ * Jerarquía de la marioneta (como los «huesos» de Rive, pero con grupos del motor nativo):
+ *   personaje → sombra (en el suelo) + salto → pie + torso (aplastar/estirar, inclinarse) → brazos, cuerpo, brillo, cara → ojos…
+ * Devuelve el nodo raíz y las referencias a cada pieza para que la actuación (perform.ts) les ponga movimiento.
+ */
+import type { N } from "../native/domain/plan.js";
+import { anim } from "../motion.js";
+import { BOX, MOUTHS, PARTS, type MouthShape, type Part } from "./art.js";
+
+export interface Rig {
+  root: N;
+  /** Grupos que se animan por separado (así no se pisan): salto (altura), aplastar/estirar, respiración, torso (inclinación), cara (giro), cada ojo (parpadeo) y la sombra. */
+  jump: N;
+  squash: N;
+  breath: N;
+  torso: N;
+  face: N;
+  eyeL: N;
+  eyeR: N;
+  shadow: N;
+  /** Piezas sueltas por nombre (pupilas, cejas, bocas, brazos, brillo…). */
+  part: Record<string, N>;
+}
+
+/** Fija valores iniciales (el motor toma escala y opacidad de las animaciones): una animación instantánea en t = 0. */
+export const setAt0 = (n: N, props: Record<string, number>) => anim(n, props, { ...props, duration: 0 }, 0);
+
+const node = (p: Part, opacity = 1): N => {
+  const n: N = { k: "svg", x: p.x, y: p.y, w: p.w, h: p.h, ox: p.ox ?? 0.5, oy: p.oy ?? 0.5, st: { svg: p.svg } };
+  if (opacity < 1) setAt0(n, { opacity });
+  return n;
+};
+/** Grupo del tamaño del personaje (todas las piezas usan sus coordenadas) con su punto de giro (ox, oy en fracción). */
+const group = (kids: N[], ox: number, oy: number, x = 0, y = 0): N => ({
+  k: "group",
+  x,
+  y,
+  w: BOX.w,
+  h: BOX.h,
+  ox,
+  oy,
+  kids
+});
+
+/** Ojo con su pupila en un grupo propio: el parpadeo aplasta el grupo; la pupila se mueve dentro para mirar. */
+function eyeGroup(eye: Part, pupil: N): { g: N; eye: N } {
+  const e = node(eye);
+  return {
+    g: group([e, pupil], (eye.x + eye.w / 2) / BOX.w, (eye.y + eye.h * 0.55) / BOX.h),
+    eye: e
+  };
+}
+
+/** Monta la marioneta con los pies en (x, y) del lienzo y altura `height` px. */
+export function buildRig(x: number, y: number, height: number): Rig {
+  const part: Record<string, N> = {};
+  const add = (id: string, p: Part, opacity = 1) => (part[id] = node(p, opacity));
+  for (const id of Object.keys(PARTS) as (keyof typeof PARTS)[])
+    if (!id.startsWith("eye")) add(id, PARTS[id], id.startsWith("happy") ? 0 : 1);
+  for (const m of Object.keys(MOUTHS) as MouthShape[]) add(`mouth_${m}`, MOUTHS[m], m === "smile" ? 1 : 0);
+  const L = eyeGroup(PARTS.eyeL, part.pupilL!);
+  const R = eyeGroup(PARTS.eyeR, part.pupilR!);
+  const face = group(
+    [
+      part.cheekL!,
+      part.cheekR!,
+      L.g,
+      R.g,
+      part.happyL!,
+      part.happyR!,
+      part.browL!,
+      part.browR!,
+      ...(Object.keys(MOUTHS) as MouthShape[]).map((m) => part[`mouth_${m}`]!)
+    ],
+    0.5,
+    0.3
+  );
+  // el torso se inclina desde la base del cuerpo (donde nace el tallo del «?»); respira y se aplasta desde los pies
+  const torso = group([part.armL!, part.armR!, part.body!, part.shine!, face], 0.5, 0.8);
+  const breath = group([torso], 0.5, 0.8);
+  const squash = group([part.dot!, breath], 0.5, 1);
+  const jump = group([squash], 0.5, 1);
+  const shadow = part.shadow!;
+  const scale = height / BOX.h;
+  const root = group([shadow, jump], 0.5, BOX.ground / BOX.h, x - BOX.w / 2, y - BOX.ground);
+  setAt0(root, { scale });
+  return { root, jump, squash, breath, torso, face, eyeL: L.g, eyeR: R.g, shadow, part };
+}
