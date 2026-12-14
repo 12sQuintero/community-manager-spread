@@ -185,6 +185,9 @@ describe("dossier", () => {
     const f = dossierFacts(d);
     expect(f).toContain("Según Ejemplo:");
     expect(f).toContain("+51 %");
+    // un ETF que sigue a una materia prima se presenta como fondo: su cotización no es el precio del oro
+    const etf = dossierFacts({ ...d, tickers: [{ ...d.tickers[0]!, name: "Oro", ticker: "GLD", proxy: "ETF GLD" }] });
+    expect(etf).toContain("El ETF GLD (un fondo cotizado que sigue a Oro; su cotización NO es el precio de Oro");
     const sin = buildDossier({ topic: "t", hits, series: new Map(), now: new Date("2026-12-05T10:00:00Z") });
     expect(sin.tickers).toEqual([]);
     expect(sin.warnings.join(" ")).toMatch(/Sin serie de precios para NVDA/);

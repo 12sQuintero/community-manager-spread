@@ -311,8 +311,13 @@ export function buildRanking(series: SeriesFull[], now: Date, title = "Rentabili
 export function dossierFacts(d: Dossier): string {
   const lines: string[] = [`Tema: ${d.topic}.`, `Datos de mercado al ${d.asOf}.`];
   for (const t of d.tickers) {
+    // un ETF que sigue a un índice o materia prima NO es su precio: se dice explícitamente para que el guion no diga «el oro cerró en
+    // 341 dólares» con la cotización del fondo
+    const what = t.proxy
+      ? `El ${t.proxy} (un fondo cotizado que sigue a ${t.name}; su cotización NO es el precio de ${t.name}: di «el ${t.proxy}», nunca «${t.name} cotiza a»)`
+      : `${t.name} (${t.ticker})`;
     lines.push(
-      `${t.name} (${t.ticker}): cotiza a ${money(t)}; ${signedPct(t.sincePct)} desde el cierre previo al primer hecho; ${signedPct(t.fromPeakPct)} desde su máximo posterior.`
+      `${what}: cotiza a ${money(t)}; ${signedPct(t.sincePct)} desde el cierre previo al primer hecho; ${signedPct(t.fromPeakPct)} desde su máximo posterior.`
     );
     for (const e of t.events)
       lines.push(

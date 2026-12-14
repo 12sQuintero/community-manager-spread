@@ -133,12 +133,52 @@ describe("varios valores: comparativa base 100 y movimiento continuo", () => {
       { start: 12, end: 20, text: "y hoy NVIDIA cotiza" },
       { start: 20, end: 24, text: "a 41 dólares." },
       { start: 24, end: 28, text: "Fluidra, en cambio, sube." },
-      { start: 28, end: 33, text: "NVIDIA no vuelve a salir aquí." }
+      { start: 28, end: 33, text: "Y NVIDIA vuelve a salir aquí." }
     ];
     const { times } = dossierScenes(two, { ...opts, phrases });
     const fdr = times.find((t) => t.name.startsWith("ticker:FDR"))!;
-    expect(fdr.start).toBeCloseTo(24.4, 1);
-    expect(times.filter((t) => t.name.startsWith("ticker:NVDA")).every((t) => t.end <= 24.5)).toBe(true);
+    expect(fdr.start).toBeCloseTo(24, 1); // entra con la frase que lo nombra
+    const nvda = times.filter((t) => t.name.startsWith("ticker:NVDA"));
+    expect(nvda[0]!.end).toBeLessThanOrEqual(24.5);
+    // y si la voz vuelve a nombrarlo, vuelve su gráfico
+    expect(nvda.at(-1)).toMatchObject({ name: "ticker:NVDA:sigue", start: 28 });
+  });
+  it("las escenas siguen a la voz: reacción, noticia del balance y cada valor entran cuando se dicen, no por orden fijo", () => {
+    const dd: DossierIn = {
+      ...two,
+      comparison: {
+        title: "Así reaccionó",
+        ticker: "^GSPC",
+        name: "S&P 500",
+        rows: [
+          { label: "Reunión del Consejo sobre agricultura", date: "2026-07-13", sessionDate: "2026-07-13", dayPct: 0.6 }
+        ]
+      },
+      balance: [
+        { kind: "news", label: "Julio", text: "«El maíz sube en París y el trigo alcanza los 245 €»", tone: "news" }
+      ]
+    };
+    const phrases = [
+      { start: 0, end: 4, text: "El mayor movimiento fue solo un 0,6 por ciento." },
+      { start: 4, end: 8, text: "Según el informe, el S&P 500 reaccionó a la reunión" },
+      { start: 8, end: 11, text: "del Consejo sobre agricultura." },
+      { start: 11, end: 15, text: "Mientras el trigo subió tres euros en París," },
+      { start: 15, end: 18, text: "el maíz también ganó terreno." },
+      { start: 18, end: 22, text: "Fluidra cerró en 25 euros" },
+      { start: 22, end: 26, text: "y NVIDIA cotiza a 41 dólares." }
+    ];
+    const { times } = dossierScenes(dd, { ...opts, duration: 27, phrases });
+    expect(times.map((t) => [t.name, t.start])).toEqual([
+      ["hook", 0],
+      ["events", 4],
+      ["balance", 11],
+      ["ticker:FDR", 18],
+      ["ticker:NVDA", 22]
+    ]);
+    expect(times.at(-1)!.end).toBe(27);
+    // si la voz no nombra nada del dossier, el reparto por pesos de siempre
+    const plain = dossierScenes(dd, { ...opts, phrases: [{ start: 0, end: 20, text: "Nada de lo que hay aquí." }] });
+    expect(plain.times.map((t) => t.name)).toContain("compare");
   });
   it("con basis «start» el gráfico muestra el cambio de todo el periodo aunque haya caído desde su máximo", () => {
     const one = {
@@ -245,6 +285,11 @@ describe("escena de hechos con fecha (comparativa de reacción)", () => {
   });
 });
 
+const hasHeader = (root: N) =>
+  flat(root).some(
+    (n) => n.k === "flow" && ((n.st?.words as string[] | undefined) ?? []).join(" ") === "Canal de Ejemplo"
+  );
+
 describe("plan completo del formato de bolsa", () => {
   const base = {
     template: "news-vertical" as const,
@@ -256,6 +301,10 @@ describe("plan completo del formato de bolsa", () => {
     audioDurationSec: 30,
     dossier: d
   };
+  it("con marca, la portada del canal abre también cuando hay gancho; sin marca, el gancho abre solo", () => {
+    expect(hasHeader(buildNativePlan({ ...base, brand: "Canal de Ejemplo" }).plan.root)).toBe(true);
+    expect(hasHeader(buildNativePlan(base).plan.root)).toBe(false);
+  });
   it("usa la paleta Pantone de bolsa, subtítulos, la barra de progreso dorada, el pie de datos y el aviso de voz sintética", () => {
     const { plan, result } = buildNativePlan({
       ...base,

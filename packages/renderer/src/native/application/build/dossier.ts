@@ -56,8 +56,9 @@ export function buildDossierNativePlan(
   // el gancho arranca bajo la portada (que se ve hasta ~3 s): el primer fotograma es el titular solo,
   // sin cifras ni subtítulos encima; al despejarse la portada el gancho ya está formado
   const firstScene = scenes[0];
-  // con gancho (cifra gigante + titular) NO hay portada: eran dos introducciones que decían lo mismo y se solapaban al cambiar
-  const cover = !!i.title.trim() && !i.dossier!.hook.value;
+  // con gancho (cifra gigante + titular) y SIN marca no hay portada: eran dos introducciones que decían lo mismo. Con marca, la
+  // portada del canal abre siempre (primer fotograma reconocible, feed uniforme) y el gancho entra debajo al despejarse
+  const cover = !!i.title.trim() && (!i.dossier!.hook.value || !!i.brand?.trim());
   const opLead = cover && i.opener ? OPENER_LEAD : 0;
   if (cover && firstScene?.vis) firstScene.vis = [r3(2.4 + opLead * 0.6), firstScene.vis[1]];
   K.push(...scenes);

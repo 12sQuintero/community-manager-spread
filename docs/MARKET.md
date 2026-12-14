@@ -344,6 +344,20 @@ Para canales que contrastan **la subida o bajada de un valor con las noticias as
 Ajustes: `CHANNEL_BRAND` (nombre del canal en el aviso final), `PROGRESS_BAR`, contexto de la cuenta (duración objetivo e instrucción del guion), `TWELVEDATA_API_KEY` para acciones. **Límites:** hasta 3 valores por vídeo; las etiquetas de los hechos son «fecha + cifra» (no el nombre del protagonista); los «datos oficiales» (BCE, Fed, INE) **no están implementados**; el ranking de muchos valores usa el catálogo actual (no Brent, plata ni IBEX) y la cuota de la clave gratuita; sin motor nativo el vídeo sale en el formato de siempre.
 
 
+### El dossier sigue a la voz
+
+Las escenas del dossier entran cuando la narración habla de lo suyo, no por un orden fijo: el gráfico de un valor cuando se le nombra
+(y vuelve si se le vuelve a nombrar), la reacción a un hecho cuando se nombra el hecho o su índice, el balance cuando se cuenta su
+noticia y la comparativa cuando una frase nombra dos valores. Un tramo largo que no nombra nada enseña una parte aún no vista o, si no
+queda, la frase literal; el veredicto solo cierra si queda sitio. Si la voz no nombra nada del dossier (o hay ranking o velas, que
+tienen su orden), se reparte por pesos como antes. Código: `dossier-plan/voice.ts`.
+
+Con nombre de canal (`CHANNEL_BRAND`), la **portada de marca** abre también los vídeos con cifra-gancho: primero la portada y, al
+despejarse, el gancho. Sin marca, el gancho abre solo.
+
+Un **ETF que sigue a una materia prima o índice** (oro → ETF GLD) se le da al guionista como fondo, no como el precio de lo que sigue:
+su cotización no es «el precio del oro».
+
 ## Valores fuera del catálogo y comparativa (dossier)
 
 - Al analizar un tema, además del catálogo cerrado se buscan **empresas citadas en las noticias** (nombres propios repetidos en frases con contexto bursátil) con la búsqueda de Yahoo Finance (`/v1/finance/search`, sin clave). La coincidencia es **estricta**: solo se acepta una *acción* cuyo nombre empieza, como palabra completa, por el nombre citado (se prefiere la Bolsa de Madrid). Ante la duda no hay gráfico.

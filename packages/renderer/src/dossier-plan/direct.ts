@@ -9,6 +9,7 @@ import { candleScene, tickerScene, zoomTicker } from "./ticker.js";
 import { balance, phraseScene, rankingBars, rankingTop, verdict } from "./closing.js";
 import { hook } from "./hook.js";
 import { compareScene, eventsScene } from "./compare.js";
+import { names, voiceDirect } from "./voice.js";
 
 /**
  * Logotipo en una tarjeta de frase: centrado en el hueco entre el texto de la tarjeta y los subtítulos, entra con un pequeño «pop» ≈ 1,4 s
@@ -47,22 +48,10 @@ function addLogo(g: N, logo: NonNullable<DossierIn["logo"]>, o: DossierSceneOpts
  *    del veredicto, que siempre es lo último).
  * Cada subescena tiene entre 3 y 9,5 s; el total no cambia.
  */
-/** ¿El texto nombra este valor (por su nombre o su símbolo)? */
-function names(t: DossierTickerIn, text: string): boolean {
-  const s = text.toLowerCase();
-  // nombre, símbolo, nombre sin paréntesis («IPC (México)» → «IPC») y lo que va entre paréntesis («México»)
-  const forms = [
-    t.name,
-    t.ticker,
-    ...[t.name, t.ticker].flatMap((x) => [
-      x.replace(/\s*\(.*?\)/g, ""),
-      ...[...x.matchAll(/\(([^)]+)\)/g)].map((m) => m[1]!)
-    ])
-  ];
-  return forms.some((x) => x && x.length >= 3 && s.includes(x.trim().toLowerCase()));
-}
-
 export function directDossier(parts: Part[], d: DossierIn, o: DossierSceneOpts): { parts: Part[]; spans: number[] } {
+  // si la voz nombra lo que hay en el dossier, las escenas la siguen (ver voice.ts); si no, reparto por pesos
+  const byVoice = voiceDirect(parts, d, o);
+  if (byVoice) return byVoice;
   const max = o.maxScene ?? 9.5;
   const base = allocate(
     parts.map((p) => p.weight),
