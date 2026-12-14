@@ -17,7 +17,7 @@ html,body{margin:0;background:#05070d}
 #bar i{width:12px;height:12px;border-radius:50%;display:inline-block}
 pre{margin:0;padding:10px 14px;font:15px/20px "DejaVu Sans Mono","Cascadia Mono",Consolas,monospace;color:#d6dbe8;white-space:pre}
 .b{font-weight:700}.d{opacity:.55}
-</style><div id="win"><div id="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span style="margin-left:10px">PowerShell · .\\\\scripts\\\\cmspread.ps1</span></div><pre id="t"></pre></div>
+</style><div id="win"><div id="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span style="margin-left:10px">PowerShell · .\\scripts\\cmspread.ps1</span></div><pre id="t"></pre></div>
 <script>
 const COL={30:"#2b3040",31:"#ff6b6b",32:"#4ade80",33:"#facc15",34:"#60a5fa",35:"#e879f9",36:"#22d3ee",37:"#d6dbe8",90:"#6b7488",91:"#ff8f8f",92:"#86efac",93:"#fde047",94:"#93c5fd",95:"#f0abfc",96:"#67e8f9"};
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
