@@ -75,7 +75,7 @@ x-app: &app
     REJECTED_RETENTION_DAYS: ${REJECTED_RETENTION_DAYS:-0}   # vídeos rechazados: se borran del todo tras N días (0 = solo a mano)
     PARALLAX_DEFAULT: ${PARALLAX_DEFAULT:-false}
     TTS_PROVIDER: ${TTS_PROVIDER:-qwen}                  # Qwen3-TTS local (Rayan y Serena); si no responde, Edge TTS
-    QWEN_TTS_URL: ${QWEN_TTS_URL:-http://host.docker.internal:8096}   # servicio de voz del equipo (packages/tts/py/qwen_tts_server.py)
+    QWEN_TTS_URL: ${QWEN_TTS_URL:-http://tts:8096}   # servicio «tts» (perfil qwen); si corre en el equipo: http://host.docker.internal:8096
     TTS_VOICE: ${TTS_VOICE:-}
     TTS_RATE: ${TTS_RATE:-+17%}
     TTS_PITCH: ${TTS_PITCH:-+0Hz}
@@ -185,6 +185,27 @@ services:
       API_KEY: "${API_KEY:?define API_KEY en docker.env}"
     volumes: ["n8n_data:/home/node/.n8n", "./n8n/workflows:/import:ro"]
     depends_on: [n8n]
+  # Voz local Qwen3-TTS (Rayan y Serena) con GPU NVIDIA. Perfil «qwen»: actívalo con COMPOSE_PROFILES=qwen en docker.env (o
+  # --profile qwen). Sin él (o sin GPU), los workers usan Edge TTS. Las voces (voices.json + audios) se montan desde fuera del repo.
+  tts:
+    build: { context: ./packages/tts/py }
+    image: community-manager-spread-tts:local
+    profiles: ["qwen"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:8096:8096"]            # también para el proyecto ejecutado fuera de Docker (QWEN_TTS_URL=http://127.0.0.1:8096)
+    volumes:
+      - "${QWEN_TTS_VOICES_DIR:-./tts-voices}:/voices:ro"       # carpeta con voices.json y sus audios (QWEN_TTS_VOICES_DIR en docker.env)
+      - "${QWEN_TTS_HF_CACHE:-tts_hf}:/hf"     # modelos de Hugging Face (≈ 4 GB); una carpeta del equipo evita descargarlos otra vez
+      - "tts_cache:/cache"                     # Whisper (alineación de palabras)
+    environment: { FFMPEG_PATH: ffmpeg }
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 5g                              # el modelo pasa por la RAM al cargarse; luego vive en la VRAM (≈ 6 GB con Whisper)
+    cpus: 2
   # Opcional: Ollama en Docker (sin GPU salvo que configures el runtime). Si lo usas: OLLAMA_BASE_URL=http://ollama:11434
   # Búsqueda web para el guionista (datos de hoy). Solo accesible desde la red de Docker: sin puertos publicados.
   searxng:
@@ -204,4 +225,4 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 6g                            # solo con --profile ollama; sin GPU el modelo vive en esta RAM
     cpus: 4
-volumes: { pg: {}, redis: {}, cms_data: {}, n8n_data: {}, ollama: {}, caddy_data: {}, caddy_config: {} }
+volumes: { pg: {}, redis: {}, cms_data: {}, n8n_data: {}, ollama: {}, caddy_data: {}, caddy_config: {}, tts_hf: {}, tts_cache: {} }

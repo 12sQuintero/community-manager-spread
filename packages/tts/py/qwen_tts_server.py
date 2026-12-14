@@ -2,12 +2,11 @@
 """Servicio local de voz con Qwen3-TTS (GPU) + tiempos por palabra (alineación forzada con Whisper).
 
 Es el motor de voz principal (TTS_PROVIDER=qwen); si no responde, el proyecto vuelve a Edge TTS.
-Corre en el equipo (no en Docker), como el modelo de lenguaje local: los contenedores lo llaman por
-http://host.docker.internal:<puerto>. Solo escucha en 127.0.0.1.
-
-Necesita (en su propio entorno de Python 3.12 con PyTorch CUDA):
-    pip install "faster-qwen3-tts==0.5.4" "transformers==5.15.1" stable-ts fastapi uvicorn soundfile
-y ffmpeg (para MP3 y el ajuste de velocidad).
+Dos formas de ejecutarlo:
+  - Docker (recomendado): servicio «tts» de docker-compose.full.yml (perfil «qwen», GPU NVIDIA); arranca con el resto
+    y los workers lo llaman por http://tts:8096. Imagen: packages/tts/py/Dockerfile.
+  - En el equipo: pip install -r requirements-qwen.txt (Python 3.12) y ffmpeg; escucha en 127.0.0.1 y los contenedores
+    lo llaman por http://host.docker.internal:8096.
 
 Las voces se definen en un JSON FUERA del repositorio (pueden ser clones de voces reales: no se publican):
     {
@@ -76,7 +75,7 @@ def load_voices(path: Path) -> tuple[str, dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--voices", default=os.environ.get("QWEN_TTS_VOICES", ""), required=not os.environ.get("QWEN_TTS_VOICES"))
-    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--host", default=os.environ.get("QWEN_TTS_HOST", "127.0.0.1"))
     ap.add_argument("--port", type=int, default=int(os.environ.get("QWEN_TTS_PORT", "8096")))
     ap.add_argument("--ffmpeg", default=os.environ.get("FFMPEG_PATH", "ffmpeg"))
     ap.add_argument("--whisper", default="small", help="modelo de Whisper para alinear (tiny/base/small)")

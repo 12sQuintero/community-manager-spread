@@ -292,14 +292,18 @@ equipo con GPU, así que el guion no sale de él. Las voces del canal son **Raya
 (femenina), y el **dúo** intercala las dos frase a frase. Si el servicio no responde, o el idioma no lo admite (por ejemplo, el
 catalán), la narración se genera con Edge TTS: Álvaro en lugar de Rayan y Elvira en lugar de Serena.
 
-- **Servicio**: [`packages/tts/py/qwen_tts_server.py`](packages/tts/py/qwen_tts_server.py). Corre fuera de Docker, como el modelo
-  de lenguaje local, y escucha en `127.0.0.1:8096`. Los contenedores lo llaman en `http://host.docker.internal:8096` (`QWEN_TTS_URL`).
-  Devuelve el MP3 y el tiempo de cada palabra, calculado por alineación forzada con Whisper, para que los subtítulos marquen la palabra activa.
-- **Instalación** (Python 3.12, en un entorno propio):
-  - `pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128`
-  - `pip install "faster-qwen3-tts==0.5.4" "transformers==5.15.1" stable-ts fastapi uvicorn soundfile`
-  - Necesitas también ffmpeg.
-  - Con transformers más reciente, el modelo no carga.
+- **Servicio**: [`packages/tts/py/qwen_tts_server.py`](packages/tts/py/qwen_tts_server.py). Devuelve el MP3 y el tiempo de cada
+  palabra, calculado por alineación forzada con Whisper, para que los subtítulos marquen la palabra activa.
+- **Con Docker** (recomendado): es el servicio `tts` de `docker-compose.full.yml`, que arranca con el resto y se reinicia con Docker.
+  Necesita una GPU NVIDIA visible para Docker (Docker Desktop con WSL 2 la expone con el controlador de Windows). Actívalo en `docker.env`:
+  - `COMPOSE_PROFILES=qwen`
+  - `QWEN_TTS_VOICES_DIR=` la carpeta con `voices.json` y sus audios.
+  - Opcional: `QWEN_TTS_HF_CACHE=` tu carpeta de Hugging Face, para no descargar otra vez los modelos (≈ 4 GB).
+
+  Los workers lo llaman en `http://tts:8096`. También queda publicado en `127.0.0.1:8096` para el proyecto ejecutado fuera de Docker.
+- **Sin Docker**: en un entorno propio de Python 3.12, `pip install -r packages/tts/py/requirements-qwen.txt` y ffmpeg. Luego
+  `python packages/tts/py/qwen_tts_server.py --voices <ruta>/voices.json` (escucha en `127.0.0.1:8096`). Las versiones están fijadas
+  a propósito: con transformers más reciente, el modelo no carga.
 - **Voces**: se definen en un JSON aparte, fuera del repositorio, porque pueden ser clones de voces reales. El formato se explica al
   principio del servicio. Clona solo voces con permiso de su dueño.
 - **Coste**: ≈ 5 GB de VRAM con el modelo de 1.7B (y ≈ 1 GB más para la alineación). Genera unas 2 veces más rápido que el tiempo real

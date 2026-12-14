@@ -24,3 +24,6 @@ docs/media/.dev-terminal.json
 # copias de trabajo de subagentes (Claude Code)
 .claude/worktrees/
 tmp/
+
+# voces de Qwen3-TTS (clones de voces reales: nunca al repositorio)
+tts-voices/

@@ -1,0 +1,16 @@
+# Servicio de voz Qwen3-TTS (qwen_tts_server.py). Versiones probadas juntas: transformers más reciente rompe la carga del modelo.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+torchaudio==2.11.0+cu128
+faster-qwen3-tts==0.5.4
+qwen-tts-hf==0.1.1.post1
+transformers==5.15.1
+accelerate==1.12.0
+huggingface-hub==1.33.0
+tokenizers==0.22.2
+stable-ts==2.19.1
+openai-whisper==20250625
+fastapi==0.168.0
+uvicorn==0.56.0
+soundfile==0.14.0
+numpy==2.5.5
