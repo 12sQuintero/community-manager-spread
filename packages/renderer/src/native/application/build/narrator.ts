@@ -1,5 +1,6 @@
 /** El narrador del canal (el «?» en pixel-art que habla). */
 import { R } from "../../domain/plan.js";
+import type { N } from "../../domain/plan.js";
 import { narratorMark } from "../../composition/narrator-mark.js";
 import { anim } from "../../../motion.js";
 import type { BuildProjectInput } from "../../../project.js";
@@ -14,9 +15,22 @@ import type { alignVoice } from "./captions.js";
 /** Alto de la marioneta en píxeles para cada tamaño. */
 const PUPPET_SIZE = { s: 180, m: 250, l: 340 } as const;
 
+/** Lo que necesita la marioneta del contexto del plan (lo tienen el formato de noticias y el de bolsa). */
+export interface PuppetCtx {
+  duration: number;
+  K: N[];
+  chunks: { words: { text: string; start: number }[] }[];
+  /** Fin de la portada de marca (s); 0 sin portada. */
+  INTRO: number;
+  P: { pad: number };
+  width: number;
+  height: number;
+  ov?: { shiftLoc?: number };
+}
+
 /** Narrador como marioneta: el «?» completo actúa (emociones, patógrafos, boca con la voz), por defecto arriba a la derecha.
  * Devuelve false si no se pidió (o no hay tiempos por palabra) y entonces se pinta el «?» pequeño de siempre. */
-function paintPuppet(i: BuildProjectInput, c: Parameters<typeof paintNarrator>[1]): boolean {
+export function paintPuppet(i: BuildProjectInput, c: PuppetCtx): boolean {
   if (!i.puppet || !i.cues?.length) return false;
   const { duration, K } = c;
   const words = i.cues.map((q) => ({ text: q.text, start: q.start, end: q.end }));

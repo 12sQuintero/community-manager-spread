@@ -14,6 +14,7 @@ import { OPENER_LEAD, coverGroup, openerGroup } from "../../composition/opener.j
 import { circ, grad } from "../../composition/paint.js";
 import { dossierScenes } from "../../../dossier-plan.js";
 import type { NativeBuildOut } from "./index.js";
+import { paintPuppet, puppetSpot } from "./narrator.js";
 
 /** Segundos que se añaden al final para el veredicto cuando la voz no le deja hueco. */
 const VERDICT_ROOM = 3;
@@ -46,6 +47,10 @@ export function buildDossierNativePlan(
   });
   // los trozos de la narración (con su momento) alimentan al director de bolsa: ninguna escena se queda quieta más de ≈ 8,5 s
   const { chunks } = alignCaptions(i.script, i.cues ?? [], i.audioDurationSec, 70);
+  // con gancho (cifra gigante + titular) y SIN marca no hay portada: eran dos introducciones que decían lo mismo. Con marca, la
+  // portada del canal abre siempre (primer fotograma reconocible, feed uniforme) y el gancho entra debajo al despejarse
+  const cover = !!i.title.trim() && (!i.dossier!.hook.value || !!i.brand?.trim());
+  const opLead = cover && i.opener ? OPENER_LEAD : 0;
   const direct = (total: number) =>
     dossierScenes(i.dossier!, {
       W: width,
@@ -55,6 +60,7 @@ export function buildDossierNativePlan(
       brand: i.brand,
       script: i.script,
       concepts: i.concepts,
+      coverUntil: cover ? r3(3.0 + opLead * 0.6) : 0,
       spokenEnd: Math.min(i.cues?.at(-1)?.end ?? i.audioDurationSec, i.audioDurationSec),
       phrases: chunks.map((c) => ({ start: c.start, end: r3(c.start + c.duration), text: c.text }))
     });
@@ -67,10 +73,6 @@ export function buildDossierNativePlan(
   // el gancho arranca bajo la portada (que se ve hasta ~3 s): el primer fotograma es el titular solo,
   // sin cifras ni subtítulos encima; al despejarse la portada el gancho ya está formado
   const firstScene = scenes[0];
-  // con gancho (cifra gigante + titular) y SIN marca no hay portada: eran dos introducciones que decían lo mismo. Con marca, la
-  // portada del canal abre siempre (primer fotograma reconocible, feed uniforme) y el gancho entra debajo al despejarse
-  const cover = !!i.title.trim() && (!i.dossier!.hook.value || !!i.brand?.trim());
-  const opLead = cover && i.opener ? OPENER_LEAD : 0;
   if (cover && firstScene?.vis) firstScene.vis = [r3(2.4 + opLead * 0.6), firstScene.vis[1]];
   K.push(...scenes);
   const sfx: { t: number; k: "whoosh" | "pop" | "hit" }[] = times
@@ -91,7 +93,9 @@ export function buildDossierNativePlan(
         grain: i.grain,
         t0: opLead,
         brand: i.brand,
-        speech: i.cues
+        speech: i.cues,
+        // con narrador marioneta, el «?» grande de la portada vuela hasta su sitio y se relevan (igual que en el formato de noticias)
+        handoff: puppetSpot(i, { P, width, height })
       })
     );
     const big = coverMascot(K.at(-1)!);
@@ -134,6 +138,8 @@ export function buildDossierNativePlan(
     anim(cap, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: "power2.out" }, from);
     K.push(cap);
   });
+  // narrador marioneta arriba a la derecha (emociones sacadas del guion), como en el formato de noticias; con portada, entra en el relevo
+  paintPuppet(i, { duration, K, chunks, INTRO: cover ? r3(3.0 + opLead * 0.6) : 0, P, width, height });
   // pie: datos y aviso; aviso de voz sintética (contenido generado con IA)
   const lines = [i.dataLine ?? "Datos de mercado · No es asesoramiento financiero", "Voz sintética generada por IA"];
   lines.forEach((t, k) =>

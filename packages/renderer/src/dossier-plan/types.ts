@@ -78,6 +78,8 @@ export interface DossierSceneOpts {
   concepts?: string[];
   /** Guion: si nombra un patrón de velas (colgado, martillo, estrella fugaz, doji) el director añade su escena de velas (hasta 2 conceptos). */
   script?: string;
+  /** Hasta cuándo tapa la portada (s): lo que entre antes no se vería (las mini monedas esperan a que se despeje). */
+  coverUntil?: number;
   /** Cuándo acaba de hablar la voz (s). Los subtítulos se quedan un poco más: sin esto se toma el final del último. */
   spokenEnd?: number;
   /** Duración máxima de una escena sin cambio visual (s). Por defecto 9,5. */

@@ -10,6 +10,7 @@ import { balance, phraseScene, rankingBars, rankingTop, verdict } from "./closin
 import { hook } from "./hook.js";
 import { compareScene, eventsScene } from "./compare.js";
 import { names, voiceDirect } from "./voice.js";
+import { coinBurst, coinSymbol } from "./coins.js";
 
 /**
  * Logotipo en una tarjeta de frase: centrado en el hueco entre el texto de la tarjeta y los subtítulos, entra con un pequeño «pop» ≈ 1,4 s
@@ -167,6 +168,32 @@ export function directDossier(parts: Part[], d: DossierIn, o: DossierSceneOpts):
   return { parts: out.map((x) => x.part), spans: out.map((x) => r3(x.span)) };
 }
 
+/** Centro de la cifra del precio en la escena de un valor (ver ticker/summary.ts: bajo el gráfico, a la izquierda). */
+const PRICE_AT = { x: 0.28, y: 0.51 };
+
+/**
+ * Mini monedas en el gráfico de un valor: la primera vez que la voz nombra una moneda en esa escena («centavos de dólar»), saltan
+ * desde la cifra del precio en el instante en que se dice.
+ */
+function addCoins(g: N, o: DossierSceneOpts, a: number, b: number) {
+  for (const p of o.phrases ?? []) {
+    if (p.start < a - 0.2 || p.start >= b - 0.8) continue;
+    const symbol = coinSymbol(p.text);
+    if (!symbol) continue;
+    const k = p.text.search(/centav|c[eé]ntim|d[oó]lar|euro|libra|yen|peso|bol[ií]var|real/i);
+    const at = p.start + (Math.max(0, k) / Math.max(1, p.text.length)) * (p.end - p.start);
+    g.kids!.push(
+      ...coinBurst(
+        { cx: o.W * PRICE_AT.x, cy: o.H * PRICE_AT.y + 100 },
+        symbol,
+        { at: Math.max(a + 0.6, (o.coverUntil ?? 0) + 0.3, at), until: b },
+        o.pal
+      )
+    );
+    return;
+  }
+}
+
 /** Todas las escenas del dossier repartidas en `duration` segundos. */
 export function dossierScenes(
   d: DossierIn,
@@ -206,6 +233,7 @@ export function dossierScenes(
     tw(s.group, "s", k % 2 === 0 ? 1 : 1.045, k % 2 === 0 ? 1.045 : 1, a, b - a);
     // salida suave al cambiar de escena
     tw(s.group, "op", undefined as unknown as number, 0, b - 0.25, 0.25);
+    if (p.name.startsWith("ticker:")) addCoins(s.group, o, a, b);
     scenes.push(s.group);
     times.push({ name: p.name, start: r3(a), end: r3(b) });
     t = b;

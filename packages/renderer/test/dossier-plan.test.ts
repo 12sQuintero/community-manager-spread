@@ -223,6 +223,20 @@ describe("varios valores: comparativa base 100 y movimiento continuo", () => {
     expect(texts(3)).toContain("ESE DÍA EN BOLSA"); // un día normal no «reacciona»
     expect(flat(scenes[4]!).some((n) => n.k === "svg")).toBe(true); // el icono de información
   });
+  it("al nombrar una moneda en el gráfico de un valor saltan mini monedas con su símbolo (¢ para centavos)", async () => {
+    const { coinSymbol } = await import("../src/dossier-plan/coins.js");
+    expect(coinSymbol("558 centavos de dólar por bushel")).toBe("¢");
+    expect(coinSymbol("cotiza a 41 dólares")).toBe("$");
+    expect(coinSymbol("sube un 3 por ciento")).toBeUndefined();
+    const phrases = [
+      { start: 0, end: 4, text: "El mayor movimiento fue de NVIDIA." },
+      { start: 4, end: 9, text: "NVIDIA cotiza a 41 dólares." }
+    ];
+    const { scenes, times } = dossierScenes(two, { ...opts, duration: 12, phrases });
+    const k = times.findIndex((t) => t.name === "ticker:NVDA");
+    const coins = flat(scenes[k]!).filter((n) => n.k === "text" && n.st?.text === "$");
+    expect(coins.length).toBe(7);
+  });
   it("con basis «start» el gráfico muestra el cambio de todo el periodo aunque haya caído desde su máximo", () => {
     const one = {
       ...d,

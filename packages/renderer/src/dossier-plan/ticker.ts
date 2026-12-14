@@ -9,17 +9,16 @@ import { tickerGeo } from "./ticker/geometry.js";
 import { axisNodes, lineNodes } from "./ticker/line.js";
 import { liveDot, priceNodes } from "./ticker/summary.js";
 
+/** Texto del título: nombre y ticker (si el nombre no lo lleva ya ni trae su propio paréntesis: «Trigo (Chicago)», «Oro (GLD)») y el fondo cotizado. */
+function titleText(t: DossierTickerIn): string {
+  const tick = t.ticker && t.ticker !== t.name && !t.name.includes("(") ? ` (${t.ticker})` : "";
+  const proxy = t.proxy && !t.name.includes(t.proxy.replace(/^ETF\s+/, "")) ? ` · ${t.proxy}` : "";
+  return `${t.name}${tick}${proxy}`;
+}
+
 /** Título de la escena: nombre, ticker y proxy si los hay. */
 function titleNode(t: DossierTickerIn, W: number, H: number, a: number): N {
-  const title = text(
-    W / 2,
-    H * 0.135,
-    `${t.name}${t.ticker && t.ticker !== t.name ? ` (${t.ticker})` : ""}${t.proxy ? ` · ${t.proxy}` : ""}`,
-    46,
-    800,
-    "#ffffff",
-    { tw: W - 120 }
-  );
+  const title = text(W / 2, H * 0.135, titleText(t), 46, 800, "#ffffff", { tw: W - 120 });
   enter(title, a + 0.1);
   return title;
 }

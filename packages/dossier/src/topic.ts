@@ -233,19 +233,28 @@ async function planAssets(
   return found.filter((i): i is Instrument => !!i);
 }
 
+/** Instrumento del catálogo por nombre, símbolo o alias. */
+function inCatalog(n: string): Instrument | undefined {
+  const k = normName(n);
+  return INSTRUMENTS.find(
+    (i) => normName(i.name) === k || normName(i.ticker) === k || i.aliases.some((a) => normName(a) === k)
+  );
+}
+
 async function pickInstrument(
   names: string[],
   ranked: Instrument[],
   deps: { lookup?: (name: string) => Promise<Instrument | undefined> }
 ): Promise<Instrument | undefined> {
+  // los hechos se miden con un valor DEL TEMA: primero uno que pida el plan y que las noticias nombren; si no, el más nombrado por ellas.
+  // Antes mandaba el plan aunque las noticias no lo citaran: un modelo pequeño copiaba el índice del ejemplo y un tema de cereales
+  // acababa midiendo la reunión con el S&P 500
+  const asked = names.map(inCatalog).find((i) => i && ranked.some((r) => r.id === i.id));
+  if (asked ?? ranked[0]) return asked ?? ranked[0];
+  // sin valores en las noticias: lo que pida el plan (catálogo o búsqueda)
   for (const n of names) {
-    const k = normName(n);
-    const hit = INSTRUMENTS.find(
-      (i) => normName(i.name) === k || normName(i.ticker) === k || i.aliases.some((a) => normName(a) === k)
-    );
+    const hit = inCatalog(n) ?? (await deps.lookup?.(n).catch(() => undefined));
     if (hit) return hit;
-    const found = await deps.lookup?.(n).catch(() => undefined);
-    if (found) return found;
   }
-  return ranked[0];
+  return undefined;
 }

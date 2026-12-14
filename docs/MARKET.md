@@ -368,6 +368,14 @@ cripto, fondos o acciones). El modelo solo decide qué buscar: el activo entra c
 noticias lo nombran, y las cifras salen de la serie. Sin modelo, quedan el catálogo (que ya incluye trigo y maíz, futuros de Chicago) y
 las empresas citadas.
 
+**Lo mismo que el formato de noticias:** el dossier lleva también el narrador marioneta (arriba a la derecha, con relevo desde la
+portada de marca) y, cuando la voz nombra una moneda mientras se ve el gráfico de un valor («558 centavos de dólar», «41 dólares»),
+**mini monedas** con su símbolo (¢ para centavos y céntimos) que saltan desde la cifra del precio (`dossier-plan/coins.ts`).
+
+**Sin valores predefinidos:** el plan del modelo ya no copia el índice del ejemplo (lleva dos ejemplos, uno sin índice, y la orden de no
+añadir un índice general si el tema no lo nombra), y los hechos con fecha se miden con un valor que las noticias nombran; el plan solo
+manda si las noticias no citan ninguno.
+
 **El veredicto tiene su hueco:** si la voz nombra valores hasta el final, el vídeo se alarga 3 s para que cierre.
 
 Con nombre de canal (`CHANNEL_BRAND`), la **portada de marca** abre también los vídeos con cifra-gancho: primero la portada y, al

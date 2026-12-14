@@ -160,9 +160,17 @@ describe("gancho del guion del tema (zero to one)", () => {
 
 describe("apertura única del guion de un informe verificado", () => {
   it("pide una tesis contraria con la cifra gigante de la pantalla y prohíbe una segunda apertura y el resumen repetido", () => {
-    const p = contrastPrompt("INFORME VERIFICADO (series reales)");
+    const p = contrastPrompt("INFORME VERIFICADO (series reales)\nEl mayor movimiento en un día fue +5 %.");
     expect(p).toMatch(/contradice lo que el público da por hecho/);
     expect(p).toMatch(/El mayor movimiento en un día/);
+    // sin cifra-gancho en el informe (p. ej. un día normal) no se pide: se abre con el protagonista y su cifra
+    const sin = contrastPrompt("INFORME VERIFICADO (series reales)");
+    expect(sin).not.toMatch(/El mayor movimiento en un día/);
+    expect(sin).toMatch(/el protagonista del informe con su cifra principal/);
+    // el guion cuenta cada cosa nombrándola (el vídeo la enseña al nombrarla) y no inventa valores ni reacciones
+    expect(sin).toMatch(/NOMBRÁNDOLO/);
+    expect(sin).toMatch(/movimiento normal para un día/);
+    expect(sin).toMatch(/no añadas índices/);
     expect(p).toMatch(/No encadenes una segunda apertura/);
     expect(p).toMatch(/no lo uses para resumir otra vez las mismas cifras/);
   });
