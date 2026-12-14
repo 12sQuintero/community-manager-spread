@@ -3234,3 +3234,14 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Vídeo (55 s, formato de noticias, voz Edge):** portada de marca, escena de fuente para «Según el Banco Mundial», cifras, comentarios, resumen y cierre. No se retrata a ninguna persona ni se usa el logotipo de Google. Enviado por Telegram con nota para publicar.
 - **Arreglo:** el cierre enfrentaba «100.000» (rublos al día) con «12.000» (veces) por no tener unidad ninguna de las dos; el director ya no compara cifras sin unidad.
 - **NOT_RUN:** no se ha leído el documento judicial original (solo prensa que lo cita).
+
+### V-321ω18 · Tres vídeos «Historias de la bolsa» y el día de una fecha que no es una cifra del gráfico
+
+- **Qué:** tres Shorts pedidos por el propietario (una operación ruinosa, el nacimiento de una burbuja, la caída de una empresa invencible), con todas las animaciones del catálogo y la marca del canal.
+- **Historias y datos (prensa y enciclopedias vía búsqueda; series de Yahoo Finance descargadas y comprobadas):**
+  - Barings (1995): terremoto de Kobe el 17/01/1995; Nikkei 225 en 19.241,32 ese día, 17.785,49 el 23/01 y 16.808,70 el 27/02 (Yahoo `^N225`); pérdidas de 827 millones de libras (Banco de Inglaterra, citado por el Banco de la Reserva de Australia); administración el 26/02/1995 y venta a ING por 1 libra.
+  - Burbuja puntocom: Netscape debutó el 09/08/1995 a 28 $ y cerró a 58,25 $; Nasdaq Composite 1.005,10 ese día, máximo 5.048,62 el 10/03/2000 y 1.114,11 el 09/10/2002 (Yahoo `^IXIC`, coincide con la prensa): −77,9 %; «78 % en 30 meses» según Kiplinger.
+  - Nokia: ADR en Nueva York, cierres mensuales (Yahoo `NOK`): máximo 39,72 $ en octubre de 2007 y mínimo 2,07 $ en junio de 2012 (−94,8 %); Microsoft anunció el 02/09/2013 la compra del negocio de móviles por 5.440 millones de euros; «14 años de supremacía» (IEEE Spectrum).
+- **Observado (vídeos de 54-57 s, fotogramas cada 2,6 s):** portada de marca con mascota y relevo; calendario en cada fecha con día; gráfico real al ritmo de la voz; periódico o informe con el nombre de la fuente; moneda y billetes (£, $, €); medidor de porcentaje; medidor de riesgo; comentarios; tarjeta final. Enviados por Telegram con nota para publicar.
+- **Arreglo:** «El 29 de junio de 2007…» se tomaba por una frase de datos porque 29 cae en el rango del gráfico (2-40 $) y salía el gráfico en vez del calendario; el día de una fecha ya no cuenta como cifra del gráfico (`data-sentence.ts`).
+- **NOT_RUN / sin fuente contrastada aquí:** el año de fundación de Barings (1762) y la fecha de venta del iPhone (29/06/2007) son de conocimiento general, no salieron en las búsquedas; la cuota de mercado de Nokia no se dice porque las fuentes discrepan (40-51 %).

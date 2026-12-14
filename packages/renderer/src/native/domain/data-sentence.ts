@@ -36,6 +36,10 @@ export function ideas(clause: string): string[] {
 const NUMBER_WORDS =
   /(?<![a-z])(?:por ciento|porcentaje|puntos?|cero|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci[a-z]+|veinte|veinti[a-z]+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|doscient[a-z]+|trescient[a-z]+|cuatrocient[a-z]+|quinient[a-z]+|seiscient[a-z]+|setecient[a-z]+|ochocient[a-z]+|novecient[a-z]+|mil|millon[a-z]*)(?![a-z])/;
 
+/** Día y mes de una fecha dicha («29 de junio», «2 de septiembre de 2013»). */
+const DAY_OF_MONTH =
+  /\b\d{1,2}\s+de\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+de\s+\d{4})?/gi;
+
 /** Lo que se grafica, para saber si una cifra dicha es suya: rango de valores y variación del periodo (%). */
 export interface ChartFacts {
   lo: number;
@@ -51,7 +55,8 @@ export interface ChartFacts {
 export function isDataSentence(text: string, names: string[], chart?: ChartFacts): boolean {
   const t = fold(text);
   if (chart) {
-    const own = figures(text).some((f) =>
+    // el día de una fecha («el 29 de junio de 2007») no es una cifra del gráfico aunque caiga en su rango (una acción de 2 a 40 $)
+    const own = figures(text.replace(DAY_OF_MONTH, " ")).some((f) =>
       f.pct
         ? Math.abs(f.value - Math.abs(chart.changePct)) <= Math.max(1, Math.abs(chart.changePct) * 0.15)
         : f.value >= chart.lo * 0.995 && f.value <= chart.hi * 1.005

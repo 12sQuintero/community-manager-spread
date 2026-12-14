@@ -16,6 +16,11 @@ const cta = { layout: "cta", icons: [], start: 40, end: 43 } as unknown as Plann
 const infer = (text: string) => ({ layout: "hero", icons: [text.slice(0, 12)] }) as never;
 
 describe("datos ↔ contexto en vídeos con gráfico de bolsa", () => {
+  it("el día de una fecha no cuenta como cifra del gráfico aunque caiga en su rango", () => {
+    const chart = { lo: 2.07, hi: 39.72, changePct: -63 };
+    expect(isDataSentence("El 29 de junio de 2007 salió a la venta el iPhone.", [], chart)).toBe(false);
+    expect(isDataSentence("El 29 de junio la acción cerró en 28,11 dólares.", [], chart)).toBe(true);
+  });
   it("una frase es de DATOS si da cifras (también con letras) o nombra lo graficado; si no, es contexto", () => {
     expect(isDataSentence("El Ibex pierde un 2,18 por ciento.", names)).toBe(true);
     expect(isDataSentence("Repsol se dejó bastante.", names)).toBe(true);
