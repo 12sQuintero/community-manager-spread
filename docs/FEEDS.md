@@ -20,7 +20,7 @@ npm run cms -- feeds:list --category economy --lang es       # por categoría e 
 npm run cms -- feeds:list --q "el pais"                      # búsqueda (sin tildes ni mayúsculas)
 npm run cms -- feeds:check --group Spain --limit 40          # ¿cuáles responden hoy? ¿cuáles traen texto completo?
 npm run cms -- feeds:export --lang es --out es.opml          # OPML para n8n u otro lector RSS
-.\scripts\dev.ps1   →  n  →  f                               # navegar el catálogo, elegir feed y noticia
+.\scripts\cmspread.ps1   →  n  →  f                               # navegar el catálogo, elegir feed y noticia
 ```
 
 ## Suscribirse (lo que sondea n8n)
@@ -95,11 +95,11 @@ npm run cms -- feeds:list --unchecked                # incluir los sin validar (
 ```
 Con `--deep`, un feed cuyo texto no se puede tratar (la web bloquea la lectura y el RSS solo trae un resumen corto o nada) baja a **C** y se oculta; así queda lo que da texto utilizable: el propio feed trae el artículo completo, o la web se puede leer. Sin `--deep` solo se mide que responda, tenga entradas y esté activo. Los feeds de Atlas recién importados no aparecen hasta que los valides.
 
-### En `dev.ps1`
+### En `cmspread.ps1`
 
 La tabla del catálogo (`f`) solo muestra los feeds A/B validados, con los **suscritos primero y marcados con ★**; la opción `m` («Mis feeds») lista solo los que tienes suscritos para n8n y permite elegir un titular y crear el vídeo desde ahí. Si acabas de suscribir feeds, aparecen sin reiniciar `dev`.
 
-### Tu propio texto en `dev.ps1`
+### Tu propio texto en `cmspread.ps1`
 
 La opción `t` («Mi propio texto») no consulta ninguna web: pides un título, pegas o escribes el texto (los saltos de línea se conservan; termina con una línea que sea solo un punto `.` y Enter) y eliges el idioma (Enter = el de `CONTENT_LANGUAGE`; si es otro, Ollama lo traduce). El vídeo usa solo ese texto y el pie no cita ninguna fuente web. Para textos de más de ~280 palabras, ten en cuenta que el modelo resume (el guion dura unos 55-90 palabras). El catálogo (`f`) arranca con una tabla de países y temas (nº de feeds validados y cuántos traen texto completo, columna A); elige un número o escribe una palabra para buscar.
 

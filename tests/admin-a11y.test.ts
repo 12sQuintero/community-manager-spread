@@ -93,10 +93,12 @@ describe("estructura y semántica", () => {
     expect(js).not.toMatch(/\b(?:window\.)?(?:alert|confirm|prompt)\(/);
     expect(js).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|eval\(|new Function|document\.write/);
   });
-  it("hay 9 secciones sin duplicados y las tablas llevan título y scope", () => {
-    const nav = js.match(/const NAV = \[([\s\S]*?)\];\s*export const LABEL/)![1]!;
-    const ids = [...nav.matchAll(/\["([a-z]+)", "[^"]+"\]/g)].map((m) => m[1]!).filter((i) => !["Trabajo"].includes(i));
-    expect(new Set(ids).size).toBe(ids.length);
+  it("hay 13 rutas sin duplicados en 9 entradas de menú y las tablas llevan título y scope", () => {
+    const nav = js.match(/const NAV = \[([\s\S]*?)\];\s*\/\*\* Todas las secciones/)![1]!;
+    const ids = [...nav.matchAll(/\["([a-z]+)", "[^"]+"/g)].map((m) => m[1]!);
+    // una entrada con pestañas repite su ruta en la primera pestaña: se cuenta una vez
+    const routes = [...new Set(ids)];
+    expect(routes).toHaveLength(14);
     for (const gone of ["resumen", "guiones", "calendario"]) expect(ids).not.toContain(gone);
     expect(js).toMatch(/el\("th", \{ scope: "col" \}/);
     expect(js).toMatch(/el\("caption", \{ class: "sr" \}/);

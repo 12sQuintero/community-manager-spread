@@ -116,4 +116,4 @@ if ($Model -and (Has 'ollama')) { Do-It "ollama pull $Model" { & ollama pull $Mo
 Step '5/5 Diagnóstico'
 if ($DryRun) { Say '  [dry-run] cms doctor' 'Yellow' } else { Cms @('doctor') }
 Say ''
-Say 'Listo. Siguiente: .\scripts\dev.ps1 (API + workers + demo) o ver README.md.' 'Green'
+Say 'Listo. Siguiente: .\scripts\cmspread.ps1 (API + workers + demo) o ver README.md.' 'Green'

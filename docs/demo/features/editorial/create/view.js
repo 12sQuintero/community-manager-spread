@@ -14,6 +14,11 @@ export async function nueva() {
     (r) => r.items.filter((a) => a.context),
     () => []
   );
+  // perfiles de marca (la base primero): también se eligen para ESTE vídeo
+  const brands = await api("/v1/admin/brands").then(
+    (r) => r.items,
+    () => []
+  );
   const W = {
     ctx: "",
     // casillas de la creación: sin imágenes de fondo (marcada por defecto) y parallax (desmarcada; solo con imágenes)
@@ -163,6 +168,7 @@ export async function nueva() {
     W,
     go,
     ctxAccounts,
+    brands,
     visualsPicker,
     ensureOllama,
     create,

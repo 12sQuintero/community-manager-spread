@@ -28,3 +28,6 @@ export function canRetry(status: PublicationStatus): boolean {
 export function idempotencyKey(mediaAssetId: string, platform: Platform, accountId: string): string {
   return createHash("sha256").update(`${mediaAssetId}\u0000${platform}\u0000${accountId}`).digest("hex");
 }
+
+export { BASE_BRAND_ID, BrandProfile, baseBrand, applyBrand } from "./brand.js";
+export type { BrandConfig } from "./brand.js";

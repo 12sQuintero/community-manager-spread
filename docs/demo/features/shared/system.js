@@ -25,17 +25,16 @@ function chip(label, p, text, title) {
   );
 }
 
+function ramChip(mem) {
+  const m = pct(mem.used, mem.total);
+  const scope = mem.scope === "container" ? "límite del contenedor" : "sistema";
+  return chip("RAM", m, `${m} %`, `${gb(mem.used)} de ${gb(mem.total)} GB (${scope})`);
+}
+
 function chips(u) {
+  if (typeof u.cpu !== "number") return []; // sin medidas (p. ej. la demo estática)
   const out = [chip("CPU", u.cpu, `${u.cpu} %`, "Uso de CPU del servidor (en Docker, el de su máquina virtual)")];
-  const m = pct(u.mem.used, u.mem.total);
-  out.push(
-    chip(
-      "RAM",
-      m,
-      `${m} %`,
-      `${gb(u.mem.used)} de ${gb(u.mem.total)} GB (${u.mem.scope === "container" ? "límite del contenedor" : "sistema"})`
-    )
-  );
+  if (u.mem) out.push(ramChip(u.mem));
   if (u.gpu) {
     out.push(chip("GPU", u.gpu.util, `${u.gpu.util} %`, u.gpu.name));
     const v = pct(u.gpu.vramUsed, u.gpu.vramTotal);

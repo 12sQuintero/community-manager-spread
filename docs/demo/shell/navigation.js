@@ -2,10 +2,64 @@
 import { api } from "../core/api.js";
 import { $, ICONS, dialog, el, svg, toast } from "../core/dom.js";
 import { applyPrefs, cycleTheme, prefs, toggleKeys } from "../core/prefs.js";
-import { LABEL, NAV, badge, badges, deepLink, go, onRender, setBadge, setRoute } from "../core/router.js";
+import {
+  LABEL,
+  NAV,
+  SECTIONS,
+  badge,
+  badges,
+  deepLink,
+  go,
+  onRender,
+  parentOf,
+  setBadge,
+  setRoute,
+  tabsOf
+} from "../core/router.js";
 import { store, ui } from "../core/state.js";
 import { modelsUi, systemUi } from "../features/shared/index.js";
+import { buildTabs } from "./tabs.js";
 import { views } from "./views.js";
+
+const navIcon = (t) =>
+  svg(
+    "svg",
+    {
+      viewBox: "0 0 24 24",
+      class: "ni",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 2,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+      focusable: "false"
+    },
+    svg("path", { d: ICONS[t] })
+  );
+
+/** Un botón del menú; la entrada queda activa también cuando la sección abierta es una de sus pestañas. */
+const navItem = ([t, label]) =>
+  el(
+    "li",
+    {},
+    el(
+      "button",
+      {
+        "data-tab": t,
+        "aria-current": t === parentOf(ui.tab) ? "page" : null,
+        onclick: () => {
+          ui.tab = t;
+          render({ focus: true });
+        }
+      },
+      navIcon(t),
+      el("span", {}, label),
+      t === "revision" || t === "publicaciones"
+        ? el("span", { class: "nbadge", hidden: badges[t] ? null : "" }, badges[t] || "")
+        : null
+    )
+  );
 
 export function buildNav() {
   const nav = $("#side");
@@ -17,46 +71,7 @@ export function buildNav() {
         "div",
         { role: "group", "aria-labelledby": id },
         el("p", { class: "side-h", id }, group),
-        el(
-          "ul",
-          { class: "side-g" },
-          items.map(([t, label]) =>
-            el(
-              "li",
-              {},
-              el(
-                "button",
-                {
-                  "data-tab": t,
-                  "aria-current": t === ui.tab ? "page" : null,
-                  onclick: () => {
-                    ui.tab = t;
-                    render({ focus: true });
-                  }
-                },
-                svg(
-                  "svg",
-                  {
-                    viewBox: "0 0 24 24",
-                    class: "ni",
-                    fill: "none",
-                    stroke: "currentColor",
-                    "stroke-width": 2,
-                    "stroke-linecap": "round",
-                    "stroke-linejoin": "round",
-                    "aria-hidden": "true",
-                    focusable: "false"
-                  },
-                  svg("path", { d: ICONS[t] })
-                ),
-                el("span", {}, label),
-                t === "revision" || t === "publicaciones"
-                  ? el("span", { class: "nbadge", hidden: badges[t] ? null : "" }, badges[t] || "")
-                  : null
-              )
-            )
-          )
-        )
+        el("ul", { class: "side-g" }, items.map(navItem))
       )
     );
   }
@@ -66,10 +81,14 @@ export function buildNav() {
   );
 }
 
+/** Pista de la paleta: el grupo y, si la sección es una pestaña, la entrada que la contiene. */
+export const sectionHint = (s) =>
+  tabsOf(s.route).length && s.label !== s.parentLabel ? `${s.group} › ${s.parentLabel}` : s.group;
+
 /** Paleta «Ir a…» (Ctrl+K): salta a cualquier sección o acción escribiendo unas letras. */
 export function openPalette() {
   const cmds = [
-    ...NAV.flatMap(([g, it]) => it.map(([t, l]) => ({ label: l, hint: g, run: () => go(t) }))),
+    ...SECTIONS.map((s) => ({ label: s.label, hint: sectionHint(s), run: () => go(s.route) })),
     { label: "Ayuda y atajos", hint: "Ayuda", run: () => openHelp() },
     { label: `Cambiar tema (ahora: ${prefs.theme})`, hint: "Preferencias", run: cycleTheme },
     { label: `${prefs.keys ? "Desactivar" : "Activar"} atajos de una tecla`, hint: "Preferencias", run: toggleKeys }
@@ -156,7 +175,7 @@ export function openHelp() {
         ...[
           ["Ctrl K", "Ir a cualquier sección o acción"],
           ["?", "Esta ayuda"],
-          ["/", "Buscar (en Feeds)"],
+          ["/", "Buscar (en Noticias › Feeds)"],
           ["A", "Aprobar (en Revisión)"],
           ["R", "Rechazar; hay que pulsarlo dos veces (en Revisión)"],
           ["E", "Abrir el editor completo (en Revisión)"],
@@ -187,6 +206,7 @@ export async function render({ focus = false } = {}) {
   side.hidden = !ui.key;
   $("#btn-theme").hidden = false;
   if (!ui.key) {
+    $("#tabs").hidden = true;
     document.title = "Acceso · Community Manager Spread";
     h1.textContent = "Acceso";
     const input = el("input", {
@@ -234,6 +254,7 @@ export async function render({ focus = false } = {}) {
     return;
   }
   buildNav();
+  buildTabs();
   setRoute(ui.tab, ui.tab === "videos" ? deepLink.video : null, ui.firstRender);
   ui.firstRender = false;
   if (ui.lastShown !== ui.tab) {

@@ -12,7 +12,7 @@
  * - Todas las rutas exigen `x-api-key` (gancho general del servidor). n8n descarga el vídeo con la URL firmada (10 min).
  */
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
@@ -21,6 +21,7 @@ import { LITERAL_WORDS, chat, literalContent, makeEmbedder } from "@cms/ai";
 import { seoText } from "@cms/publisher-core";
 import { reviseScript, warmIcons, type Ask } from "./revise.js";
 import { research } from "./search.js";
+import { acceptVideo, countActive, registerAutoTargets } from "./auto-targets.js";
 import {
   articlesLastHour,
   decideVideo,
@@ -387,6 +388,7 @@ export function registerAuto(
       )
     ).rows;
     const out = [];
+    const targets = await countActive(pool); // «Publicar en todas (N)»
     for (const row of rows) {
       const id = row.key.slice(5);
       if (!UUID.test(id)) continue;
@@ -423,6 +425,9 @@ export function registerAuto(
             ? signed(`${id}-thumb.jpg`, `${id}-thumb`)
             : null,
           warnings: lint?.warnings ?? [],
+          // tamaño del MP4: la Bot API de Telegram solo deja enviar hasta 50 MB; n8n avisa en vez de enviarlo
+          bytes: statSync(path.join(root, "renders", `${id}.mp4`)).size,
+          targets,
           // descripción + hashtags para posicionar el vídeo (≤ 100 caracteres en total: el título de YouTube), lista para copiar al publicar
           social: seoText({ title: a.title, description: a.description ?? "", hashtags: a.hashtags ?? [] }, 100)
         });
@@ -462,22 +467,37 @@ export function registerAuto(
     return { ok: true };
   });
 
+  registerAutoTargets(app, pool);
+
   /**
-   * Decisión desde Telegram: «accept» publica en las cuentas vinculadas (las activadas), «discard» lo rechaza y «regenerate» vuelve a montarlo;
+   * Decisión desde Telegram: «accept» publica en las cuentas elegidas (por defecto, todas las activas ahora), «discard» lo rechaza y «regenerate» vuelve a montarlo;
    * con `script` (reescrito por el LLM de n8n con lo que pidió la persona) se locuta el guion nuevo.
    */
   app.post<{
     Params: { id: string };
-    Body: { decision?: unknown; script?: unknown; title?: unknown; brief?: unknown; engine?: unknown };
+    Body: {
+      decision?: unknown;
+      script?: unknown;
+      title?: unknown;
+      brief?: unknown;
+      engine?: unknown;
+      accounts?: unknown;
+    };
   }>("/v1/auto/videos/:id/decision", async (req, reply) => {
     const id = req.params.id;
     if (!UUID.test(id)) return reply.code(400).send({ error: "invalid_id" });
     const m = await getSetting<AutoMeta>(pool, metaKey(id));
     if (!m) return reply.code(404).send({ error: "not_found" });
     const d = req.body?.decision;
-    if (d === "accept" || d === "discard") {
-      const ok = await decideVideo(pool, id, d === "accept" ? "approve" : "reject", `n8n:${m.origin}`);
+    if (d === "accept") {
+      // publica en las cuentas elegidas (por defecto TODAS las activas ahora, también las conectadas después del render)
+      const r = await acceptVideo(pool, id, `n8n:${m.origin}`, req.body?.accounts);
+      return reply.code(r.code).send(r.body);
+    }
+    if (d === "discard") {
+      const ok = await decideVideo(pool, id, "reject", `n8n:${m.origin}`);
       if (!ok) return reply.code(409).send({ error: "not_awaiting_video_review" });
+      await pool.query("DELETE FROM system_settings WHERE key=$1", [`auto_targets:${id}`]);
       return { ok: true, decision: d };
     }
     if (d !== "regenerate") return reply.code(400).send({ error: "invalid_decision" });

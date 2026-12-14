@@ -62,8 +62,8 @@
 
 | | | |
 |:---:|:---:|:---:|
-| <a href="docs/media/como-funciona-es.mp4"><img src="docs/media/como-funciona-es-preview.gif" width="200" alt="Vídeo de ejemplo"></a> | <a href="docs/media/admin-demo.mp4"><img src="docs/media/admin-demo-preview.gif" width="300" alt="Demo del panel /admin"></a> | <a href="docs/media/dev-terminal-demo.mp4"><img src="docs/media/dev-terminal-demo-preview.gif" width="300" alt="Demo de la terminal dev.ps1"></a> |
-| **Vídeo generado** (36 s, con voz) | **Panel `/admin`** (49 s) | **Terminal `dev.ps1`** (35 s) |
+| <a href="docs/media/como-funciona-es.mp4"><img src="docs/media/como-funciona-es-preview.gif" width="200" alt="Vídeo de ejemplo"></a> | <a href="docs/media/admin-demo.mp4"><img src="docs/media/admin-demo-preview.gif" width="300" alt="Demo del panel /admin"></a> | <a href="docs/media/dev-terminal-demo.mp4"><img src="docs/media/dev-terminal-demo-preview.gif" width="300" alt="Demo de la terminal cmspread.ps1"></a> |
+| **Vídeo generado** (36 s, con voz) | **Panel `/admin`** (49 s) | **Terminal `cmspread.ps1`** (35 s) |
 | Hecho con el propio motor, sin fotos ni servicios externos. [Versión en inglés](docs/media/como-funciona-en.mp4) (muda). | Recorrido por Revisión, Vídeos, Publicaciones, Cuentas, Panorama 360° y Retención. [Demo en línea](docs/ADMIN.md#demo-en-línea) (solo lectura). | Arranque, catálogo de feeds y flujo **S·P·R·E·A·D** completo. Sesión **simulada** con el renderizador real. |
 
 <details>
@@ -97,7 +97,7 @@
 - **Clips de vídeo en escenas** (Pixabay, NASA, biblioteca propia o enviados al bot de Telegram). [docs/CLIPS.md](docs/CLIPS.md).
 - **Retención real**: recolecta la curva de audiencia de cada red y la cruza con la línea de tiempo del vídeo. [docs/METRICS.md](docs/METRICS.md).
 - **Panel `/admin`** (WCAG 2.2 AA): nueva publicación, revisión inmersiva con atajos, editor de vídeos, feeds, Panorama 360°, retención y auditoría. [docs/ADMIN.md](docs/ADMIN.md).
-- **Terminal `dev.ps1`**: una sola pantalla fija con API, workers y el flujo S·P·R·E·A·D; `n` para noticia real, `f` para el catálogo de feeds, `e` para ver qué activa tu `.env`.
+- **Terminal `cmspread.ps1`**: una sola pantalla fija con API, workers y el flujo S·P·R·E·A·D; `n` para noticia real, `f` para el catálogo de feeds, `e` para ver qué activa tu `.env`.
 - **n8n** propio en Docker y **todo en 1** (`docker-compose.full.yml`). [docs/n8n.md](docs/n8n.md).
 - **Reglas de contenido**: todo texto en pantalla figura literalmente en la fuente, no se retrata a personas reales y el contenido web se trata como dato, nunca como instrucción.
 
@@ -220,11 +220,27 @@ npm run cms -- setup:tts                               # instala Edge TTS (pip -
 npm run cms -- doctor                                  # diagnóstico: debe salir todo [OK]
 ```
 
+### Una sola entrada: cmspread
+
+`.\scripts\cmspread.ps1 [accion] [opciones]` en Windows (`cmspread.cmd` si PowerShell bloquea scripts) y `./scripts/cmspread.sh` en Linux/macOS (`dev`, `start`, `stop`, `status`, `logs`, `doctor`, `panel` y comandos de la CLI). Los scripts sueltos siguen existiendo y funcionando solos.
+
+| Acción | Qué hace |
+|---|---|
+| *(sin acción)* o `dev` | Comprueba `.env`, migra y lanza API + workers + asistente (`-Demo`, `-VerboseLogs`) |
+| `install` · `update` · `uninstall` | Instalar, actualizar o desinstalar (reenvía `-Model`, `-InstallMissing`, `-DryRun`, `-RemoveVolumes`…) |
+| `demo` · `doctor` · `sync-env` | Demostración de principio a fin, diagnóstico y sincronizar variables nuevas de `.env`/`docker.env` |
+| `start` · `stop` · `status` · `logs [servicio]` | Stack de Docker: arrancar (`-Build`), parar, estado y logs |
+| `panel` | Abre `http://localhost:<API_PORT>/admin` |
+| `accounts:list`, `review:approve <id>`, `migrate`… | Cualquier comando de la CLI, tal cual (`help:cli` los lista) |
+| `help` | Ayuda con todas las acciones |
+
+**VPS Linux:** `scripts/vps/install.sh` lo instala todo con tres órdenes (genera `docker.env`, levanta el stack e importa los workflows de n8n), sin puertos abiertos por defecto (bot de Telegram por sondeo) o con webhook HTTPS (`--domain`). Ver [docs/VPS.md](docs/VPS.md).
+
 ### Atajo: todo en una terminal
 
-**Atajo (Windows):** `.\scripts\dev.ps1` aplica las migraciones y deja **todo en una sola terminal**: API y workers con logs legibles y un asistente
+**Atajo (Windows):** `.\scripts\cmspread.ps1` aplica las migraciones y deja **todo en una sola terminal**: API y workers con logs legibles y un asistente
 de demostración que inserta una noticia de ejemplo, espera su análisis, te pide aprobarla y abre el vídeo al terminar. Teclas: `d` otra demo, `a` panel, `l` pendientes, `q` salir. (`npm run cms -- dev` hace lo mismo.)
-Si PowerShell bloquea el script: `powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1`.
+Si PowerShell bloquea el script: `powershell -ExecutionPolicy Bypass -File .\scripts\cmspread.ps1` (o simplemente `cmspread.cmd`, que ya lo hace).
 
 O a mano, en dos terminales:
 
@@ -236,7 +252,7 @@ npm run start:workers    # editorial + render + publicación
 ### Con una noticia real
 
 ```powershell
-.\scripts\dev.ps1                 # abre el menú; escribe  n  y pulsa Enter
+.\scripts\cmspread.ps1           # abre el menú; escribe  n  y pulsa Enter
 #   · pega la URL de una noticia  →  descarga el texto, lo lee y sigue el flujo guiado
 #   · o escribe un tema (p. ej. «carril bici Valencia») → lista las noticias recientes y eliges una
 npm run cms -- news:search "carril bici Valencia"          # solo buscar: muestra titulares con su URL
@@ -362,7 +378,7 @@ RUN_RENDER_TESTS=1 npm test   # integración completa con PostgreSQL, Redis y re
 | Render nativo (Rust), HyperFrames y validación FFprobe | ✅ render real (nativo ≈ 4 s en Windows) |
 | Edge TTS (voz y tiempos por palabra) | ✅ servicio real verificado en Linux; ⚠️ no en Windows |
 | Dossier de bolsa y divisas con series reales | ✅ varios vídeos generados y contrastados; ⚠️ proveedores no oficiales (Yahoo) pueden limitar |
-| Catálogo de feeds, `dev.ps1`, panel `/admin` | ✅ probados (panel con PostgreSQL real y navegador); ⚠️ traducción y texto propio sin Ollama real |
+| Catálogo de feeds, `cmspread.ps1`, panel `/admin` | ✅ probados (panel con PostgreSQL real y navegador); ⚠️ traducción y texto propio sin Ollama real |
 | Aprobación humana (guion y vídeo) y recuperación sin duplicados | ✅ probado (UNKNOWN, redelivery, caída a mitad) |
 | Publicar en redes | ✅ Telegram con bot de pruebas; ⚠️ YouTube, Facebook, Instagram, TikTok, LinkedIn y X solo con API simulada |
 | Retención real | ✅ lógica probada; ⚠️ sin audiencia real todavía |

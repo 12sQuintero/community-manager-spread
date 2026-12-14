@@ -5,10 +5,9 @@ import type { Pool } from "pg";
 import type { Config } from "@cms/config";
 import {
   articlesLastHour,
-  getChannelContext,
   parseArticleVisuals,
   receiveArticle,
-  setArticleContext,
+  applyContextChoice,
   setArticleVisuals
 } from "@cms/database";
 import { LITERAL_WORDS, literalContent } from "@cms/ai";
@@ -74,14 +73,7 @@ export function registerAdminSportsBrief(app: FastifyInstance, config: Config, p
         content: literalContent(brief.script),
         language: config.CONTENT_LANGUAGE
       });
-      const c = req.body?.context;
-      if (
-        c === "none" ||
-        (typeof c === "string" &&
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c) &&
-          (await getChannelContext(pool, c)))
-      )
-        await setArticleContext(pool, r.id, c);
+      await applyContextChoice(pool, r.id, req.body?.context);
       const vis = parseArticleVisuals(req.body?.visuals);
       if (vis && r.created) await setArticleVisuals(pool, r.id, vis);
       return reply

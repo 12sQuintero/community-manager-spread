@@ -2,22 +2,28 @@
 
 `http://127.0.0.1:3100/admin` (la clave es tu `API_KEY`). Las páginas son públicas pero inertes; los datos pasan siempre por la API key.
 
-## Secciones (10, en 6 grupos)
+## Menú (9 entradas, 4 grupos) y pestañas
 
-| Grupo | Sección | Para qué sirve | Acciones principales |
+Las secciones afines son **pestañas** dentro de una entrada: la tira de pestañas va sobre la vista (`role="tablist"`, flechas ← →, Inicio/Fin), el menú marca la **entrada padre** y el `h1`/título del documento son los de la sección concreta. Cada pestaña sigue teniendo su URL (`#/producto`, `#/webgl`, `#/feeds`, `#/retencion`, `#/auditoria`). El modelo vive en `core/router.js` (`NAV`, `SECTIONS`, `LABEL`, `parentOf`, `tabsOf`); la paleta `Ctrl K` lista todas las rutas con «Grupo › Entrada» como pista; `tests/admin-nav.test.ts` exige que toda vista sea alcanzable y toda pestaña tenga padre.
+
+| Grupo | Entrada (pestañas) | Para qué sirve | Acciones principales |
 |---|---|---|---|
 | **Trabajo** | **Revisión** | La cola de decisiones humanas: guiones y vídeos por aprobar, de uno en uno | Aprobar (`A`), rechazar (`R` dos veces), editor completo (`E`), saltar (`→`); editar el guion en el sitio; **corregir los avisos con Ollama**; elegir en qué redes publicar y el texto/etiquetas |
-| | **Nueva publicación** | El flujo de la terminal: feed, URL, tema o texto propio → noticia → Ollama → render → aprobación → publicar | Elegir fuente (los feeds se **filtran y ordenan por categoría**, nota, nombre o país) y noticia, confirmar, crear, seguir el proceso en la misma pantalla. En el modo **Tema**: *Buscar noticias*, *Bolsa: analizar tema*, *Tema verificado* y **Tutorial de bolsa** (elegir 2-3 conceptos, hasta 4, de 39; tema libre sin contraste, sin fotos de fondo; ver [MARKET.md](MARKET.md#tutoriales-de-conceptos-de-bolsa-tema-libre)) |
+| | **Crear** · *Publicación* | El flujo de la terminal: feed, URL, tema o texto propio → noticia → Ollama → render → aprobación → publicar | Elegir fuente (los feeds se **filtran y ordenan por categoría**, nota, nombre o país) y noticia, confirmar, crear, seguir el proceso en la misma pantalla. En el modo **Tema**: *Buscar noticias*, *Bolsa: analizar tema*, *Tema verificado* y **Tutorial de bolsa** (elegir 2-3 conceptos, hasta 4, de 39; tema libre sin contraste, sin fotos de fondo; ver [MARKET.md](MARKET.md#tutoriales-de-conceptos-de-bolsa-tema-libre)) |
+| | · *Guion de producto* (`#/producto`) | Documento de rodaje (escenas, ganchos, CTA, tomas) para grabar a mano; no crea ni publica nada | Rellenar producto, público, transformación, objetivo, duración y tono → «Generar guion» |
+| | · *WebGL (creativo)* (`#/webgl`) | Sección creativa aislada, ver [WEBGL.md](WEBGL.md) | |
 | **Contenido** | **Vídeos** | Biblioteca y editor de cada vídeo | Cambiar título, texto, categoría, iconos de cada escena y fondos (búsqueda en Openverse/Pixabay); **reordenar iconos y fondos arrastrando o con botones ‹ ›**; **subir una imagen propia** como fondo o **superpuesta** (logotipo/marca, posición, tamaño y transparencia); guardar y **regenerar** |
-| | **Noticias** | El pipeline completo de noticias | Filtrar por estado, buscar, abrir en Revisión o en el editor |
-| | **Guion de producto** | Documento de rodaje (escenas, ganchos, CTA, tomas) para grabar a mano; no crea ni publica nada | Rellenar producto, público, transformación, objetivo, duración y tono → «Generar guion» |
-| **Distribución** | **Publicaciones** | Resultado de cada envío por red (vista Lista o Calendario) | Reintentar, reconciliar, resolver a mano (publicaciones en duda); filtrar por estado y red |
+| | **Noticias** · *Noticias* | El pipeline completo de noticias | Filtrar por estado, buscar, abrir en Revisión o en el editor |
+| | · *Feeds* (`#/feeds`) | Catálogo de feeds validados (A/B/C/X) | Buscar (`/`), filtrar, ordenar, suscribir a n8n en bloque, validar una selección |
+| | **Clips de vídeo** | Biblioteca de clips para las escenas, ver [CLIPS.md](CLIPS.md) | |
+| **Canal** | **Marca** | Perfiles de marca del canal (aspecto, narrador, ritmo y guion de cada vídeo) | |
 | | **Cuentas** | Redes conectadas | «Conectar una cuenta»: asistente con pasos y enlaces oficiales por red (YouTube, Facebook/Instagram, LinkedIn, X, TikTok, Telegram); Reconectar, Desconectar y Activar/Desactivar (con confirmación). Las cuentas nuevas nacen desactivadas. Requiere `CREDENTIALS_ENCRYPTION_KEY`; la redirección es `http://127.0.0.1:3100/oauth/callback/<red>` (cambiable con `OAUTH_REDIRECT_BASE`) |
-| **Fuentes** | **Feeds** | Catálogo de feeds validados (A/B/C/X) | Buscar, filtrar, ordenar, suscribir a n8n en bloque, validar una selección |
-| **Análisis** | **Panorama 360°** | Embudo SPREAD, rendimiento por plataforma, actividad, fuentes y errores | Solo lectura; los avisos llevan a la sección que los resuelve |
-| **Sistema** | **Auditoría** | Quién hizo qué y cuándo | Filtrar por actor, acción u objetivo |
+| | **Publicaciones** | Resultado de cada envío por red (vista Lista o Calendario) | Reintentar, reconciliar, resolver a mano (publicaciones en duda); filtrar por estado y red |
+| **Análisis** | **Análisis** · *Panorama 360°* | Embudo SPREAD, rendimiento por plataforma, actividad, fuentes y errores | Solo lectura; los avisos llevan a la sección que los resuelve |
+| | · *Retención real* (`#/retencion`) | Vistas, retención y me gusta de cada red | Solo lectura |
+| | · *Auditoría* (`#/auditoria`) | Quién hizo qué y cuándo | Filtrar por actor, acción u objetivo |
 
-**Qué se sintetizó respecto a la fase 1:** «Resumen» se eliminó (lo cubre Panorama), «Guiones» también (era una copia de Revisión, que además permite editar y corregir) y «Calendario» pasó a ser una vista de Publicaciones. De 12 secciones a 9, agrupadas por intención. Las que requieren acción llevan un contador (Revisión: pendientes; Publicaciones: fallidas o en duda).
+**Qué se sintetizó respecto a la fase 1:** «Resumen» se eliminó (lo cubre Panorama), «Guiones» también (era una copia de Revisión, que además permite editar y corregir) y «Calendario» pasó a ser una vista de Publicaciones. Después, 13 secciones en 6 grupos pasaron a 9 entradas en 4 grupos (las afines son pestañas) y se añadió **Marca**. Las que requieren acción llevan un contador (Revisión: pendientes; Publicaciones: fallidas o en duda).
 
 ## Arquitectura del código (módulos ES por dominio)
 
@@ -28,15 +34,15 @@ lista al arrancar). Las dependencias van hacia dentro y lo exige `tests/admin-ar
 | Capa | Ficheros | Qué hace |
 | ---- | -------- | -------- |
 | `core/` | `dom`, `format`, `state`, `api`, `net`, `prefs`, `router` | DOM seguro (solo `textContent`), formato, estado de la sesión (`ui`), cliente de la API, red, preferencias y rutas |
-| `features/` | `editorial`, `sources`, `dashboard`, `videos`, `articles`, `product`, `clips`, `publishing`, `accounts`, `analytics`, `audit`, `shared` | Una sección (contexto) por fichero; lo que usan varias, en `shared` |
-| `shell/` | `navigation`, `views` | Menú, paleta, ayuda, pintado de la sección y registro de vistas |
+| `features/` | `editorial`, `sources`, `dashboard`, `videos`, `articles`, `product`, `clips`, `publishing`, `accounts`, `brand`, `analytics`, `audit`, `shared` | Una sección (contexto) por fichero; lo que usan varias, en `shared` |
+| `shell/` | `navigation`, `tabs`, `views` | Menú, tira de pestañas, paleta, ayuda, pintado de la sección y registro de vistas |
 | `main.js` | | Arranque (avisos de red, ruta inicial, atajos y primer pintado) |
 
 - **Estado:** lo que antes eran variables globales (clave, sección, ruta…) vive en `ui` (`core/state.js`).
 - **Sin ciclos hacia `shell`:** `core/router.js` exporta `render`, que delega en la función que registra `shell/navigation.js` al cargar;
   así `core` y `features` navegan sin depender de `shell`.
 - **Una sección no importa otra** (solo `features/shared`); dentro de una sección grande sus módulos sí se importan entre sí.
-- **Secciones grandes, por responsabilidades:** `features/editorial/` = `create/` («Nueva publicación»: `view`, pasos `source-step`,
+- **Secciones grandes, por responsabilidades:** `features/editorial/` = `create/` («Crear › Publicación»: `view`, pasos `source-step`,
   `pick-step`, `confirm-step`, `feeds`, `context` y `modes/` con una estrategia por modo de entrada: `feeds`, `url`, `sports`, `text`
   y `topic` con `topic-literal`, `topic-dossier`, `topic-verify`, `topic-tutorial`) y `review/` («Revisión»: `view`, `queue`, `head`,
   `actions`, `cards`, `body`, `keys`). Cada pieza recibe el **contexto de su vista** como primer parámetro (`NV`, `SB`, `TB`, `RV`): lo
@@ -46,7 +52,7 @@ lista al arrancar). Las dependencias van hacia dentro y lo exige `tests/admin-ar
 
 ## Teclado
 
-`Ctrl K` paleta «Ir a…» · `?` ayuda · `/` buscar (Feeds) · `A` `R` `E` `→` en Revisión · `Esc` cierra diálogos y paneles · `Tab` / `Mayús+Tab` navegan · «Saltar al contenido» con el primer `Tab`.
+`Ctrl K` paleta «Ir a…» · `?` ayuda · `/` buscar (Noticias › Feeds) · `A` `R` `E` `→` en Revisión · `Esc` cierra diálogos y paneles · `Tab` / `Mayús+Tab` navegan · «Saltar al contenido» con el primer `Tab`.
 Los atajos de **una sola tecla** se pueden desactivar con el botón «Atajos» de la cabecera (WCAG 2.1.4); `Ctrl K` y la navegación normal no dependen de eso.
 
 ## Accesibilidad
@@ -84,9 +90,9 @@ npm run a11y:flows                                 # 19 flujos con teclado (salt
 - **Estilo:** colores del logotipo (cian → magenta sobre negro), esquinas rectas, sombras duras y tipografía monoespaciada del sistema (sin fuentes externas: la CSP no las permite). Tema oscuro por defecto; el botón «Tema» cicla oscuro → auto → claro.
 - **Botones:** todos con la misma altura (34 px), relleno y tipografía; solo cambian de color según su función (acento, correcto, peligro).
 - **Movimiento:** entrada de cada página con pasos (`steps()`), pulsación de botones y cursor parpadeante en el título. Se desactiva con «reducir movimiento» del sistema.
-- **Rutas:** cada sección tiene URL (`/admin#/videos`, `#/cuentas`…) y el editor de un vídeo también (`#/videos/<id>`): Atrás/Adelante funcionan y se puede guardar o compartir el enlace (siempre pide la clave).
+- **Rutas:** cada sección tiene URL (`/admin#/videos`, `#/cuentas`…; las pestañas también: `#/feeds`) y el editor de un vídeo también (`#/videos/<id>`): Atrás/Adelante funcionan y se puede guardar o compartir el enlace (siempre pide la clave).
 
-- **Búsqueda de feeds (Nueva publicación):** escribir no repinta la pantalla: el campo conserva el foco y lo escrito, solo se rehace la lista (pausa de 250 ms, `Intro` busca ya), aparece «Buscando…» y las respuestas que llegan fuera de orden se descartan. Categoría y orden también actualizan solo la lista.
+- **Búsqueda de feeds (Crear › Publicación):** escribir no repinta la pantalla: el campo conserva el foco y lo escrito, solo se rehace la lista (pausa de 250 ms, `Intro` busca ya), aparece «Buscando…» y las respuestas que llegan fuera de orden se descartan. Categoría y orden también actualizan solo la lista.
 - **Si Ollama no responde:** el guion hace **3 intentos como máximo** (pausas de 3 y 6 s, ≈ 10 s en total) y se para. Antes de crear un vídeo, el panel comprueba Ollama; si no responde (o falta el modelo) **no crea nada** y te lo explica con los comandos para copiar (`ollama serve`, `ollama list`, `ollama pull <modelo>`, el perfil `ollama` de Docker). Si falla durante el guion, el paso **«Guion IA»** se marca con «!» y aparece el mismo aviso con **Comprobar de nuevo** (también se comprueba solo cada 4 s) y **Reintentar el guion**, que no gasta otro intento si Ollama sigue apagado. El panel **no puede arrancar programas de tu equipo**: lo arrancas tú y él lo detecta. Lo que escribías (URL, tema o texto propio) se conserva.
 - **El paso que parpadea** en el indicador es el que trabaja de verdad: «P» mientras Ollama escribe el guion y «E» mientras se renderiza (antes parpadeaba siempre «E»).
 - **Vistas previas de fondos (Openverse, Flickr, Pixabay):** el servidor las descarga con **como mucho 3 a la vez** (el navegador pide muchas de golpe y las APIs limitan por ráfaga), reintenta una vez los fallos pasajeros (429, 5xx, tiempo agotado) y, si la miniatura falla, **prueba con la imagen original**. Si no hay forma, la tarjeta muestra «Sin vista previa» con el motivo (`miniatura: HTTP 424 · original: HTTP 403`) y se puede elegir igualmente. Un rechazo de una API de miniaturas ya no pone ese servidor en pausa para el resto de imágenes.
@@ -122,7 +128,7 @@ El panel se usa en pantallas desde 320 px: sin desbordes horizontales en ninguna
 - API: `GET /v1/admin/net/status[?probe=1]`.
 
 ## Estado de los modelos
-En la cabecera hay un indicador (`Modelo conectado` / `Modelo desconectado` / `Modelo: clave rechazada` / `Modelo sin configurar`) que se comprueba solo cada 20 s mientras la pestaña está visible (como la comprobación de `dev.ps1`). Al pulsarlo se abre el detalle: modelo de lenguaje (Ollama, llama-server, LM Studio o Strata: servidor, dirección, latencia y si hay clave de API; nunca se muestra su valor) y modelo de profundidad del «parallax» (opcional; solo el nombre del archivo). La consulta es ligera: lista los modelos del servidor, no carga nada ni gasta tokens. Ruta: `GET /v1/admin/models/status`.
+En la cabecera hay un indicador (`Modelo conectado` / `Modelo desconectado` / `Modelo: clave rechazada` / `Modelo sin configurar`) que se comprueba solo cada 20 s mientras la pestaña está visible (como la comprobación de `cmspread.ps1`). Al pulsarlo se abre el detalle: modelo de lenguaje (Ollama, llama-server, LM Studio o Strata: servidor, dirección, latencia y si hay clave de API; nunca se muestra su valor) y modelo de profundidad del «parallax» (opcional; solo el nombre del archivo). La consulta es ligera: lista los modelos del servidor, no carga nada ni gasta tokens. Ruta: `GET /v1/admin/models/status`.
 
 Junto al indicador del modelo, **uso de recursos** (cada 5 s con la pestaña visible; `GET /v1/admin/system/usage`, en caché
 2 s): CPU, RAM (la del contenedor si tiene límite) y, si existe `nvidia-smi`, uso de GPU y VRAM. Sin `nvidia-smi` (p. ej. en
@@ -134,7 +140,7 @@ Un `401/403` se distingue de «caído»: significa que `LLM_API_KEY` de `docker.
 
 ## Fondos al crear un vídeo
 
-En «Nueva publicación», junto al contexto del canal, hay dos casillas:
+En «Crear › Publicación», junto al contexto del canal, hay dos casillas:
 - **Sin imágenes de fondo**, marcada por defecto: solo el fondo animado y las escenas.
 - **Parallax**, desmarcada y solo disponible si hay imágenes.
 
@@ -197,7 +203,7 @@ junto a la **hoja de fotogramas** (24 capturas repartidas por toda la duración)
 
 ## Historias de bolsa (de una idea a un caso real)
 
-En **Nueva publicación → Tema**, el botón **«Historias de bolsa»** convierte una idea genérica («la operación que arruinó a un inversor»,
+En **Crear › Publicación → Tema**, el botón **«Historias de bolsa»** convierte una idea genérica («la operación que arruinó a un inversor»,
 «cómo nació una burbuja») en dos o tres casos reales entre los que elegir:
 
 1. El modelo local propone los casos: título, por qué encaja, su artículo de Wikipedia, el activo cuyo gráfico cuenta la historia y los
@@ -209,3 +215,23 @@ En **Nueva publicación → Tema**, el botón **«Historias de bolsa»** convier
 
 El guion pasa por la autocorrección analítica y por tu revisión, como cualquier otro. Código: `packages/ai/src/stories.ts`,
 `apps/api/src/admin-stories.ts`, `packages/market/src/historic.ts` (`storyWindow`, `storyChart`).
+
+## Marca (perfiles de marca)
+
+La sección **Marca** (`#/marca`) crea perfiles de marca: cada uno fija cómo se ve y suena un vídeo sin tocar las variables de entorno.
+
+- **Base calibrada**: perfil de solo lectura que sale de la configuración actual (`CHANNEL_BRAND`, `CHANNEL_PALETTE`, `PUPPET_*`, `VIRAL_*`,
+  `PROGRESS_BAR`, `RENDER_CAMERA`, `SCRIPT_SECONDS`). Sin ningún perfil propio todo funciona exactamente como antes. Se puede **duplicar**
+  para partir de ella.
+- **Identidad**: nombre del perfil (solo para ti) y nombre del canal, que se ve en la cabecera de la portada y en el cierre.
+- **Aspecto**: paleta (automática o una fija, con muestra de color) y narrador (sí/no y tamaño).
+- **Ritmo**: gancho, zoom, sonido, tarjeta final, barra de progreso y cámara.
+- **Guion**: instrucción para el guionista (hasta 1500 caracteres) y duración objetivo (20-90 s). Vacía, el guionista actúa como siempre.
+- **Usar por defecto**: solo un perfil lo es; se aplica a los vídeos nuevos si al crearlos no eliges otra marca.
+
+Al crear un vídeo, el selector «Marca o contexto de este vídeo» ofrece las marcas (`brand:<id>`, o `brand:base` para la configuración tal
+cual), las cuentas con contexto y «Sin contexto». Un perfil **solo sobrescribe los campos que declara**: el render resuelve la marca del
+artículo una vez, aplica `applyBrand(config, marca)` (`packages/domain/src/brand.ts`) y lo anota en `brand_used:<id>`, que el editor del
+vídeo muestra como «Marca: …». Si la resolución falla se usa la base y se avisa en el registro. Los perfiles se guardan en
+`system_settings` (`brand:<uuid>`; sin migración), máximo 30. API: `GET/POST /v1/admin/brands`, `PUT/DELETE /v1/admin/brands/:id`,
+`POST /v1/admin/brands/:id/duplicate` (`admin-brands.ts`); la base no se edita ni se borra (409). Ejemplos y pruebas usan «Canal de Ejemplo».

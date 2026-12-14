@@ -12,7 +12,7 @@ window.addEventListener("online", () => netUi.back());
   const r = routeOf(location.hash);
   if (r) {
     ui.tab = r.t;
-    deepLink.video = r.id;
+    deepLink.video = r.t === "videos" ? r.id : null; // el id solo abre el editor en Vídeos
   }
 }
 window.addEventListener("hashchange", () => {
@@ -21,7 +21,7 @@ window.addEventListener("hashchange", () => {
   const r = routeOf(location.hash);
   if (!r) return;
   ui.tab = r.t;
-  deepLink.video = r.id;
+  deepLink.video = r.t === "videos" ? r.id : null; // el id solo abre el editor en Vídeos
   ui.curHash = location.hash;
   render({ focus: true });
 });

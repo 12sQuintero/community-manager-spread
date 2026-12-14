@@ -1,5 +1,5 @@
 /**
- * Demo en vídeo de la terminal de `dev.ps1` (`cms dev`): fotogramas compuestos con el RENDERIZADOR REAL (`compose`, `header`, `statusBar`,
+ * Demo en vídeo de la terminal de `cmspread.ps1` (`cms dev`): fotogramas compuestos con el RENDERIZADOR REAL (`compose`, `header`, `statusBar`,
  * `table`, `spreadTrack`, `formatLog` de apps/cli) a partir de una sesión GUIONIZADA y SIMULADA (no se ejecutan la API, ni los workers, ni Ollama).
  * Genera docs/media/dev-terminal-demo.html con el reproductor; `record-terminal.cjs` lo graba a mp4/GIF.
  *   node --import tsx scripts/demo/terminal.mts

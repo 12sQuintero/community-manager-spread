@@ -9,6 +9,8 @@
     "./num": "./src/num.ts"
   },
   "dependencies": {
-    "@cms/contracts": "*"
+    "@cms/config": "*",
+    "@cms/contracts": "*",
+    "zod": "^4.6.7"
   }
 }

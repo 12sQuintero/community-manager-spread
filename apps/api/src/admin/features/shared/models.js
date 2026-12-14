@@ -4,7 +4,7 @@ import { $, dialog, el } from "../../core/dom.js";
 import { ui } from "../../core/state.js";
 
 /**
- * Estado de los modelos (como en dev.ps1): indicador permanente en la cabecera que se comprueba solo cada 20 s (y al volver a la pestaña)
+ * Estado de los modelos (como en cmspread.ps1): indicador permanente en la cabecera que se comprueba solo cada 20 s (y al volver a la pestaña)
  * y una ventana con el detalle. Consulta ligera: lista los modelos del servidor, no carga nada ni gasta tokens.
  */
 export const modelsUi = (() => {

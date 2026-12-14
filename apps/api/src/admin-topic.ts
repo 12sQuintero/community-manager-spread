@@ -4,9 +4,8 @@ import type { Pool } from "pg";
 import type { Config } from "@cms/config";
 import {
   articlesLastHour,
-  getChannelContext,
   receiveArticle,
-  setArticleContext,
+  applyContextChoice,
   setArticleVisuals,
   parseArticleVisuals
 } from "@cms/database";
@@ -260,14 +259,7 @@ export function registerAdminTopic(app: FastifyInstance, config: Config, pool: P
         content: content.slice(0, 100_000),
         language: config.CONTENT_LANGUAGE
       });
-      const c = req.body?.context;
-      if (
-        c === "none" ||
-        (typeof c === "string" &&
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c) &&
-          (await getChannelContext(pool, c)))
-      )
-        await setArticleContext(pool, r.id, c);
+      await applyContextChoice(pool, r.id, req.body?.context);
       const vis = parseArticleVisuals(req.body?.visuals);
       if (vis && r.created) await setArticleVisuals(pool, r.id, vis);
       const notes: string[] = [];
@@ -325,14 +317,7 @@ export function registerAdminTopic(app: FastifyInstance, config: Config, pool: P
       content: literalContent(s.script, ids.length ? { mark: TUTORIAL_MARK, ids } : undefined),
       language: config.CONTENT_LANGUAGE
     });
-    const c = req.body.context;
-    if (
-      c === "none" ||
-      (typeof c === "string" &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c) &&
-        (await getChannelContext(pool, c)))
-    )
-      await setArticleContext(pool, r.id, c);
+    await applyContextChoice(pool, r.id, req.body.context);
     const vis = parseArticleVisuals(req.body.visuals);
     if (vis && r.created) await setArticleVisuals(pool, r.id, vis);
     return reply.code(r.created ? 202 : 200).send({
@@ -438,14 +423,7 @@ export function registerAdminTopic(app: FastifyInstance, config: Config, pool: P
         content: tutorialContent(ids, q, example),
         language: config.CONTENT_LANGUAGE
       });
-      const c = req.body?.context;
-      if (
-        c === "none" ||
-        (typeof c === "string" &&
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c) &&
-          (await getChannelContext(pool, c)))
-      )
-        await setArticleContext(pool, r.id, c);
+      await applyContextChoice(pool, r.id, req.body?.context);
       const vis = parseArticleVisuals(req.body?.visuals);
       if (vis && r.created) await setArticleVisuals(pool, r.id, vis);
       return reply.code(202).send({

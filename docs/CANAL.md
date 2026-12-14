@@ -38,3 +38,8 @@ Una idea por nivel, sin personajes, paleta de terminal financiero, palabra clave
 
 Nombre de la serie, igual en miniatura y título: «Curso de bolsa · Nivel N» (hoy el primer vídeo se llama «Bolsa al grano #1»).
 Sin medir: si estas miniaturas retienen más; se compara «se quedaron viendo», no las visualizaciones.
+
+## Marca del canal
+
+El nombre del canal, la paleta, el narrador y el ritmo de los vídeos se eligen con perfiles de marca (sección **Marca** del panel): ver
+[ADMIN.md](ADMIN.md#marca-perfiles-de-marca). La «Base calibrada» es la configuración actual y sigue siendo la opción por defecto.

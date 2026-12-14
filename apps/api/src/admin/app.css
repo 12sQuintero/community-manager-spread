@@ -3932,3 +3932,91 @@ select[aria-label="Ejemplo real con velas de un valor"] {
 .vm-frames.px-card img {
   border-radius: 0;
 }
+
+/* ===== Tira de pestañas de una entrada del menú (Crear, Noticias, Análisis) ===== */
+.tabstrip {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 14px;
+  padding: 0;
+  border-bottom: 2px solid var(--line);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.tabstrip[hidden] {
+  display: none;
+}
+.tabstrip button[role="tab"] {
+  min-height: 34px;
+  padding: 0 14px;
+  margin-bottom: -2px;
+  background: var(--card);
+  color: var(--dim);
+  border: 2px solid var(--line);
+  border-radius: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  flex: none;
+}
+.tabstrip button[role="tab"]:hover {
+  color: var(--ink);
+  border-color: var(--a);
+  transform: none;
+}
+.tabstrip button[role="tab"][aria-selected="true"] {
+  background: var(--a);
+  color: var(--aink);
+  border-color: var(--a);
+  box-shadow: 3px 0 0 var(--mag);
+}
+.tabstrip button[role="tab"]:focus-visible {
+  outline-offset: -2px;
+}
+@media (max-width: 900px) {
+  .tabstrip {
+    margin-bottom: 12px;
+    scroll-snap-type: x proximity;
+  }
+  .tabstrip button[role="tab"] {
+    min-height: 44px;
+    scroll-snap-align: center;
+  }
+}
+@media (forced-colors: active) {
+  .tabstrip button[role="tab"][aria-selected="true"] {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* marca */
+.br-sw {
+  display: inline-block;
+  line-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  color: var(--dim);
+}
+.br-card h3 {
+  margin: 0;
+}
+.br-sum {
+  margin: 6px 0 10px;
+  padding-left: 18px;
+}
+.br-grp {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 0 0 12px;
+  padding: 8px 12px 12px;
+}
+.br-grp legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.br-grp p {
+  margin: 0 0 6px;
+}
+.br-form textarea {
+  width: 100%;
+}

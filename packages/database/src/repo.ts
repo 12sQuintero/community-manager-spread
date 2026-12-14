@@ -63,10 +63,20 @@ export {
   getArticleVisuals,
   setArticleContext,
   resolveArticleContext,
+  validContextChoice,
+  applyContextChoice,
   getFeedSubscriptions,
   saveFeedSubscriptions
 } from "./repo/settings.js";
-export type { ChannelContext, ArticleVisuals, ArticleContextChoice, FeedSubscriptions } from "./repo/settings.js";
+export type {
+  ChannelContext,
+  ArticleVisuals,
+  ArticleContextChoice,
+  ContextChoiceCheck,
+  ResolvedContext,
+  FeedSubscriptions
+} from "./repo/settings.js";
+export { listBrands, getBrand, saveBrand, deleteBrand, getDefaultBrand, resolveArticleBrand } from "./repo/brands.js";
 export { publicationsDueForMetrics, saveMetrics, latestMetrics, compactMetrics } from "./repo/metrics.js";
 export type { MetricsDueRow, MetricsInput, LatestMetricsRow } from "./repo/metrics.js";
 export { importExternalVideo } from "./repo/external-video.js";

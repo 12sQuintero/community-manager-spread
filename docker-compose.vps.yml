@@ -1,0 +1,36 @@
+# Superposición para el MODO DOMINIO de un VPS (webhook de Telegram con HTTPS público). Se usa JUNTO a docker-compose.full.yml:
+#
+#   docker compose -f docker-compose.full.yml -f docker-compose.vps.yml --env-file docker.env up -d --build
+#
+# (scripts/vps/install.sh --domain n8n.ejemplo.com --email tu@ejemplo.com lo hace por ti; ver docs/VPS.md.)
+# Requiere en docker.env: CMS_DOMAIN y ACME_EMAIL. El DNS de CMS_DOMAIN debe apuntar a este VPS y los puertos 80/443 estar abiertos.
+#
+# Qué publica: SOLO 80 y 443 de un Caddy dedicado (servicio «caddy-public») que reenvía a n8n únicamente /webhook/* y /webhook-test/*;
+# el resto responde 404. El editor de n8n, la API/panel, Postgres y Redis NO se publican (siguen en loopback o sin puertos).
+# El Caddy de loopback («https», CA interna) del compose principal se mantiene tal cual.
+services:
+  caddy-public:
+    image: ${CADDY_IMAGE:-caddy:2}
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      CMS_DOMAIN: "${CMS_DOMAIN:?define CMS_DOMAIN en docker.env (p. ej. n8n.ejemplo.com)}"
+      ACME_EMAIL: "${ACME_EMAIL:?define ACME_EMAIL en docker.env}"
+    volumes: ["./infra/caddy/Caddyfile.vps:/etc/caddy/Caddyfile:ro", "caddy_public_data:/data", "caddy_public_config:/config"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    cap_add: ["NET_BIND_SERVICE"]
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    mem_limit: 256m
+    cpus: 0.5
+    depends_on: [n8n]
+  # n8n detrás del Caddy público: URL pública del webhook, HTTPS, cookie segura y un salto de proxy.
+  n8n:
+    environment:
+      WEBHOOK_URL: "https://${CMS_DOMAIN:?define CMS_DOMAIN en docker.env}/"
+      N8N_HOST: "${CMS_DOMAIN}"
+      N8N_PROTOCOL: https
+      N8N_SECURE_COOKIE: "true"
+      N8N_PROXY_HOPS: "1"
+volumes: { caddy_public_data: {}, caddy_public_config: {} }

@@ -10,6 +10,7 @@ import { clips } from "../features/clips.js";
 import { retencion } from "../features/analytics.js";
 import { auditoria } from "../features/audit.js";
 import { producto } from "../features/product.js";
+import { marca } from "../features/brand/index.js";
 import { webgl } from "../features/webgl/index.js";
 
 export const views = {
@@ -25,5 +26,6 @@ export const views = {
   retencion,
   auditoria,
   producto,
-  webgl
+  webgl,
+  marca
 };

@@ -1,0 +1,20 @@
+# Caddy PÚBLICO (modo dominio de docs/VPS.md): HTTPS con certificado ACME (Let's Encrypt) para UN nombre, {$CMS_DOMAIN}.
+# Solo se reenvían a n8n las rutas de webhook; todo lo demás (editor de n8n, API y panel) responde 404.
+# Variables (las pasa docker-compose.vps.yml desde docker.env): CMS_DOMAIN (p. ej. n8n.ejemplo.com) y ACME_EMAIL.
+{
+	email {$ACME_EMAIL}
+	admin off
+}
+
+{$CMS_DOMAIN} {
+	@webhooks path /webhook/* /webhook-test/*
+	handle @webhooks {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy n8n:5678
+	}
+	handle {
+		respond "Not found" 404
+	}
+}

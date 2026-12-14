@@ -77,6 +77,13 @@ const server = http.createServer((req, res) => {
     await cap(caption);
     await p.waitForTimeout(hold);
   };
+  const tab = async (label, caption, hold = 3200) => {
+    await move(`#tabs >> text="${label}"`);
+    await p.locator(`#tabs >> role=tab[name="${label}"]`).click();
+    await p.waitForTimeout(900);
+    await cap(caption);
+    await p.waitForTimeout(hold);
+  };
   await p.goto(base);
   await p.waitForTimeout(1500);
   await p.mouse.move(640, 360);
@@ -89,9 +96,10 @@ const server = http.createServer((req, res) => {
   await go("Noticias", "Noticias: lo que entra desde las fuentes", 2600);
   await go("Publicaciones", "Publicaciones: estado en cada red y fallos por revisar");
   await go("Cuentas", "Cuentas: conecta YouTube, TikTok, Instagram…", 3000);
-  await go("Panorama 360°", "Panorama 360°: embudo y rendimiento por plataforma", 3600);
-  await go("Retención real", "Retención real: dónde se va la audiencia en cada vídeo", 4200);
-  await go("Feeds", "Feeds: catálogo de fuentes RSS validadas", 3000);
+  await go("Análisis", "Panorama 360°: embudo y rendimiento por plataforma", 3600);
+  await tab("Retención real", "Retención real: dónde se va la audiencia en cada vídeo", 4200);
+  await go("Noticias", "Noticias › Feeds: catálogo de fuentes RSS validadas", 1200);
+  await tab("Feeds", "Feeds: catálogo de fuentes RSS validadas", 3000);
   await go("Revisión", "Todo en local · tú decides qué se publica", 2600);
   await cap("");
   await ctx.close();

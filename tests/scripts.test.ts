@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -7,7 +8,7 @@ const files = readdirSync(dir).filter((f) => f.endsWith(".ps1"));
 
 describe("scripts .ps1 (Windows PowerShell 5.1)", () => {
   it("incluye install, update y uninstall", () => {
-    for (const f of ["install.ps1", "update.ps1", "uninstall.ps1", "dev.ps1", "demo.ps1", "doctor.ps1"])
+    for (const f of ["install.ps1", "update.ps1", "uninstall.ps1", "cmspread.ps1", "demo.ps1", "doctor.ps1"])
       expect(files).toContain(f);
   });
   for (const f of files) {
@@ -39,6 +40,79 @@ describe("scripts .ps1 (Windows PowerShell 5.1)", () => {
   it("la comprobación SHA-256 del motor nativo decodifica el .sha256 aunque llegue como bytes", () => {
     for (const f of ["install.ps1", "update.ps1"])
       expect(readFileSync(path.join(dir, f), "utf8")).toMatch(/-is \[byte\[\]\]/);
+  });
+});
+
+const repo = path.resolve(import.meta.dirname, "..");
+
+describe("cmspread: entrada única", () => {
+  const ps1 = readFileSync(path.join(dir, "cmspread.ps1"), "utf8");
+  it("existe cmspread.ps1 y ya no dev.ps1", () => {
+    expect(files).toContain("cmspread.ps1");
+    expect(files).not.toContain("dev.ps1");
+  });
+  it("nombra todas las acciones y delega en cada script hermano existente", () => {
+    for (const a of [
+      "dev",
+      "install",
+      "update",
+      "uninstall",
+      "demo",
+      "doctor",
+      "sync-env",
+      "start",
+      "stop",
+      "status",
+      "logs",
+      "panel",
+      "help"
+    ])
+      expect(ps1).toMatch(new RegExp(`['\\s(]${a}\\b`));
+    for (const s of ["install", "update", "uninstall", "demo", "doctor", "sync-env", "start-system"]) {
+      expect(files).toContain(`${s}.ps1`);
+      expect(ps1).toContain(s === "start-system" ? "'start-system'" : `'${s}'`);
+    }
+    expect(ps1).toContain("help:cli");
+  });
+  it("reenvía parámetros por splatting y llama a la CLI con node directo (5.1 pierde el '--')", () => {
+    expect(ps1).toMatch(/ValueFromRemainingArguments/);
+    expect(ps1).toMatch(/& \$script @positional @named/);
+    expect(ps1).toMatch(/& node \$tsxCli \$main @CliArgs/);
+    expect(ps1).not.toMatch(/npm run (--silent )?cms --/);
+  });
+  it("las letras del asistente documentadas son las reales de menu.ts", () => {
+    const menu = readFileSync(path.join(repo, "apps/cli/src/dev/menu.ts"), "utf8");
+    const letters = [...menu.matchAll(/"\[([a-z])\]"/g)].map((m) => m[1]);
+    expect(letters.join(", ")).toBe("n, f, m, t, d, a, l, e, q");
+    expect(ps1).toContain("n, f, m, t, d, a, l, e, q");
+    expect(ps1).toContain("-VerboseLogs");
+  });
+  it("cmspread.cmd existe y llama al .ps1 sin depender de la ExecutionPolicy", () => {
+    const cmd = readFileSync(path.join(repo, "cmspread.cmd"), "utf8");
+    expect(cmd).toMatch(/chcp 65001/);
+    expect(cmd).toMatch(/-ExecutionPolicy Bypass -File "%~dp0scripts\\cmspread\.ps1" %\*/);
+  });
+  it("cmspread.sh empieza por shebang y set -euo pipefail", () => {
+    const sh = readFileSync(path.join(dir, "cmspread.sh"), "utf8");
+    expect(sh.startsWith("#!/usr/bin/env bash\n")).toBe(true);
+    expect(sh).toMatch(/^set -euo pipefail$/m);
+    for (const a of ["dev", "start", "stop", "status", "logs", "doctor", "panel", "help"])
+      expect(sh).toMatch(new RegExp(`\\b${a}\\b`));
+  });
+  it("ningún fichero versionado menciona el antiguo dev.ps1", () => {
+    // Excepciones: VERIFIED.md (registro histórico) y docs/demo/ (copia del panel).
+    const exclude = ["docs/VERIFIED.md", "docs/demo/", "tests/scripts.test.ts"];
+    const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: repo, encoding: "utf8" })
+      .split("\0")
+      .filter(
+        (f) =>
+          f && existsSync(path.join(repo, f)) && !exclude.some((e) => f === e || (e.endsWith("/") && f.startsWith(e)))
+      );
+    const offenders = tracked.filter((f) => {
+      if (/\.(png|jpe?g|gif|mp4|webm|woff2?|ico|zip|gz|bin|exe|node)$/i.test(f)) return false;
+      return /\bdev\.ps1\b/.test(readFileSync(path.join(repo, f), "utf8"));
+    });
+    expect(offenders).toEqual([]);
   });
 });
 

@@ -119,6 +119,7 @@ import { launchTasks, prepareScope, settle } from "./render/launch.js";
 import { prepareArt } from "./render/tasks/art.js";
 import { finishRender } from "./render/complete.js";
 import { sourceLabel } from "./render/plan-input.js";
+import { withChosenBrand } from "./render/brand.js";
 import type { downloadImage } from "@cms/media-search";
 
 /** Contexto del guion: el del canal o, sin él, la duración objetivo de la receta (SCRIPT_SECONDS; 0 = guion corto de siempre). */
@@ -346,7 +347,7 @@ async function withChosenEngine(d0: Deps, id: string): Promise<Deps> {
  */
 export async function renderHandler(d0: Deps, data: { articleId: string }): Promise<void> {
   const id = assertUuid(data.articleId);
-  const d = await withChosenEngine(d0, id);
+  const d = await withChosenBrand(await withChosenEngine(d0, id), id);
   if (!(await claimArticle(d.pool, id, ["APPROVED", "RENDERING"], "RENDERING"))) {
     d.log.info({ id }, "render: omitido (ya procesado)");
     return;

@@ -33,7 +33,7 @@ npm run cms -- feeds:subscribe --group Spain --limit 10 --max-items 2    # qué 
 4. **POST /v1/articles**: la API quita el HTML, deduplica por `(feed, guid/enlace)` y aplica el límite `INGEST_MAX_PER_HOUR` (429 si se supera; n8n reintenta).
 5. **Resumen** de la ejecución (aceptadas, duplicadas, rechazadas).
 
-Con `EDITORIAL_MODE=review_all` cada noticia espera tu aprobación del guion y del vídeo (panel `/admin` o `dev.ps1`).
+Con `EDITORIAL_MODE=review_all` cada noticia espera tu aprobación del guion y del vídeo (panel `/admin` o `cmspread.ps1`).
 
 ## Elegir los feeds
 
@@ -85,7 +85,7 @@ El workflow se entrega **sin** credencial asignada (la clave nunca va en el JSON
   $k = (Select-String '^API_KEY=' docker.env).Line.Split('=',2)[1]          # con .env: usa .env
   Invoke-RestMethod http://127.0.0.1:3100/v1/feeds/subscriptions -Headers @{ 'x-api-key' = $k }
   ```
-  Si **esto** da 401, la clave no coincide: la API del contenedor usa la de `docker.env`; `dev.ps1` y la CLI usan la de `.env`. Dentro de n8n el 401 significa que la credencial «Media Factory API key» tiene otro valor.
+  Si **esto** da 401, la clave no coincide: la API del contenedor usa la de `docker.env`; `cmspread.ps1` y la CLI usan la de `.env`. Dentro de n8n el 401 significa que la credencial «Media Factory API key» tiene otro valor.
 - **Las suscripciones viven en la base de datos de cada API.** Si las creaste con `feeds:subscribe` (o desde `dev`) en tu equipo, están en la base de datos de `.env`; la API del contenedor tiene la suya, **vacía**. Suscribe en la que use n8n: en `/admin → Feeds` del contenedor (puerto 3100, clave de `docker.env`), o con
   `docker compose -f docker-compose.full.yml --env-file docker.env run --rm api node --import tsx apps/cli/src/main.ts feeds:subscribe --grade B --group Spain --limit 20`.
 
@@ -97,7 +97,7 @@ El panel `/admin`, la API y los workers van **dentro de la imagen**: si haces `g
 git pull
 docker compose -f docker-compose.full.yml --env-file docker.env up -d --build
 ```
-Para comprobar qué versión sirve cada servidor, mira la **huella del panel** en la cabecera de `/admin` («panel a1b2c3d»): si no cambia tras reconstruir, estás viendo otro servidor (p. ej. el de `dev.ps1` en el mismo puerto). Con la última versión, la primera pestaña es **Revisión**: una cola inmersiva donde apruebas guiones (→ render) y vídeos (→ publicación en las redes que marques), con atajos de teclado.
+Para comprobar qué versión sirve cada servidor, mira la **huella del panel** en la cabecera de `/admin` («panel a1b2c3d»): si no cambia tras reconstruir, estás viendo otro servidor (p. ej. el de `cmspread.ps1` en el mismo puerto). Con la última versión, la primera pestaña es **Revisión**: una cola inmersiva donde apruebas guiones (→ render) y vídeos (→ publicación en las redes que marques), con atajos de teclado.
 
 ## Bot de Telegram: autonomía con aprobación humana (`telegram-video-bot.json`)
 
@@ -106,9 +106,9 @@ Telegram (tú) ── idea o guion ──┐
 n8n · cada día 08:41 ── 3 noticias de tus feeds ─┤─▶ LLM del VPS (guion con las reglas del proyecto) ─▶ POST /v1/auto/videos
                                                  │      (un guion completo tuyo se usa TAL CUAL, sin LLM)
                                                  └─▶ Media Factory: análisis literal → voz → cms-render → revisión del montaje
-n8n · cada minuto ── GET /v1/auto/pending ──▶ Telegram: el vídeo + [✅ Aceptar y publicar] [🔁 Cambiar] [🗑 Descartar]
-   ✅ → publica en tus cuentas vinculadas (las activadas) · 🗑 → descartado
-   🔁 → responde al vídeo con el cambio («más corto», «empieza por la cifra») → el LLM lo reescribe → se analiza y monta de nuevo
+n8n · cada minuto ── GET /v1/auto/pending ──▶ Telegram: el vídeo + [✅ Publicar en todas (N)] [🎯 Elegir cuentas] [✏️ Cambiar] [🗑 Descartar]
+   ✅ → publica en TODAS las cuentas activas ahora · 🎯 → eliges cuáles · 🗑 → descartado
+   ✏️ → responde al vídeo con el cambio («más corto», «empieza por la cifra») → el LLM lo reescribe → se analiza y monta de nuevo
 ```
 
 - **Quién escribe el guion:** el LLM de n8n (más limitado, en un VPS; cualquier API compatible con OpenAI: Ollama, vLLM, OpenRouter…). Las **reglas** del guionista (longitud, gancho, frases cortas, nada de datos inventados, nunca «compra/vende», pregunta final) viven en el proyecto: n8n las pide a `GET /v1/auto/prompt?kind=idea|news|rewrite|fix`, así que mejoran sin tocar el workflow. Si escribes tú el guion completo (≥ 40 palabras con frases), va directo.
@@ -117,16 +117,32 @@ n8n · cada minuto ── GET /v1/auto/pending ──▶ Telegram: el vídeo + [
 - **Cambiar** con un guion nuevo **rehace el análisis** desde cero (cifras, escenas, lugar): nada del guion anterior puede quedarse en pantalla.
 - **Propuestas diarias:** `GET /v1/auto/ideas?n=3` da noticias recientes (36 h) de tus feeds, una por dominio y sin repetir las ya usadas; el LLM escribe el guion de cada una con sus cifras exactas.
 
+### Comandos y botones
+
+- **Comandos:** `/idea <tema>` (o `/nueva`) empieza un guion nuevo · `/stop` (`/parar`, `/pausa`) lo para todo · `/reanudar` lo reactiva · `/comandos` (`/ayuda`, `/start`) lista lo disponible. Sin comando: una idea o un guion completo.
+- **Bajo el guion:** ⚡ Nativo · 🎨 HyperFrames (montar) · ✏️ Cambiar · 🗑 Descartar. Responde a ESE mensaje para cambiarlo.
+- **Bajo el vídeo:** ✅ **Publicar en todas (N)** · 🎯 **Elegir cuentas** · ✏️ Cambiar · 🗑 Descartar.
+
+### Publicar en masa desde Telegram
+
+- **✅ Publicar en todas (N):** `N` son las cuentas **activas en este momento** (`GET /v1/auto/pending` lo trae como `targets`). Al aceptar, la API publica en todas ellas, **también las conectadas o activadas después de montar el vídeo**, y el bot contesta con la lista real: «Enviado a 4 cuentas: youtube · X, telegram · Y…» más los avisos.
+- **🎯 Elegir cuentas:** abre un mensaje con un botón por cuenta (☑ marcada / ☐ no, 2 por fila), **Todas**, **Ninguna** y **📣 Publicar en seleccionadas (k)**. Cada toque cambia la selección y edita el teclado del mismo mensaje. La selección vive en la API (por vídeo, por id de cuenta) y se borra al decidir; por defecto están todas marcadas.
+- **API:** `GET /v1/auto/videos/:id/targets` (cuentas activas numeradas `n` = 1..N por plataforma y nombre, con `selected`; nunca credenciales) y `POST …/targets` con `{ "toggle": n }` o `{ "all": true|false }`. `POST /v1/auto/videos/:id/decision` con `{ "decision": "accept" }` publica en las marcadas; admite además `"accounts": "all"` o una lista de ids. Todo en una transacción: las deseleccionadas cancelan su envío pendiente (no se publica) y un segundo «aceptar» responde 409 sin duplicar nada. Sin cuentas activas (o ninguna marcada) responde 409 con el motivo y el vídeo sigue pendiente de revisión.
+- **TikTok:** por esta vía no hay ajustes elegidos a mano, así que TikTok publica con lo más restrictivo (privado, solo tú, sin comentarios). El bot lo avisa en el resultado; para otra visibilidad usa el panel (`/admin`, publicar el vídeo con sus opciones de TikTok).
+- **Límite de 50 MB:** la Bot API de Telegram no deja enviar vídeos de más de 50 MB. Si el MP4 los supera, el bot no lo descarga: envía un mensaje con el título, el `ID` y los mismos botones, avisando de que lo revises en el panel antes de decidir.
+- Cada publicación en masa queda en la auditoría como `auto.publish_mass` (nº de cuentas, sin datos sensibles).
+- Las dos variantes del workflow (`telegram-video-bot.json` y `-local.json`) se mantienen a mano idénticas salvo el disparador; una prueba (`tests/n8n-telegram.test.ts`) lo comprueba.
+
 ### Puesta en marcha
 
-1. Importa `n8n/workflows/telegram-video-bot.json` (con el «todo en 1», el perfil `import` ya lo importa y enlaza la credencial de la API).
+1. Importa UNA variante del bot. Con el «todo en 1», el perfil `import` importa los feeds y una sola variante según `N8N_BOT_VARIANT` (`local`, por sondeo, es la de por defecto; `webhook` es `telegram-video-bot.json`) y enlaza la credencial de la API.
 2. Credenciales en n8n: **Media Factory API key** (Header Auth `x-api-key`), **LLM key** (Header Auth `Authorization` = `Bearer <clave>`; con Ollama sin clave pon cualquier valor) y **Telegram bot** (token de @BotFather).
-3. Nodo **Configuración**: `apiBase` (URL de la API vista desde n8n), `llmUrl` (p. ej. `http://127.0.0.1:11434/v1/chat/completions`), `llmModel`, `dailyCount` y **`ownerChat`**: el id de TU chat con el bot. **Vacío = el bot no atiende a nadie**; cualquier otro chat se ignora.
-4. Activa el workflow. El disparador de Telegram necesita que n8n sea accesible por **HTTPS** (webhook): en un VPS, detrás de un proxy con certificado.
+3. Nodo **Configuración**: `apiBase` (URL de la API vista desde n8n), `llmUrl` (por defecto `http://host.docker.internal:11434/v1/chat/completions`: el Ollama de tu equipo visto desde el contenedor de n8n; `127.0.0.1` apuntaría al propio contenedor. Si n8n corre sin Docker, usa `http://127.0.0.1:11434/v1/chat/completions`; en un VPS, la IP privada del LLM), `llmModel`, `dailyCount` y **`ownerChat`**: el id de TU chat con el bot. **Vacío = el bot no atiende a nadie**; cualquier otro chat se ignora.
+4. Activa el workflow. El disparador de Telegram necesita que n8n sea accesible por **HTTPS** (webhook): en un VPS, detrás de un proxy con certificado (`scripts/vps/install.sh --domain …` lo monta; ver [VPS.md](VPS.md)). Sin dominio, usa la variante de sondeo, que no abre ningún puerto.
 
 ### Seguridad
 
-- Solo el chat del propietario manda: ideas, cambios y botones de otros chats se ignoran. Los botones solo aceptan `acc|reg|dis:<uuid>`.
+- Solo el chat del propietario manda: ideas, cambios y botones de otros chats se ignoran. Los botones solo aceptan `acc|reg|dis|sel:<uuid>` y `tg:<uuid>:<n|all|none>` (también filtrados por propietario).
 - El texto que mandas y las noticias son **datos** para el LLM (los prompts lo dicen); el cambio pedido viaja marcado como dato, no como órdenes.
 - Las claves (API, LLM, bot) viven en credenciales cifradas de n8n, nunca en el JSON. El vídeo se descarga con una URL firmada que caduca a los 10 minutos.
 - Si n8n está en un VPS y la API en tu equipo: no abras el puerto 3100 a Internet; usa un túnel privado (WireGuard/Tailscale) o pon todo en el VPS.

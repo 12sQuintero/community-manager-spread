@@ -9,44 +9,84 @@ export const onRender = (fn) => {
 };
 export const render = (opts) => renderer(opts);
 
-/** Secciones agrupadas por intención: lo que hay que hacer, el contenido, la distribución, las fuentes, el análisis y el sistema. */
+/**
+ * Menú agrupado por intención: [grupo, [entrada…]]. Cada entrada es `[ruta, etiqueta, pestañas?]`; si trae pestañas
+ * (`[ruta, etiqueta]`), la primera es la propia entrada y las demás son secciones hermanas dentro de ella.
+ * Toda pestaña sigue siendo una ruta con URL propia (`#/producto`): el menú solo marca como activa a su entrada padre.
+ */
 export const NAV = [
   [
     "Trabajo",
     [
       ["revision", "Revisión"],
-      ["nueva", "Nueva publicación"]
+      [
+        "nueva",
+        "Crear",
+        [
+          ["nueva", "Publicación"],
+          ["producto", "Guion de producto"],
+          ["webgl", "WebGL (creativo)"]
+        ]
+      ]
     ]
   ],
   [
     "Contenido",
     [
       ["videos", "Vídeos"],
-      ["noticias", "Noticias"],
-      ["producto", "Guion de producto"],
-      ["webgl", "WebGL (creativo)"],
+      [
+        "noticias",
+        "Noticias",
+        [
+          ["noticias", "Noticias"],
+          ["feeds", "Feeds"]
+        ]
+      ],
       ["clips", "Clips de vídeo"]
     ]
   ],
   [
-    "Distribución",
+    "Canal",
     [
-      ["publicaciones", "Publicaciones"],
-      ["cuentas", "Cuentas"]
+      ["marca", "Marca"],
+      ["cuentas", "Cuentas"],
+      ["publicaciones", "Publicaciones"]
     ]
   ],
-  ["Fuentes", [["feeds", "Feeds"]]],
   [
     "Análisis",
     [
-      ["panorama", "Panorama 360°"],
-      ["retencion", "Retención real"]
+      [
+        "panorama",
+        "Análisis",
+        [
+          ["panorama", "Panorama 360°"],
+          ["retencion", "Retención real"],
+          ["auditoria", "Auditoría"]
+        ]
+      ]
     ]
-  ],
-  ["Sistema", [["auditoria", "Auditoría"]]]
+  ]
 ];
 
-export const LABEL = Object.fromEntries(NAV.flatMap(([, it]) => it));
+/** Todas las secciones con su procedencia: una fila por ruta (pestañas incluidas), con grupo y entrada padre. */
+export const SECTIONS = NAV.flatMap(([group, entries]) =>
+  entries.flatMap(([route, label, tabs]) =>
+    (tabs || [[route, label]]).map(([t, l]) => ({ route: t, label: l, group, parent: route, parentLabel: label }))
+  )
+);
+
+/** Título de cada ruta válida (entradas y pestañas). */
+export const LABEL = Object.fromEntries(SECTIONS.map((s) => [s.route, s.label]));
+
+/** Entrada del menú a la que pertenece una ruta (ella misma si no es pestaña de otra). */
+export const parentOf = (route) => SECTIONS.find((s) => s.route === route)?.parent ?? route;
+
+/** Pestañas de la entrada de una ruta (vacío si su entrada no las tiene). */
+export const tabsOf = (route) => {
+  const tabs = SECTIONS.filter((s) => s.parent === parentOf(route));
+  return tabs.length > 1 ? tabs : [];
+};
 
 export const deepLink = { video: null, back: null, review: null, noticiasSt: null, pubSt: null };
 

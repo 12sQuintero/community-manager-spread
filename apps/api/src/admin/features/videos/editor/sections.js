@@ -44,7 +44,14 @@ export const header = (PS, ED, VS, id) =>
           { class: "tag PUBLISHED", title: `Contexto de canal aplicado al guion (${ED.d.context.origin})` },
           `Contexto: ${ED.d.context.label} · ${ED.d.context.seconds} s`
         )
-      : el("span", { class: "dim", title: "El guion se escribió sin contexto de canal" }, "Sin contexto de canal")
+      : el("span", { class: "dim", title: "El guion se escribió sin contexto de canal" }, "Sin contexto de canal"),
+    ED.d.brand
+      ? el(
+          "span",
+          { class: "tag", title: "Perfil de marca aplicado al renderizar (sección Marca)" },
+          `Marca: ${ED.d.brand.name}`
+        )
+      : null
   );
 
 /** Aviso de error del render (con diagnóstico de red). */

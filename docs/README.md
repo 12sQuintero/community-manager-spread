@@ -80,6 +80,7 @@ _Las dos interfaces y las fuentes de noticias._
    - [«unauthorized» y «no trae mis suscripciones» (n8n o el puerto 3100)](n8n.md#unauthorized-y-no-trae-mis-suscripciones-n8n-o-el-puerto-3100)
    - [Actualizar el stack Docker tras un git pull](n8n.md#actualizar-el-stack-docker-tras-un-git-pull)
    - [Bot de Telegram: autonomía con aprobación humana (telegram-video-bot.json)](n8n.md#bot-de-telegram-autonomía-con-aprobación-humana-telegram-video-botjson)
+   - [Instalación en un VPS Linux (3 órdenes, sondeo o webhook HTTPS)](VPS.md)
 
 <p align="right"><a href="#contenido">↑ Contenido</a></p>
 

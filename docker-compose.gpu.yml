@@ -19,7 +19,7 @@
 # (`docker compose`); el antiguo `docker-compose` v1 no soporta este bloque (necesitaría `runtime: nvidia` y NVIDIA_VISIBLE_DEVICES=all): actualízalo.
 # Aviso (sin comprobar en un equipo real): en WSL2 los contenedores ven la GPU para CUDA y NVENC, pero NVIDIA no ofrece Vulkan allí, así que
 # RENDER_NATIVE_GPU=true puede no encontrar adaptador (el render sigue en CPU, sin error). Para el parallax en GPU en Windows, usa el motor nativo
-# fuera de Docker (scripts\dev.ps1), donde Vulkan/DirectX 12 sí ven la RTX. Comprueba:  docker compose ... exec workers /opt/cms/cms-render --gpu-selftest
+# fuera de Docker (scripts\cmspread.ps1), donde Vulkan/DirectX 12 sí ven la RTX. Comprueba:  docker compose ... exec workers /opt/cms/cms-render --gpu-selftest
 services:
   workers:
     deploy: &gpu

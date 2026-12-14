@@ -13,19 +13,36 @@ export const ensureOllama = async (NV, again) => {
   return false;
 };
 
-/** Selector del contexto del canal para este vídeo. Vacío = el predeterminado. */
+/** Selector de la marca o el contexto de este vídeo. Vacío = el predeterminado (marca o cuenta). */
 export const ctxPicker = (NV, o = {}) => {
   const def = NV.ctxAccounts.find((a) => a.context.default);
+  const defBrand = NV.brands.find((b) => b.default);
+  let defLabel = "Predeterminado (ninguno definido)";
+  if (def) defLabel = `Predeterminado · ${def.label} (${def.context.seconds} s)`;
+  if (defBrand) defLabel = `Predeterminado · marca ${defBrand.name}`;
   const sel = el(
     "select",
-    { "aria-label": "Contexto del canal para este vídeo" },
-    el(
-      "option",
-      { value: "" },
-      def ? `Predeterminado · ${def.label} (${def.context.seconds} s)` : "Predeterminado (ninguno definido)"
-    ),
+    { "aria-label": "Marca o contexto de este vídeo" },
+    el("option", { value: "" }, defLabel),
     el("option", { value: "none" }, "Sin contexto"),
-    NV.ctxAccounts.map((a) => el("option", { value: a.id }, `${a.platform} · ${a.label} (${a.context.seconds} s)`))
+    NV.brands.length
+      ? el(
+          "optgroup",
+          { label: "Marcas" },
+          NV.brands.map((b) =>
+            el("option", { value: `brand:${b.id}` }, b.builtin ? `${b.name} (config. actual)` : b.name)
+          )
+        )
+      : null,
+    NV.ctxAccounts.length
+      ? el(
+          "optgroup",
+          { label: "Cuentas" },
+          NV.ctxAccounts.map((a) =>
+            el("option", { value: a.id }, `${a.platform} · ${a.label} (${a.context.seconds} s)`)
+          )
+        )
+      : null
   );
   sel.value = NV.W.ctx;
   sel.addEventListener("change", () => (NV.W.ctx = sel.value));
@@ -35,13 +52,17 @@ export const ctxPicker = (NV, o = {}) => {
     el(
       "span",
       { class: "vm-l" },
-      "Contexto del canal",
-      el("span", { class: "dim" }, " · plantilla de enfoque y duración del guion")
+      "Marca o contexto de este vídeo",
+      el("span", { class: "dim" }, " · aspecto, narrador, ritmo y enfoque del guion")
     ),
     sel,
-    NV.ctxAccounts.length
-      ? null
-      : el("span", { class: "dim" }, "Aún no hay contexto guardado: créalo en Cuentas → «Contexto»."),
+    el(
+      "span",
+      { class: "dim" },
+      "Crea y edita marcas en ",
+      el("a", { href: "#/marca" }, "Marca"),
+      NV.ctxAccounts.length ? "." : " · el contexto por cuenta se define en Cuentas → «Contexto»."
+    ),
     o.tutorial ? null : NV.visualsPicker() // un tutorial nunca lleva fotos de fondo
   );
 };

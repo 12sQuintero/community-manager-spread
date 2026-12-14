@@ -121,7 +121,7 @@ export const paintBody = (RV) => {
                       render();
                     }
                   },
-                  "Nueva publicación"
+                  "Crear otra"
                 )
               )
         )
@@ -144,7 +144,7 @@ export const paintBody = (RV) => {
             { class: "dim" },
             RV.S.q.processing.length
               ? `Se están procesando ${RV.S.q.processing.length} noticia(s): aparecerán aquí en cuanto estén listas.`
-              : "No hay nada pendiente de aprobar. Las noticias nuevas llegan por n8n, dev.ps1 o la API."
+              : "No hay nada pendiente de aprobar. Las noticias nuevas llegan por n8n, cmspread.ps1 o la API."
           ),
           el(
             "div",

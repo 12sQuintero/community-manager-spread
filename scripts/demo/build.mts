@@ -13,7 +13,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadConfig } from "@cms/config";
-import { assertTestDatabase, createPool, migrate, receiveArticle, saveMetrics } from "@cms/database";
+import { assertTestDatabase, createPool, migrate, receiveArticle, saveBrand, saveMetrics } from "@cms/database";
 import { buildServer } from "../../apps/api/src/server.js";
 import { panelScripts } from "../../apps/api/src/admin-files.js";
 
@@ -143,6 +143,23 @@ const app = buildServer(
   }),
   pool
 );
+// una marca de ejemplo, para que la sección «Marca» enseñe algo más que la base
+await pool.query("DELETE FROM system_settings WHERE key LIKE 'brand:%'");
+await saveBrand(pool, {
+  id: "00000000-0000-4000-8000-00000000b0b0",
+  name: "Canal de Ejemplo",
+  channel: "Canal de Ejemplo",
+  palette: "terminal",
+  puppet: { narrator: true, size: "m" },
+  viral: { hook: true, punch: true, sfx: false, cta: true },
+  progressBar: true,
+  camera: false,
+  script: {
+    text: "Canal de bolsa para quien empieza: tono cercano, una idea por vídeo y sin recomendaciones.",
+    seconds: 45
+  },
+  default: true
+});
 const h = { "x-api-key": "d".repeat(32) };
 const fx: Record<string, unknown> = {};
 const get = async (p: string) => {
@@ -167,6 +184,7 @@ for (const p of [
   "/v1/admin/ollama/status",
   "/v1/admin/net/status",
   "/v1/admin/clips",
+  "/v1/admin/brands",
   "/v1/admin/feeds",
   "/v1/admin/topic/concepts",
   "/v1/admin/topic/course"

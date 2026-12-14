@@ -547,7 +547,7 @@ describe("avisos, botones por mensaje y respuestas en hilo", () => {
       expect(w.connections["Guion con botones"].main[0][0].node).toBe("Guardar borrador");
     });
     it(`${label}: botones del guion → «Cargar borrador» de ESE mensaje; el texto suelto no se adivina`, async () => {
-      expect(N("Qué hacer").parameters.numberOutputs).toBe(16);
+      expect(N("Qué hacer").parameters.numberOutputs).toBe(18);
       expect(w.connections["Qué hacer"].main[14][0].node).toBe("Cargar borrador");
       expect(w.connections["Aplicar borrador"].main[0][0].node).toBe("Qué hacer");
       const cb = (data: string) => ({
@@ -763,4 +763,252 @@ describe("el guion llega limpio al chat", () => {
       expect(l).toMatchObject({ soft: true, pass: 1 });
     });
   }
+});
+
+const accounts = (n: number, on: (i: number) => boolean = () => true) =>
+  Array.from({ length: n }, (_, i) => ({
+    n: i + 1,
+    id: `id-${i + 1}`,
+    platform: i % 2 ? "telegram" : "youtube",
+    label: `Canal ${i + 1}`,
+    selected: on(i)
+  }));
+const ev = (b: any, v: object) =>
+  new Function("$", `return ${String(b).replace(/^=\{\{|\}\}$/g, "")}`)(() => ({ item: { json: v } }));
+
+describe("publicar en masa: elegir cuentas de destino desde Telegram", () => {
+  const v = { id: UUID, targets: 4 };
+  const AsyncFn = Object.getPrototypeOf(async () => {}).constructor as new (
+    ...a: string[]
+  ) => (...a: unknown[]) => Promise<any[]>;
+  const cfg: Record<string, string> = { apiBase: "http://api:3100", ownerChat: "777", botToken: "T0KEN" };
+  const MID = 55;
+  for (const [label, raw] of [
+    ["nube", text],
+    ["local", localText]
+  ] as const) {
+    const w = JSON.parse(raw);
+    const N = (n: string) => w.nodes.find((x: any) => x.name === n);
+    const repartir = async (items: any[]) =>
+      (
+        await new AsyncFn("$input", "$", "$getWorkflowStaticData", N("Repartir").parameters.jsCode).call(
+          { helpers: { httpRequest: async () => ({ result: [] }) } },
+          { all: () => items.map((json) => ({ json })) },
+          (n: string) => (n === "Configuración" ? { first: () => ({ json: cfg }) } : undefined),
+          () => ({})
+        )
+      ).map((x: any) => x.json);
+    const each = (name: string, $json: any, refs: Record<string, any> = {}) =>
+      (new Function("$json", "$", "$getWorkflowStaticData", N(name).parameters.jsCode) as any)(
+        $json,
+        (n: string) => (n === "Configuración" ? { first: () => ({ json: cfg }) } : { item: { json: refs[n] } }),
+        () => ({})
+      ).json;
+    const cb = (data: string, chat = 777) => ({
+      callback_query: { id: "q1", data, from: { id: chat }, message: { chat: { id: chat }, message_id: MID } }
+    });
+    const decide = (statusCode: number, body: object, decision = "accept") =>
+      each("Resultado decisión", { statusCode, body }, { Repartir: { chat: "777", mid: MID, queryId: "q", decision } })
+        .reply as string;
+    const keyboard = (route: number, body: any, statusCode = 200) =>
+      each(
+        "Teclado de destinos",
+        { statusCode, body },
+        { "Qué hacer": { route, id: UUID, chat: "777", mid: MID, queryId: "q1" } }
+      );
+
+    it(`${label}: «sel:» y «tg:» se reparten a sus rutas; cualquier otro chat y los formatos raros se ignoran`, async () => {
+      const out = await repartir([cb(`sel:${UUID}`), cb(`tg:${UUID}:3`), cb(`tg:${UUID}:all`), cb(`tg:${UUID}:none`)]);
+      expect(out.map((x: any) => x.route)).toEqual([16, 17, 17, 17]);
+      expect(out[0]).toMatchObject({ id: UUID, queryId: "q1", chat: "777", mid: MID });
+      expect(out[0].act).toBeUndefined();
+      expect(out.slice(1).map((x: any) => x.act)).toEqual(["3", "all", "none"]);
+      // filtro de propietario también en los botones nuevos
+      expect(await repartir([cb(`sel:${UUID}`, 123), cb(`tg:${UUID}:1`, 123)])).toEqual([]);
+      // «sel» no admite número, «tg» lo exige, y el id debe ser un UUID
+      expect(
+        await repartir([
+          cb(`sel:${UUID}:1`),
+          cb(`tg:${UUID}`),
+          cb("sel:../../x"),
+          cb(`tg:${UUID}:9999`),
+          cb(`tg:${UUID}:x`)
+        ])
+      ).toEqual([]);
+      // los botones de siempre siguen igual
+      expect((await repartir([cb(`acc:${UUID}`)]))[0]).toMatchObject({ route: 0, decision: "accept" });
+      expect(w.connections["Qué hacer"].main[16][0].node).toBe("Destinos (ver)");
+      expect(w.connections["Qué hacer"].main[17][0].node).toBe("Destinos (cambiar)");
+      expect(w.connections["Destinos (ver)"].main[0][0].node).toBe("Teclado de destinos");
+      expect(w.connections["Destinos (cambiar)"].main[0][0].node).toBe("Teclado de destinos");
+      expect(w.connections["Teclado de destinos"].main[0].map((x: any) => x.node)).toEqual([
+        "Contestar botón",
+        "Telegram: destinos"
+      ]);
+    });
+
+    it(`${label}: llaman a la API de destinos con credencial: GET para abrir, POST con {toggle} o {all} para cambiar`, () => {
+      expect(N("Destinos (ver)").parameters).toMatchObject({ method: "GET", authentication: "genericCredentialType" });
+      expect(N("Destinos (ver)").parameters.url).toMatch(/\/v1\/auto\/videos\/\{\{ \$json\.id \}\}\/targets$/);
+      const body = (act: string) =>
+        JSON.parse(
+          new Function("$json", `return ${String(N("Destinos (cambiar)").parameters.jsonBody).slice(3, -2)}`)({ act })
+        );
+      expect(body("2")).toEqual({ toggle: 2 });
+      expect(body("all")).toEqual({ all: true });
+      expect(body("none")).toEqual({ all: false });
+      expect(N("Destinos (cambiar)").parameters).toMatchObject({
+        method: "POST",
+        authentication: "genericCredentialType"
+      });
+    });
+
+    it(`${label}: el teclado lleva un botón por cuenta (☑/☐, 2 por fila), Todas/Ninguna y Publicar; callback_data ≤ 64 bytes`, () => {
+      const r = keyboard(16, { accounts: accounts(7, (i) => i % 2 === 0), selected: 4, total: 7 });
+      expect(r).toMatchObject({ method: "sendMessage", queryId: "q1" });
+      expect(r.payload).toMatchObject({ chat_id: "777", reply_parameters: { message_id: MID } });
+      expect(r.payload.text).toContain(`ID: ${UUID}`);
+      const rows = r.payload.reply_markup.inline_keyboard as { text: string; callback_data: string }[][];
+      expect(rows.slice(0, 4).map((x) => x.length)).toEqual([2, 2, 2, 1]);
+      expect(rows[0]![0]).toEqual({ text: "☑ youtube · Canal 1", callback_data: `tg:${UUID}:1` });
+      expect(rows[0]![1]!.text).toBe("☐ telegram · Canal 2");
+      expect(rows.at(-2)!.map((b) => b.callback_data)).toEqual([`tg:${UUID}:all`, `tg:${UUID}:none`]);
+      expect(rows.at(-1)).toEqual([{ text: "📣 Publicar en seleccionadas (4)", callback_data: `acc:${UUID}` }]);
+      // con muchas cuentas y etiquetas largas: nada pasa de 64 bytes ni de 100 botones
+      const big = keyboard(16, {
+        accounts: accounts(150).map((a) => ({ ...a, label: "ñ".repeat(80) })),
+        selected: 150,
+        total: 150
+      });
+      const all = (big.payload.reply_markup.inline_keyboard as any[][]).flat();
+      expect(all.length).toBeLessThanOrEqual(100);
+      for (const b of all) expect(Buffer.byteLength(b.callback_data), b.callback_data).toBeLessThanOrEqual(64);
+      for (const b of all) expect([...b.text].length).toBeLessThanOrEqual(40);
+      // pocas cuentas: una por fila
+      expect(
+        (keyboard(16, { accounts: accounts(2), selected: 2, total: 2 }).payload.reply_markup.inline_keyboard as any[][])
+          .slice(0, 2)
+          .map((x) => x.length)
+      ).toEqual([1, 1]);
+    });
+
+    it(`${label}: tocar una cuenta EDITA el teclado del mismo mensaje; los fallos se cuentan y sin cuentas no hay teclado`, () => {
+      const e = keyboard(17, { accounts: accounts(3, (i) => i !== 1), selected: 2, total: 3 });
+      expect(e.method).toBe("editMessageReplyMarkup");
+      expect(e.payload).toMatchObject({ chat_id: "777", message_id: MID });
+      expect(e.payload.reply_markup.inline_keyboard[1][0].text).toMatch(/^☐/);
+      expect(e.payload.text).toBeUndefined();
+      const bad = keyboard(17, { error: "not_awaiting_video_review" }, 409);
+      expect(bad).toMatchObject({ method: "sendMessage" });
+      expect(bad.payload.text).toMatch(/409.*not_awaiting_video_review/);
+      const none = keyboard(16, { accounts: [], selected: 0, total: 0 });
+      expect(none.payload.text).toMatch(/ninguna cuenta activa/);
+      expect(none.payload.reply_markup).toBeUndefined();
+      // el nodo HTTP final usa el método de Telegram que decide el código y no lleva el token en claro
+      expect(String(N("Telegram: destinos").parameters.url)).toMatch(/api\.telegram\.org\/bot.*\$json\.method/);
+      expect(raw).not.toContain("T0KEN");
+    });
+
+    it(`${label}: tras aceptar, el bot dice a qué cuentas va (y los avisos de TikTok); los errores explican el motivo`, () => {
+      expect(
+        decide(200, {
+          ok: true,
+          targets: [
+            { platform: "youtube", label: "Canal" },
+            { platform: "telegram", label: "Avisos" },
+            { platform: "tiktok", label: "TT" }
+          ],
+          skipped: [
+            { reason: "tiktok_private_only", message: "TikTok: se publica en privado." },
+            { reason: "tiktok_private_only", message: "TikTok: se publica en privado." }
+          ]
+        })
+      ).toBe(
+        "✅ Enviado a 3 cuentas: youtube · Canal, telegram · Avisos, tiktok · TT.\n\n⚠ TikTok: se publica en privado."
+      );
+      expect(decide(200, { targets: [{ platform: "x", label: "Uno" }], skipped: [] })).toBe(
+        "✅ Enviado a 1 cuenta: x · Uno."
+      );
+      expect(decide(200, { ok: true })).toMatch(/Aprobado/); // API antigua sin lista
+      expect(decide(200, { ok: true }, "discard")).toMatch(/Descartado/);
+      expect(
+        decide(409, { error: "no_active_accounts", message: "No hay ninguna cuenta activa donde publicar." })
+      ).toBe("⚠ No se pudo (409): No hay ninguna cuenta activa donde publicar..");
+      expect(decide(409, { error: "not_awaiting_video_review" })).toMatch(/ya estaba decidido/i);
+    });
+
+    it(`${label}: el vídeo sale con ✅ Publicar en todas (N), 🎯 Elegir cuentas, ✏️ Cambiar y 🗑 Descartar`, () => {
+      const rows = N("Enviar vídeo").parameters.inlineKeyboard.rows.map((r: any) => r.row.buttons);
+      expect(ev(rows[0][0].text, v)).toBe("✅ Publicar en todas (4)");
+      expect(ev(rows[0][0].text, { id: UUID })).toBe("✅ Publicar en todas (0)");
+      expect(rows.flat().map((b: any) => ev(b.additionalFields.callback_data, v))).toEqual([
+        `acc:${UUID}`,
+        `sel:${UUID}`,
+        `reg:${UUID}`,
+        `dis:${UUID}`
+      ]);
+      expect(rows[1].map((b: any) => b.text)).toEqual(["🎯 Elegir cuentas", "✏️ Cambiar", "🗑 Descartar"]);
+      for (const b of rows.flat())
+        expect(Buffer.byteLength(ev(b.additionalFields.callback_data, v))).toBeLessThanOrEqual(64);
+      // el mismo teclado en el aviso de vídeo grande
+      expect(N("Aviso: vídeo grande").parameters.inlineKeyboard).toEqual(N("Enviar vídeo").parameters.inlineKeyboard);
+    });
+
+    it(`${label}: un vídeo de más de 50 MB no se descarga ni se envía: mensaje con título, id y los mismos botones`, () => {
+      const sw = (j: object) =>
+        new Function("$json", `return ${String(N("¿Listo o fallido?").parameters.output).slice(3, -2)}`)(j);
+      expect(N("¿Listo o fallido?").parameters.numberOutputs).toBe(3);
+      expect([
+        sw({ state: "ready", bytes: 10_000_000 }),
+        sw({ state: "ready", bytes: 60_000_000 }),
+        sw({ state: "ready" }),
+        sw({ state: "failed", bytes: 60_000_000 })
+      ]).toEqual([0, 2, 0, 1]);
+      const c = w.connections;
+      expect(c["¿Listo o fallido?"].main[2][0].node).toBe("Aviso: vídeo grande");
+      expect(c["Aviso: vídeo grande"].main[0][0].node).toBe("Marcar avisado");
+      const msg = new Function(
+        "$",
+        `return ${String(N("Aviso: vídeo grande").parameters.text).replace(/^=\{\{|\}\}$/g, "")}`
+      )((n: string) =>
+        n === "¿Listo o fallido?"
+          ? { item: { json: { id: UUID, title: "Mi vídeo", bytes: 73 * 1048576, rounds: 1 } } }
+          : undefined
+      ) as string;
+      expect(msg).toMatch(/Mi vídeo \(versión 2\)/);
+      expect(msg).toMatch(/73 MB[\s\S]*50 MB[\s\S]*panel/);
+      expect(msg).toContain(`ID: ${UUID}`);
+    });
+
+    it(`${label}: llmUrl apunta al host desde el contenedor de n8n, no a su propio localhost`, () => {
+      const url = N("Configuración").parameters.assignments.assignments.find((a: any) => a.name === "llmUrl").value;
+      expect(url).toBe("http://host.docker.internal:11434/v1/chat/completions");
+    });
+  }
+});
+
+describe("las dos variantes del bot son idénticas salvo el disparador", () => {
+  const a = JSON.parse(text) as any;
+  const b = JSON.parse(localText) as any;
+  const TRIGGERS = ["Telegram", "Cada 3 segundos", "Tarea: sondear"];
+  const strip = (w: any) => w.nodes.filter((n: any) => !TRIGGERS.includes(n.name));
+  it("mismos nodos con los mismos parámetros (solo cambian los ids de n8n y los disparadores)", () => {
+    const x = strip(a);
+    const y = strip(b);
+    expect(x.map((n: any) => n.name)).toEqual(y.map((n: any) => n.name));
+    for (const [i, n] of x.entries()) {
+      const { id: _a, ...rest } = n;
+      const { id: _b, ...rest2 } = y[i];
+      expect(rest2, n.name).toEqual(rest);
+    }
+    // ids de n8n únicos en cada variante
+    for (const w of [a, b]) expect(new Set(w.nodes.map((n: any) => n.id)).size).toBe(w.nodes.length);
+    for (const k of ["settings", "meta", "active", "pinData"]) expect(b[k]).toEqual(a[k]);
+  });
+  const c = (w: any) => Object.fromEntries(Object.entries(w.connections).filter(([k]) => !TRIGGERS.includes(k)));
+  it("mismas conexiones, salvo las del disparador", () => {
+    expect(c(b)).toEqual(c(a));
+    expect(a.connections["Telegram"].main[0][0].node).toBe("Configuración");
+    expect(b.connections["Tarea: sondear"].main[0][0].node).toBe("Configuración");
+  });
 });

@@ -6,9 +6,8 @@ import type { Config } from "@cms/config";
 import { DossierData } from "@cms/contracts";
 import {
   articlesLastHour,
-  getChannelContext,
   receiveArticle,
-  setArticleContext,
+  applyContextChoice,
   setArticleVisuals,
   parseArticleVisuals,
   setSetting
@@ -243,14 +242,7 @@ export function registerAdminDossier(app: FastifyInstance, config: Config, pool:
       });
       // el dossier se guarda aparte (se adjunta al análisis cuando el modelo escribe el guion)
       if (full && parsed.success) await setSetting(pool, `dossier:${r.id}`, parsed.data);
-      const c = req.body?.context;
-      if (
-        c === "none" ||
-        (typeof c === "string" &&
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c) &&
-          (await getChannelContext(pool, c)))
-      )
-        await setArticleContext(pool, r.id, c);
+      await applyContextChoice(pool, r.id, req.body?.context);
       const vis = parseArticleVisuals(req.body?.visuals);
       if (vis && r.created) await setArticleVisuals(pool, r.id, vis);
       return reply.code(r.created ? 202 : 200).send({

@@ -4,10 +4,9 @@ import type { Pool } from "pg";
 import type { Config } from "@cms/config";
 import {
   articlesLastHour,
-  getChannelContext,
   parseArticleVisuals,
   receiveArticle,
-  setArticleContext,
+  applyContextChoice,
   setArticleVisuals,
   setSetting
 } from "@cms/database";
@@ -92,10 +91,7 @@ async function applyCreateOptions(
   created: boolean,
   body: { context?: unknown; visuals?: unknown }
 ) {
-  const c = body.context;
-  const isCtx = typeof c === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c);
-  if (c === "none" || (isCtx && (await getChannelContext(pool, c as string))))
-    await setArticleContext(pool, id, c as string);
+  await applyContextChoice(pool, id, body.context);
   const vis = parseArticleVisuals(body.visuals);
   if (vis && created) await setArticleVisuals(pool, id, vis);
 }

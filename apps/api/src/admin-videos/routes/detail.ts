@@ -128,6 +128,10 @@ export function registerDetailRoutes(
       context:
         (await getSetting<{ label: string; seconds: number; origin: string }>(pool, `context_used:${req.params.id}`)) ??
         null,
+      // marca que se aplicó al renderizar (perfil elegido o el predeterminado; «base» = configuración calibrada)
+      brand:
+        (await getSetting<{ id: string; name: string }>(pool, `brand_used:${req.params.id}`).catch(() => undefined)) ??
+        null,
       // paleta del vídeo según la categoría (si la IA fijó una, manda): se muestra junto al selector de categoría
       palette: pickPalette(a?.direction?.palette, a?.category ?? "other", (a?.urgency ?? 0) >= 0.8).name,
       palettes: Object.fromEntries(

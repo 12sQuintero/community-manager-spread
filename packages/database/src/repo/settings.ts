@@ -1,5 +1,7 @@
 /** Ajustes: contexto del canal, visuales, suscripciones a feeds. */
 import type { Pool } from "pg";
+import { BASE_BRAND_ID } from "@cms/domain";
+import { BRAND_CHOICE_PREFIX, brandIdOfChoice, getBrand, getDefaultBrand } from "./brands.js";
 import { audit, withTx } from "./core.js";
 
 export async function getSetting<T>(pool: Pool, key: string): Promise<T | undefined> {
@@ -106,28 +108,104 @@ export async function setArticleContext(
   else await setSetting(pool, `article_context:${articleId}`, choice);
 }
 
-/** Contexto que se aplica a un artículo: su elección, o el predeterminado; `undefined` si no hay (o se eligió «none»). */
-export async function resolveArticleContext(
-  pool: Pool,
-  articleId: string
-): Promise<(ChannelContext & { accountId: string; label: string; origin: "elegido" | "predeterminado" }) | undefined> {
+export type ResolvedContext = ChannelContext & {
+  accountId: string;
+  label: string;
+  origin: "elegido" | "predeterminado";
+};
+
+/** Instrucción del guionista de una marca (solo si trae texto): su texto y sus segundos. */
+function brandContext(
+  b: { id: string; name: string; script: { text: string; seconds: number }; default: boolean },
+  origin: ResolvedContext["origin"]
+) {
+  if (!b.script.text.trim()) return undefined;
+  return {
+    text: b.script.text,
+    seconds: b.script.seconds,
+    default: b.default,
+    accountId: `${BRAND_CHOICE_PREFIX}${b.id}`,
+    label: b.name,
+    origin
+  };
+}
+
+/** Contexto de la cuenta elegida (solo si existe y tiene contexto). */
+async function chosenAccountContext(pool: Pool, id: string): Promise<ResolvedContext | undefined> {
+  const c = await getChannelContext(pool, id);
+  const a = c ? await accountLabel(pool, id) : undefined;
+  return c && a ? { ...c, accountId: id, label: a.label, origin: "elegido" } : undefined;
+}
+
+async function accountLabel(pool: Pool, id: string) {
+  return (
+    await pool.query<{ label: string; platform: string }>("SELECT label, platform FROM social_accounts WHERE id=$1", [
+      id
+    ])
+  ).rows[0];
+}
+
+/** Lo que se aplica cuando no hay elección explícita: la marca predeterminada con texto y, si no, el contexto predeterminado de cuenta. */
+async function defaultContext(pool: Pool): Promise<ResolvedContext | undefined> {
+  const b = await getDefaultBrand(pool);
+  const fromBrand = b ? brandContext(b, "predeterminado") : undefined;
+  if (fromBrand) return fromBrand;
+  const d = await getDefaultChannelContext(pool);
+  const a = d ? await accountLabel(pool, d.accountId) : undefined;
+  return d && a ? { ...d, label: a.label, origin: "predeterminado" } : undefined;
+}
+
+/**
+ * Contexto que se aplica a un artículo: su elección (cuenta o marca con instrucción), o el predeterminado; `undefined` si no hay (o se
+ * eligió «none»). Una marca elegida sin instrucción de guion deja el predeterminado de cuenta, como antes de existir las marcas.
+ */
+export async function resolveArticleContext(pool: Pool, articleId: string): Promise<ResolvedContext | undefined> {
   const choice = await getSetting<string>(pool, `article_context:${articleId}`);
   if (choice === "none") return undefined;
-  const label = async (id: string) =>
-    (
-      await pool.query<{ label: string; platform: string }>("SELECT label, platform FROM social_accounts WHERE id=$1", [
-        id
-      ])
-    ).rows[0];
-  if (choice) {
-    const c = await getChannelContext(pool, choice);
-    const a = c ? await label(choice) : undefined;
-    if (c && a) return { ...c, accountId: choice, label: a.label, origin: "elegido" };
+  const brandId = brandIdOfChoice(choice);
+  if (brandId && brandId !== BASE_BRAND_ID) {
+    const b = await getBrand(pool, brandId);
+    const c = b ? brandContext(b, "elegido") : undefined;
+    if (c) return c;
+  } else if (choice && !brandId) {
+    const c = await chosenAccountContext(pool, choice);
+    if (c) return c;
   }
-  const d = await getDefaultChannelContext(pool);
-  if (!d) return undefined;
-  const a = await label(d.accountId);
-  return a ? { ...d, label: a.label, origin: "predeterminado" } : undefined;
+  return defaultContext(pool);
+}
+
+export interface ContextChoiceCheck {
+  /** Elección válida lista para guardar; `undefined` si no vino nada utilizable. */
+  choice?: string;
+  /** Mensaje si la elección tenía forma válida pero apunta a algo que no existe. */
+  error?: string;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Validador ÚNICO de la elección de contexto al crear un vídeo (lo usan todos los modos): «none», una cuenta con contexto guardado,
+ * `brand:<uuid>` de una marca existente o `brand:base`. Lo mal formado se ignora (manda el predeterminado); un id bien formado que no
+ * existe devuelve `error`.
+ */
+export async function validContextChoice(pool: Pool, c: unknown): Promise<ContextChoiceCheck> {
+  if (typeof c !== "string" || !c) return {};
+  if (c === "none") return { choice: c };
+  const brandId = brandIdOfChoice(c);
+  if (brandId !== undefined) {
+    if (brandId === BASE_BRAND_ID) return { choice: c };
+    if (!UUID_RE.test(brandId)) return { error: "Marca no válida." };
+    return (await getBrand(pool, brandId)) ? { choice: c } : { error: "Esa marca no existe." };
+  }
+  if (!UUID_RE.test(c)) return {};
+  return (await getChannelContext(pool, c)) ? { choice: c } : { error: "Esa cuenta no tiene contexto guardado." };
+}
+
+/** Valida y guarda la elección de contexto de un artículo recién creado; devuelve el aviso si la elección apuntaba a algo inexistente. */
+export async function applyContextChoice(pool: Pool, articleId: string, c: unknown): Promise<string | undefined> {
+  const v = await validContextChoice(pool, c);
+  if (v.choice) await setArticleContext(pool, articleId, v.choice);
+  return v.error;
 }
 
 /** Suscripciones a feeds (ids del catálogo) que sondea el workflow de n8n. */

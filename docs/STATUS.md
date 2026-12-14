@@ -21,7 +21,7 @@ vídeo de ejemplo (`docs/media`, `tools/make-demo-video.ts`), gestor de feeds y 
 
 ## Qué nos queda (en orden de prioridad)
 
-1. **Probar con Ollama real en tu Windows** el flujo completo de `dev.ps1`: guion → vídeo → aprobación, la **traducción** (fuente en otro idioma), el **texto propio** y la validación laxa. Es lo que más valor aporta y lo único que no se ha podido ejercitar.
+1. **Probar con Ollama real en tu Windows** el flujo completo de `cmspread.ps1`: guion → vídeo → aprobación, la **traducción** (fuente en otro idioma), el **texto propio** y la validación laxa. Es lo que más valor aporta y lo único que no se ha podido ejercitar.
 2. **Feeds**: ejecutar `feeds:check --limit all --deep` (valida también que el texto se pueda tratar) y, si quieres más variedad, `feeds:import-atlas` + `feeds:check` (≈ 8 900 feeds; tarda).
 3. **n8n**: importar el workflow, crear la credencial «Media Factory API key» y probar «Disparo manual»; en Docker, comprobar un **render real dentro del contenedor** (el stack ya arranca).
 4. **Redes reales**: una cuenta de prueba por plataforma en privado (`accounts:verify`); todas están implementadas pero ninguna probada de verdad.
