@@ -16,7 +16,12 @@ export const ModelPlan = z.object({
       z.object({
         label: z.string().min(3).max(80),
         query: z.string().min(3).max(100),
-        year: z.number().int().min(1990).max(2100).optional()
+        // el año es una pista opcional: si el modelo no lo sabe suele mandar null (o "", "2024"…); uno vacío o fuera de rango se descarta
+        // en vez de invalidar todo el plan
+        year: z.preprocess(
+          (v) => (typeof v === "string" && v.trim() ? Number(v) : v),
+          z.number().int().min(1990).max(2100).optional().catch(undefined)
+        )
       })
     )
     .max(4)

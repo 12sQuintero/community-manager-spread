@@ -22,6 +22,17 @@ describe("el modelo local planifica la búsqueda (solo qué buscar)", () => {
     expect(r.plan?.events[0]?.year).toBe(2023);
     expect(r.plan?.compare).toBe(true);
   });
+  it("un hecho sin año sabido (null, vacío o fuera de rango) no invalida el plan: el año se descarta", async () => {
+    const events = [
+      { label: "Contrato de Nvidia con el Pentágono", query: "fecha contrato Nvidia Pentágono", year: null },
+      { label: "Nueva regulación de chips", query: "fecha regulación exportación chips", year: "" },
+      { label: "Reunión de la Fed", query: "fecha reunión Fed", year: "2024" },
+      { label: "Hecho mal fechado", query: "fecha hecho", year: 12 }
+    ];
+    const r = await planTopic("Nvidia y el Pentágono", { ...o, fetch: ok({ ...plan, events }) });
+    expect(r.error).toBeUndefined();
+    expect(r.plan?.events.map((e) => e.year)).toEqual([undefined, undefined, 2024, undefined]);
+  });
   it("envía el tema como dato no confiable y pide JSON", async () => {
     let body: { format?: string; messages?: { role: string; content: string }[] } = {};
     const f = (async (_u: unknown, init: RequestInit) => {
