@@ -6,6 +6,7 @@ dist/
 /data/
 *.log
 *.mp4
+!packages/renderer/assets/fx/*.mp4
 *.mp3
 /secrets/
 __pycache__/

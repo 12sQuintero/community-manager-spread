@@ -183,3 +183,15 @@ describe("primer fotograma de marca (feed uniforme)", () => {
     expect(narrator!.tw!.find((t) => t.p === "op")).toMatchObject({ at: 0, t: 0 }); // oculto desde el principio
   });
 });
+
+describe("destello de impacto (WebGL grabado)", () => {
+  it("el clip existe en el repositorio y se superpone con mezcla «screen» durante ≈ 1 s", async () => {
+    const { existsSync } = await import("node:fs");
+    const { impactFx, IMPACT_S } = await import("../src/native/composition/fx.js");
+    const n = impactFx({ cx: 900, cy: 200, size: 600, at: 3 });
+    expect(n).toMatchObject({ k: "gif", x: 600, y: -100, w: 600, h: 600, vis: [3, 3 + IMPACT_S] });
+    expect(n.st).toMatchObject({ blend: "screen" });
+    // .gitignore excluye los .mp4: este tiene su excepción, y sin él el efecto no saldría en una instalación nueva
+    expect(existsSync(String(n.st!.path))).toBe(true);
+  });
+});
