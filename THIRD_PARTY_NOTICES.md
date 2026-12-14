@@ -11,6 +11,8 @@ El código de este repositorio es MIT (ver `LICENSE`). Incluye o usa lo siguient
 | **GSAP** (GreenSock) | Animaciones. Es una dependencia npm que se copia a cada proyecto de render temporal; **no** se redistribuye en este repositorio | Licencia «Standard no charge» de GreenSock (https://gsap.com/standard-license) — **no es MIT**. Léela antes de usar el proyecto comercialmente o de redistribuirlo |
 | **Edge TTS** | Locución (se instala aparte con `pip`; no se redistribuye aquí) | LGPL-3.0-only y MIT; usa el servicio online de Microsoft |
 | **Openverse** | Búsqueda de fotos libres (servicio externo) | Cada imagen tiene su propia licencia (por defecto solo CC0 y dominio público); se guarda en `article_visuals` |
+| **stack-diagram** (caru-ini) | Habilidad de Claude Code para dibujar diagramas del stack, en `.claude/skills/stack-diagram/` (copia del commit `7165b89`). No forma parte de la aplicación | MIT — `.claude/skills/stack-diagram/LICENSE`; fuentes Geist y JetBrains Mono, SIL OFL 1.1 (`assets/fonts/OFL-*.txt`) |
+| **flag-icons** | Banderas oficiales de países en el panel de empresas (dependencia npm) | MIT |
 | Otras dependencias npm | Fastify, BullMQ, pg, zod, pino… | MIT (ver `package-lock.json`) |
 
 Los vídeos generados contienen iconos de Phosphor, Material Design y, opcionalmente, Noto Emoji; estas licencias permiten su uso
