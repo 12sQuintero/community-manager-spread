@@ -180,6 +180,49 @@ describe("varios valores: comparativa base 100 y movimiento continuo", () => {
     const plain = dossierScenes(dd, { ...opts, phrases: [{ start: 0, end: 20, text: "Nada de lo que hay aquí." }] });
     expect(plain.times.map((t) => t.name)).toContain("compare");
   });
+  it("lo que la voz dice fuera del dossier tiene su escena de contexto: calendario para la fecha del hecho e icono para el aviso", () => {
+    const dd: DossierIn = {
+      ...two,
+      balance: [],
+      comparison: {
+        title: "t",
+        ticker: "^GSPC",
+        name: "S&P 500",
+        rows: [
+          {
+            label: "Reunión del Consejo sobre agricultura",
+            date: "2026-07-13",
+            sessionDate: "2026-07-13",
+            dayPct: 0.6,
+            quiet: true
+          }
+        ]
+      }
+    };
+    const phrases = [
+      { start: 0, end: 4, text: "El mayor movimiento fue de NVIDIA." },
+      { start: 4, end: 8, text: "NVIDIA cotiza a 41 dólares." },
+      { start: 8, end: 12, text: "El 13 de julio, día de la reunión del Consejo" },
+      { start: 12, end: 16, text: "sobre agricultura, el S&P 500 subió un 0,6 por ciento." },
+      { start: 16, end: 20, text: "Esto es información, no asesoramiento financiero." }
+    ];
+    const { times, scenes } = dossierScenes(dd, { ...opts, duration: 24, spokenEnd: 20, phrases });
+    expect(times.map((t) => [t.name, t.start])).toEqual([
+      ["hook", 0],
+      ["ticker:NVDA", 4],
+      ["voz:contexto", 8],
+      ["events", 12],
+      ["voz:contexto", 16],
+      ["verdict", 20.2]
+    ]);
+    const texts = (k: number) =>
+      flat(scenes[k]!)
+        .filter((n) => n.k === "text")
+        .map((n) => String(n.st?.text));
+    expect(texts(2)).toContain("JULIO DE 2026"); // el calendario del mes del hecho
+    expect(texts(3)).toContain("ESE DÍA EN BOLSA"); // un día normal no «reacciona»
+    expect(flat(scenes[4]!).some((n) => n.k === "svg")).toBe(true); // el icono de información
+  });
   it("con basis «start» el gráfico muestra el cambio de todo el periodo aunque haya caído desde su máximo", () => {
     const one = {
       ...d,

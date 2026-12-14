@@ -352,6 +352,24 @@ noticia y la comparativa cuando una frase nombra dos valores. Un tramo largo que
 queda, la frase literal; el veredicto solo cierra si queda sitio. Si la voz no nombra nada del dossier (o hay ranking o velas, que
 tienen su orden), se reparte por pesos como antes. Código: `dossier-plan/voice.ts`.
 
+**Escenas de contexto en el dossier:** lo que la voz dice y no es de ninguna parte del dossier tiene la misma escena que en el formato
+de noticias: el calendario para la fecha de un hecho («El 30 de noviembre, día de la reunión…»), el periódico para una fuente, los
+billetes para una moneda, el icono de información en «esto es información»… Solo si no hay escena posible sale la frase literal. Código:
+`dossier-plan/context.ts`.
+
+**Un día normal no es una reacción:** si el índice se movió ese día menos del doble de su movimiento diario habitual (la mediana de la
+serie), la escena se titula «Ese día en bolsa» (no «Así reaccionó»), rotula «movimiento normal para un día», no se usa como gancho y al
+guionista se le dice que no lo presente como reacción al hecho.
+
+**Qué valores entran:** solo los que las noticias nombran de verdad (al menos la cuarta parte que el más nombrado); uno citado de pasada
+no entra. Para temas fuera del catálogo, el plan del modelo local propone los activos de los que trata el tema (`assets`: cómo los
+llaman las noticias y su nombre de mercado en inglés) y `lookupAsset` los busca en Yahoo Finance (materias primas, índices, divisas,
+cripto, fondos o acciones). El modelo solo decide qué buscar: el activo entra con ese nombre como alias, así que solo se grafica si las
+noticias lo nombran, y las cifras salen de la serie. Sin modelo, quedan el catálogo (que ya incluye trigo y maíz, futuros de Chicago) y
+las empresas citadas.
+
+**El veredicto tiene su hueco:** si la voz nombra valores hasta el final, el vídeo se alarga 3 s para que cierre.
+
 Con nombre de canal (`CHANNEL_BRAND`), la **portada de marca** abre también los vídeos con cifra-gancho: primero la portada y, al
 despejarse, el gancho. Sin marca, el gancho abre solo.
 

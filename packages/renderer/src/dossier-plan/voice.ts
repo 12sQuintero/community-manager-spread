@@ -12,9 +12,13 @@ import { r3 } from "./kit.js";
 import { spokenDates } from "./dates.js";
 import { phraseScene } from "./closing.js";
 import { tickerScene, zoomTicker } from "./ticker.js";
+import { contextFor, contextScene, type ContextScene } from "./context.js";
+import { dateMention } from "../native/domain/date-mention.js";
 
 type Phrase = { start: number; end: number; text: string };
-type Seg = { owner?: string; a: number; b: number; text: string };
+type Seg = { owner?: string; a: number; b: number; text: string; scene?: ContextScene };
+/** Tramo que enseña una escena de contexto (calendario, fuente, iconos de lo dicho…). */
+const CONTEXT = "voz:contexto";
 
 /** Una escena necesita al menos esto; un tramo sin dueño, esto para merecer escena propia. */
 const MIN = 2.5;
@@ -84,6 +88,18 @@ function owners(ph: Phrase[], d: DossierIn, parts: Part[]): (string | undefined)
   });
 }
 
+/**
+ * La FECHA de un hecho se ve en su calendario: la frase que abre la reacción a un hecho diciendo su fecha («El 30 de noviembre, día
+ * de la reunión…») queda libre para el calendario si la reacción sigue en la frase siguiente (así no se pierde su escena).
+ */
+function dated(own: (string | undefined)[], ph: Phrase[], ref: string): (string | undefined)[] {
+  return own.map((x, k) =>
+    x === "events" && own[k - 1] !== "events" && own[k + 1] === "events" && dateMention(ph[k]!.text, ref)
+      ? undefined
+      : x
+  );
+}
+
 /** Tramos seguidos con el mismo dueño; el primero empieza en 0 y el último acaba con el vídeo. */
 function runs(ph: Phrase[], own: (string | undefined)[], duration: number): Seg[] {
   const out: Seg[] = [];
@@ -123,13 +139,17 @@ function quote(text: string): string {
 }
 
 /** Los tramos sin dueño: una parte del cuerpo que la voz no nombra (por orden) o, si no queda, la frase literal; el último, el cierre. */
-function fillGaps(segs: Seg[], parts: Part[], duration: number, spoken: number) {
+function fillGaps(segs: Seg[], parts: Part[], o: { duration: number; spoken: number; ref: string }) {
+  const { duration, spoken, ref } = o;
   const used = new Set(segs.map((s) => s.owner));
   const spare = parts.filter((p) => /^(events|ticker:|compare$)/.test(p.name) && !used.has(p.name)).map((p) => p.name);
   const lastSeg = segs.at(-1)!;
   for (const s of segs) {
     if (s.owner) continue;
-    if (s === lastSeg) s.owner = "verdict";
+    s.scene = contextFor(s.text, ref);
+    // lo que la voz dice al final también tiene su escena (el icono de «esto es información»): el veredicto va después, en su hueco
+    if (s.scene) s.owner = CONTEXT;
+    else if (s === lastSeg) s.owner = "verdict";
     else s.owner = spare.shift() ?? "voz:frase";
   }
   // si la voz acaba nombrando algo y tras su última palabra (`spoken`) aún queda sitio, el veredicto cierra en ese hueco
@@ -163,10 +183,15 @@ export function voiceDirect(
   const ph = [...(o.phrases ?? [])].filter((p) => p.start < o.duration).sort((x, y) => x.start - y.start);
   // rankings y velas tienen su propio orden (no se anclan a un nombre)
   if (!ph.length || parts.some((p) => /^(ranking|up|down|candles)/.test(p.name))) return undefined;
-  const own = owners(ph, d, parts);
+  const ref = d.tickers[0]?.dates.at(-1) ?? new Date().toISOString().slice(0, 10);
+  const own = dated(owners(ph, d, parts), ph, ref);
   if (!own.some((x) => x && x !== "hook")) return undefined;
   const segs = absorb(runs(ph, own, o.duration), (s) => !s.owner && s.b - s.a < CARD);
-  fillGaps(segs, parts, o.duration, o.spokenEnd ?? Math.max(...ph.map((p) => p.end)));
+  fillGaps(segs, parts, {
+    duration: o.duration,
+    spoken: o.spokenEnd ?? Math.max(...ph.map((p) => p.end)),
+    ref
+  });
   const final = absorb(segs, (s) => s.b - s.a < MIN);
   const max = o.maxScene ?? 9.5;
   const seen = new Set<string>();
@@ -175,6 +200,11 @@ export function voiceDirect(
   const total = final.filter((s) => s.owner === "voz:frase").length;
   for (const s of final) {
     const span = s.b - s.a;
+    if (s.owner === CONTEXT && s.scene) {
+      const { scene } = s;
+      out.push({ part: mk(CONTEXT, (a, b) => contextScene(o, a, b, scene)), span });
+      continue;
+    }
     if (s.owner === "voz:frase") {
       const idx = ++cards;
       out.push({ part: mk("voz:frase", (a, b) => phraseScene(o, a, b, quote(s.text), idx, total)), span });

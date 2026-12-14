@@ -169,13 +169,14 @@ export function coverGroup(o: {
     const node: N = {
       k: "text",
       x: width / 2,
-      y: r3(y),
+      // caja de línea de 1,2 (con 1 se cortaba el rabo de «g», «p», «y»…); se sube lo que crece para que la palabra no se mueva
+      y: r3(y - fs * 0.1),
       w: 0,
       st: {
         text: kw.text,
         fs,
         fw: 900,
-        lh: 1,
+        lh: 1.2,
         ls: -0.03,
         color: n === 0 ? pal.a : "#ffffff",
         ha: "center",
