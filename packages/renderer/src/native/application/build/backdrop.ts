@@ -4,8 +4,17 @@ import type { N } from "../../domain/plan.js";
 import { backdrop } from "../../composition/effects.js";
 import { anim } from "../../../motion.js";
 import type { BuildProjectInput } from "../../../project.js";
+import { SpeechTimeline } from "../../../speech.js";
+import { photoSlots } from "../../domain/photo-slots.js";
 import type { resolveContext } from "./context.js";
 import type { artDirection } from "./direction.js";
+
+/** Segundo en que la voz dice lo que ilustra cada foto (`mention`); undefined en las que van por turno. */
+function mentionTimes(i: BuildProjectInput, imgs: NonNullable<BuildProjectInput["images"]>): (number | undefined)[] {
+  if (!imgs.some((im) => im.mention)) return [];
+  const voice = new SpeechTimeline(i.script, i.cues ?? [], i.audioDurationSec);
+  return imgs.map((im) => (im.mention ? voice.find([im.mention]) : undefined));
+}
 
 export function paintBackdrop(
   i: BuildProjectInput,
@@ -23,13 +32,14 @@ export function paintBackdrop(
   K.push(bgGroup);
   // fotos con movimiento
   const imgs = (i.images ?? []).slice(0, 3);
-  const slot = imgs.length ? duration / imgs.length : duration;
+  const slots = photoSlots(imgs.length, duration, mentionTimes(i, imgs));
   // Rendimiento: con fotos a pantalla completa (opacas, y cada una se solapa con la siguiente) el fondo animado nunca se ve; solo se dibuja en el
   // primer instante, mientras entra la primera foto. Ahorra ≈ 15 % por fotograma (el fondo era el segundo nodo más caro tras la foto).
   if (imgs.length) bgGroup.vis = [0, 0.1];
-  imgs.forEach((im, n) => {
-    const start = r3(n * slot),
-      dur = r3(n === imgs.length - 1 ? duration - start : slot + 0.6),
+  slots.forEach((sl, n) => {
+    const im = imgs[sl.index]!,
+      start = r3(sl.start),
+      dur = r3(sl.dur),
       dir = n % 2 === 0 ? 1 : -1;
     const ph: N = {
       k: "group",

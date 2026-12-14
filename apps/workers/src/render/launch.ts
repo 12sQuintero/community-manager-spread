@@ -105,6 +105,7 @@ export function launchTasks(d: Deps, s: RenderScope) {
     ...base,
     bgDir: renderDir,
     dossierWanted,
+    text: `${input.title}. ${input.script}`,
     fetchImages: d.fetchImages,
     downloadImage: d.downloadImage,
     depth: d.depth

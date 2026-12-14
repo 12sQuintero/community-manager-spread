@@ -56,3 +56,10 @@ export { closeWebglBrowser } from "./webgl-browser.js";
 export { performPuppet, autoAnchors, type PuppetPlacement } from "./puppet/index.js";
 export type { Beat as PuppetBeatInput, Performance as PuppetPerformanceInput } from "./puppet/index.js";
 export { THREE_VERSION, threeBundle, withThree } from "./three-engine.js";
+export {
+  countryArtIndex,
+  countryArtPath,
+  mentionedCountries,
+  type CountryArt,
+  type CountryMention
+} from "./countries.js";

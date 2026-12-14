@@ -19,6 +19,8 @@ versión fijada (`tests/verified.test.ts` lo exige para HyperFrames).
 
 La receta de rendimiento de un canal, con datos de audiencia anonimizados (duración, gancho, cierre, temas): [docs/RECETA.md](docs/RECETA.md).
 
+Ilustraciones de país (ciudad + bandera oficial) de fondo cuando se nombra un país: [docs/PAISES.md](docs/PAISES.md).
+
 Clips de vídeo en escenas (Pixabay/NASA/biblioteca/Telegram): ya implementado, lee [docs/CLIPS.md](docs/CLIPS.md) antes de tocarlo.
 
 Reglas que ya se decidieron (no reabrir sin motivo):

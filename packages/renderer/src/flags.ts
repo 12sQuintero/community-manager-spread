@@ -86,3 +86,8 @@ export function countryFlag(nameOrIso: string): string | undefined {
   }
   return cache.get(iso);
 }
+
+/** Nombres de país conocidos (en español, sin tildes y en minúsculas) con su código ISO. */
+export function countryNames(): [name: string, iso: string][] {
+  return Object.entries(ISO);
+}

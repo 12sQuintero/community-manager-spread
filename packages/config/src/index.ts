@@ -2,6 +2,13 @@ import { validTimeZone } from "./tz.js";
 import { z } from "zod";
 import { EditorialMode } from "@cms/contracts";
 
+/** Interruptor «true»/«false» del entorno, encendido por defecto. */
+const onByDefault = () =>
+  z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true");
+
 const Schema = z
   .object({
     APP_ENV: z.enum(["development", "production", "test"]).default("production"),
@@ -204,10 +211,7 @@ const Schema = z
     /** Duración objetivo (s) si el canal no tiene contexto propio; 60 por los datos de audiencia de un canal (docs/RECETA.md). 0 = guion corto (55-90 palabras). */
     SCRIPT_SECONDS: z.coerce.number().int().min(0).max(90).default(60),
     /** Narrador marioneta (el «?» del canal que habla, con emociones automáticas sacadas del guion), arriba a la derecha; `false`: el «?» pequeño de siempre. */
-    PUPPET_NARRATOR: z
-      .enum(["true", "false"])
-      .default("true")
-      .transform((v) => v === "true"),
+    PUPPET_NARRATOR: onByDefault(),
     /** Tamaño del narrador marioneta: s (180 px), m (250) o l (340). */
     PUPPET_SIZE: z.enum(["s", "m", "l"]).default("s"),
     /**
@@ -216,10 +220,7 @@ const Schema = z
      */
     CHANNEL_PALETTE: z.string().trim().max(20).default("auto"),
     /** Barra de progreso arriba del vídeo, con el color principal de la paleta. */
-    PROGRESS_BAR: z
-      .enum(["true", "false"])
-      .default("true")
-      .transform((v) => v === "true"),
+    PROGRESS_BAR: onByDefault(),
     /** El camarógrafo: plano, ángulo y movimiento de cámara por escena (solo transformaciones del grupo: ≈ +2 % a +6 % de render según el vídeo). */
     RENDER_CAMERA: z
       .enum(["true", "false"])
@@ -246,11 +247,13 @@ const Schema = z
       .default("Europe/Madrid")
       .refine(validTimeZone, "zona horaria IANA no válida (p. ej. Europe/Madrid)"),
     /** Logotipo pequeño como marca de propiedad en los vídeos y las portadas. `WATERMARK_PATH`: PNG propio con transparencia (por defecto, el logotipo del proyecto). */
-    WATERMARK: z
-      .enum(["true", "false"])
-      .default("true")
-      .transform((v) => v === "true"),
+    WATERMARK: onByDefault(),
     WATERMARK_PATH: z.string().default(""),
+    /**
+     * Ilustraciones propias de país (una ciudad con su bandera oficial, packages/renderer/assets/countries): se usan de fondo cuando el
+     * título o el guion nombra un país que tiene ilustración, aunque el vídeo vaya «sin imágenes de fondo». Los fondos elegidos a mano mandan.
+     */
+    COUNTRY_ART: onByDefault(),
     /** Tarjeta del tiempo o de la calidad del aire (Open-Meteo, sin clave) en noticias locales con ciudad conocida. */
     LOCAL_DATA: z
       .enum(["true", "false"])

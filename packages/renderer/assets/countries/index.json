@@ -1,0 +1,176 @@
+[
+  {
+    "iso": "ar",
+    "pais": "Argentina",
+    "ciudad": "Buenos Aires",
+    "motivo": "Obelisco"
+  },
+  {
+    "iso": "bo",
+    "pais": "Bolivia",
+    "ciudad": "La Paz",
+    "motivo": "Illimani y teleférico"
+  },
+  {
+    "iso": "br",
+    "pais": "Brasil",
+    "ciudad": "Río de Janeiro",
+    "motivo": "Pan de Azúcar"
+  },
+  {
+    "iso": "ca",
+    "pais": "Canadá",
+    "ciudad": "Toronto",
+    "motivo": "Torre CN"
+  },
+  {
+    "iso": "ch",
+    "pais": "Suiza",
+    "ciudad": "Zúrich",
+    "motivo": "Grossmünster y los Alpes"
+  },
+  {
+    "iso": "cl",
+    "pais": "Chile",
+    "ciudad": "Santiago",
+    "motivo": "Gran Torre y los Andes"
+  },
+  {
+    "iso": "cn",
+    "pais": "China",
+    "ciudad": "Shanghái",
+    "motivo": "Perla de Oriente"
+  },
+  {
+    "iso": "co",
+    "pais": "Colombia",
+    "ciudad": "Bogotá",
+    "motivo": "Monserrate"
+  },
+  {
+    "iso": "cu",
+    "pais": "Cuba",
+    "ciudad": "La Habana",
+    "motivo": "Capitolio"
+  },
+  {
+    "iso": "de",
+    "pais": "Alemania",
+    "ciudad": "Berlín",
+    "motivo": "Puerta de Brandeburgo y torre de televisión"
+  },
+  {
+    "iso": "ec",
+    "pais": "Ecuador",
+    "ciudad": "Quito",
+    "motivo": "Basílica del Voto Nacional"
+  },
+  {
+    "iso": "es",
+    "pais": "España",
+    "ciudad": "Madrid",
+    "motivo": "Puerta de Alcalá"
+  },
+  {
+    "iso": "fr",
+    "pais": "Francia",
+    "ciudad": "París",
+    "motivo": "Torre Eiffel"
+  },
+  {
+    "iso": "gb",
+    "pais": "Reino Unido",
+    "ciudad": "Londres",
+    "motivo": "Big Ben y el Parlamento"
+  },
+  {
+    "iso": "gr",
+    "pais": "Grecia",
+    "ciudad": "Atenas",
+    "motivo": "Partenón"
+  },
+  {
+    "iso": "in",
+    "pais": "India",
+    "ciudad": "Nueva Delhi",
+    "motivo": "Puerta de la India"
+  },
+  {
+    "iso": "it",
+    "pais": "Italia",
+    "ciudad": "Roma",
+    "motivo": "Coliseo"
+  },
+  {
+    "iso": "jp",
+    "pais": "Japón",
+    "ciudad": "Tokio",
+    "motivo": "Torre de Tokio y el monte Fuji"
+  },
+  {
+    "iso": "mx",
+    "pais": "México",
+    "ciudad": "Ciudad de México",
+    "motivo": "Ángel de la Independencia"
+  },
+  {
+    "iso": "nl",
+    "pais": "Países Bajos",
+    "ciudad": "Ámsterdam",
+    "motivo": "Casas del canal"
+  },
+  {
+    "iso": "pe",
+    "pais": "Perú",
+    "ciudad": "Lima",
+    "motivo": "Catedral de Lima"
+  },
+  {
+    "iso": "pt",
+    "pais": "Portugal",
+    "ciudad": "Lisboa",
+    "motivo": "Torre de Belém"
+  },
+  {
+    "iso": "py",
+    "pais": "Paraguay",
+    "ciudad": "Asunción",
+    "motivo": "Palacio de los López"
+  },
+  {
+    "iso": "ru",
+    "pais": "Rusia",
+    "ciudad": "Moscú",
+    "motivo": "Catedral de San Basilio"
+  },
+  {
+    "iso": "tr",
+    "pais": "Turquía",
+    "ciudad": "Estambul",
+    "motivo": "Mezquita y minaretes"
+  },
+  {
+    "iso": "ua",
+    "pais": "Ucrania",
+    "ciudad": "Kiev",
+    "motivo": "Cúpulas doradas y campanario"
+  },
+  {
+    "iso": "us",
+    "pais": "Estados Unidos",
+    "ciudad": "Nueva York",
+    "motivo": "Empire State"
+  },
+  {
+    "iso": "uy",
+    "pais": "Uruguay",
+    "ciudad": "Montevideo",
+    "motivo": "Palacio Salvo"
+  },
+  {
+    "iso": "ve",
+    "pais": "Venezuela",
+    "ciudad": "Caracas",
+    "motivo": "Torres de Parque Central y el Ávila"
+  }
+]

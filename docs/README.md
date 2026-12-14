@@ -118,6 +118,7 @@ _Cómo se construye cada fotograma._
    - [Imágenes de archivo sin copyright](templates.md#imágenes-de-archivo-sin-copyright)
    - [Añadir una escena, un layout o un formato](templates.md#añadir-una-escena-un-layout-o-un-formato)
 11. **[Clips de vídeo](CLIPS.md)**: Pixabay, NASA, biblioteca y Telegram.
+   - [Ilustraciones de país (ciudad + bandera) cuando se nombra un país](PAISES.md)
    - [Dónde va el vídeo](CLIPS.md#dónde-va-el-vídeo)
    - [De dónde sale el clip (orden de preferencia, apps/workers/src/main.ts → fetchClip)](CLIPS.md#de-dónde-sale-el-clip-orden-de-preferencia-appsworkerssrcmaints--fetchclip)
    - [Clips anclados a un concepto (tabla de conceptos)](CLIPS.md#clips-anclados-a-un-concepto-tabla-de-conceptos)

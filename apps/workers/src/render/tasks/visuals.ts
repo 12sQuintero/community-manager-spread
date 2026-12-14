@@ -3,11 +3,20 @@ import path from "node:path";
 import type { Config } from "@cms/config";
 import type { VisualRecord } from "@cms/database";
 import { creditLine, type downloadImage, type fetchIllustrations } from "@cms/media-search";
-import { depthAvailable, depthModelPath, estimateDepth, normalizeImage, type VisualInput } from "@cms/renderer";
+import {
+  countryArtPath,
+  depthAvailable,
+  depthModelPath,
+  estimateDepth,
+  mentionedCountries,
+  normalizeImage,
+  type VisualInput
+} from "@cms/renderer";
 import { resolveInside } from "@cms/storage";
 import { msg, type Analysis, type Tutorial, type WarnLog } from "../shared.js";
 
-type Found = Awaited<ReturnType<typeof fetchIllustrations>>;
+/** Una imagen candidata a fondo; `mention` = texto del guion que ilustra (se enseña cuando la voz lo dice). */
+type Found = (Awaited<ReturnType<typeof fetchIllustrations>>[number] & { mention?: string })[];
 
 export interface VisualsTaskInput {
   id: string;
@@ -20,6 +29,8 @@ export interface VisualsTaskInput {
   bgDir: string;
   dossierWanted: boolean;
   tutorial: Tutorial;
+  /** Título y guion del vídeo: de ahí salen los países nombrados (ilustraciones propias de país). */
+  text?: string;
   fetchImages: (...a: Parameters<typeof fetchIllustrations>) => ReturnType<typeof fetchIllustrations>;
   downloadImage?: typeof downloadImage;
   depth?: { available: typeof depthAvailable; estimate: typeof estimateDepth };
@@ -70,6 +81,30 @@ async function pinnedBackgrounds(o: VisualsTaskInput, a: NonNullable<Analysis>):
   return found;
 }
 
+/**
+ * Ilustraciones propias de los países que nombra el vídeo, por orden de mención (assets del renderer: no hay red ni licencias de terceros).
+ * Cada una lleva su `mention` para que el motor la enseñe cuando la voz dice el país.
+ */
+async function countryBackgrounds(o: VisualsTaskInput): Promise<Found> {
+  const found: Found = [];
+  for (const c of mentionedCountries(o.text ?? "").slice(0, 3)) {
+    const file = countryArtPath(c.iso);
+    if (!file) continue;
+    try {
+      found.push({
+        query: `país: ${c.iso}`,
+        candidate: { url: `country://${c.iso}`, license: "propia", creator: "Ilustración propia", provider: "own" },
+        data: await readFile(file),
+        contentType: "image/jpeg",
+        mention: c.mention
+      });
+    } catch (e) {
+      o.log.warn({ id: o.id }, `ilustración de país no disponible (${msg(e)})`);
+    }
+  }
+  return found;
+}
+
 /** Búsqueda de imágenes libres; cualquier fallo de red deja la lista vacía (fondo animado). */
 function searchBackgrounds(o: VisualsTaskInput): Promise<Found> {
   const { config, id, root } = o;
@@ -99,7 +134,11 @@ async function normalizeBackgrounds(o: VisualsTaskInput, found: Found, out: Visu
     const file = path.join(o.imageDir, `img${k}.jpg`);
     try {
       await normalizeImage(ill.data, file, { ffmpeg: o.config.FFMPEG_PATH, ffprobe: o.config.FFPROBE_PATH });
-      visuals.push({ path: file, credit: creditLine(ill.candidate) });
+      visuals.push({
+        path: file,
+        credit: ill.mention ? "Ilustración propia" : creditLine(ill.candidate),
+        ...(ill.mention ? { mention: ill.mention } : {})
+      });
       await copyFile(file, path.join(o.bgDir, `${o.id}-bg${k}.jpg`)).catch(() => undefined);
       records.push({
         query: ill.query,
@@ -145,27 +184,31 @@ async function addDepthMaps(o: VisualsTaskInput, visuals: VisualInput[]): Promis
   }
 }
 
+/** Fondos del vídeo: los elegidos a mano mandan; si no, las ilustraciones de los países nombrados y después la búsqueda de fotos. */
+async function chooseBackgrounds(o: VisualsTaskInput): Promise<Found> {
+  const { a, config } = o;
+  const imgMode = a?.imagesMode ?? "auto";
+  const wantsPinned = imgMode === "pinned" && !!a?.pinnedImages?.length;
+  const stock = config.IMAGES_ENABLED && imgMode !== "none" && (wantsPinned || !!a?.imageQueries.length);
+  const pinned = stock && wantsPinned && o.downloadImage ? await pinnedBackgrounds(o, a!) : [];
+  if (pinned.length) return pinned;
+  const own = config.COUNTRY_ART ? await countryBackgrounds(o) : [];
+  return [...own, ...(stock && own.length < 3 ? await searchBackgrounds(o) : [])];
+}
+
 /**
  * Imágenes libres: opcionales. Cualquier fallo (red, licencia, formato) se ignora y se usa el fondo animado.
  * Devuelve las fotos y sus licencias (no muta nada fuera de sí misma).
  */
 export async function prepareVisuals(o: VisualsTaskInput): Promise<VisualsResult> {
-  const { a, config, id } = o;
+  const { id } = o;
   const out: VisualsResult = { visuals: [], records: [] };
   // Fondos de la edición manual (se guardan una copia en renders/<id>-bgN.jpg para la vista previa del panel)
   for (let n = 0; n < 3; n++) await rm(path.join(o.bgDir, `${id}-bg${n}.jpg`), { force: true });
-  const imgMode = a?.imagesMode ?? "auto";
-  if (
-    config.IMAGES_ENABLED &&
-    !o.dossierWanted &&
-    !o.tutorial &&
-    imgMode !== "none" &&
-    ((imgMode === "pinned" && a?.pinnedImages?.length) || a?.imageQueries.length)
-  ) {
-    let found: Found = [];
-    if (imgMode === "pinned" && a?.pinnedImages?.length && o.downloadImage) found = await pinnedBackgrounds(o, a);
-    if (!found.length) found = await searchBackgrounds(o);
-    await normalizeBackgrounds(o, found, out);
+  // el dossier y la clase tienen su propio fondo: ni fotos ni ilustraciones
+  if (!o.dossierWanted && !o.tutorial) {
+    const found = await chooseBackgrounds(o);
+    if (found.length) await normalizeBackgrounds(o, found, out);
   }
   await addDepthMaps(o, out.visuals);
   return out;

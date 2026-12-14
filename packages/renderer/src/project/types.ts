@@ -36,6 +36,11 @@ export interface VisualInput {
   credit?: string;
   /** Mapa de profundidad (PNG gris, blanco = cerca) para el efecto «parallax». Solo lo dibuja el motor nativo; con HyperFrames la foto va plana. */
   depthPath?: string;
+  /**
+   * Texto del guion que esta imagen ilustra (p. ej. el nombre de un país): el motor nativo la enseña cuando la voz lo dice, en vez de en su
+   * turno por orden. Sin él, o si no aparece en el guion, la imagen va en su turno.
+   */
+  mention?: string;
 }
 
 /** Escena tal como la entrega la IA (ya verificada en @cms/ai); aquí se vuelve a normalizar por seguridad. */
