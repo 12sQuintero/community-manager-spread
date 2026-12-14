@@ -539,7 +539,8 @@ export function directScenes(inp: DirectorInput): DirectorOutput {
   const wantSummary = key.length >= 2;
   const comparable = (() => {
     const byUnit = new Map<string, typeof key>();
-    for (const k of key) byUnit.set(k.unit, [...(byUnit.get(k.unit) ?? []), k]);
+    // sin unidad no se sabe si dos cifras miden lo mismo («100.000 rublos al día» y «12.000 veces» salían enfrentadas): no se comparan
+    for (const k of key) if (k.unit.trim()) byUnit.set(k.unit, [...(byUnit.get(k.unit) ?? []), k]);
     return [...byUnit.values()].filter((g) => g.length >= 2).sort((a, b) => b.length - a.length)[0];
   })();
   // si el cuerpo ya terminó con una comparativa de esas mismas cifras, la comparación del cierre no la repite
