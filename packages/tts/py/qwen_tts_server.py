@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import logging
 import os
 import subprocess
 import tempfile
@@ -124,7 +125,12 @@ def main() -> None:
             return {"audio": base64.b64encode(mp3.read_bytes()).decode("ascii"), "words": words,
                     "duration": round(duration, 3)}
 
-    uvicorn.run(app, host=a.host, port=a.port, log_level="warning")
+    # Otros programas del equipo sondean los puertos locales con WebSocket (p. ej. Razer Synapse: GET /wyvrn/Synapse). El servicio no
+    # usa WebSockets: esas peticiones reciben 404 y se callan sus dos avisos, que no indican ningún fallo (el filtro del registrador
+    # sobrevive a la configuración de registro de uvicorn).
+    logging.getLogger("uvicorn.error").addFilter(
+        lambda r: not r.getMessage().startswith(("Unsupported upgrade request", "No supported WebSocket library")))
+    uvicorn.run(app, host=a.host, port=a.port, log_level=os.environ.get("QWEN_TTS_LOG_LEVEL", "warning"))
 
 
 def gen(tts, text: str, lang: str, v: dict):

@@ -197,7 +197,7 @@ services:
       - "${QWEN_TTS_VOICES_DIR:-./tts-voices}:/voices:ro"       # carpeta con voices.json y sus audios (QWEN_TTS_VOICES_DIR en docker.env)
       - "${QWEN_TTS_HF_CACHE:-tts_hf}:/hf"     # modelos de Hugging Face (≈ 4 GB); una carpeta del equipo evita descargarlos otra vez
       - "tts_cache:/cache"                     # Whisper (alineación de palabras)
-    environment: { FFMPEG_PATH: ffmpeg }
+    environment: { FFMPEG_PATH: ffmpeg, QWEN_TTS_LOG_LEVEL: "${QWEN_TTS_LOG_LEVEL:-warning}" }   # info = registra cada petición
     deploy:
       resources:
         reservations:
