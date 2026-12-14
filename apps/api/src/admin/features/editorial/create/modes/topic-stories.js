@@ -34,7 +34,7 @@ export const storiesCard = (TB, NV) => {
   if (!st) return null;
   return el(
     "div",
-    { class: "card" },
+    { class: "card st-pick" },
     el("h3", {}, "Historias de bolsa · elige un caso"),
     el(
       "p",
@@ -51,7 +51,8 @@ export const storiesCard = (TB, NV) => {
     st.stories.map((s, k) =>
       el(
         "div",
-        { class: "card" },
+        { class: "px-card st-case" },
+        el("span", { class: "st-num", "aria-hidden": "true" }, String(k + 1)),
         el("strong", {}, s.title),
         s.why ? el("div", { class: "dim" }, s.why) : null,
         el(

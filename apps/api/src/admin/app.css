@@ -3809,3 +3809,106 @@ select[aria-label="Ejemplo real con velas de un valor"] {
   width: 100%;
   border-radius: 8px;
 }
+
+/*
+ * Tarjeta «pixel» (la estética de la mascota del canal): esquinas escalonadas dibujadas con `border-shape`, así el borde, el fondo y la
+ * sombra dura siguen los escalones (con `clip-path` la sombra y el borde se perderían). Solo Chromium ≥ 147 lo entiende: el resto ve
+ * la tarjeta de siempre, con esquinas redondeadas. `--px` es el tamaño del píxel.
+ */
+.px-card {
+  --px: 6px;
+  position: relative;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+@supports (border-shape: inset(0)) {
+  .px-card {
+    border-radius: 0;
+    border-color: var(--a);
+    box-shadow: var(--px) var(--px) 0 var(--sh);
+    border-shape: polygon(
+        calc(2 * var(--px)) 0,
+        calc(100% - 2 * var(--px)) 0,
+        calc(100% - 2 * var(--px)) var(--px),
+        calc(100% - var(--px)) var(--px),
+        calc(100% - var(--px)) calc(2 * var(--px)),
+        100% calc(2 * var(--px)),
+        100% calc(100% - 2 * var(--px)),
+        calc(100% - var(--px)) calc(100% - 2 * var(--px)),
+        calc(100% - var(--px)) calc(100% - var(--px)),
+        calc(100% - 2 * var(--px)) calc(100% - var(--px)),
+        calc(100% - 2 * var(--px)) 100%,
+        calc(2 * var(--px)) 100%,
+        calc(2 * var(--px)) calc(100% - var(--px)),
+        var(--px) calc(100% - var(--px)),
+        var(--px) calc(100% - 2 * var(--px)),
+        0 calc(100% - 2 * var(--px)),
+        0 calc(2 * var(--px)),
+        var(--px) calc(2 * var(--px)),
+        var(--px) var(--px),
+        calc(2 * var(--px)) var(--px)
+      )
+      border-box;
+    overflow: hidden;
+  }
+}
+/* casos de «Historias de bolsa»: número en una ficha pixel y el botón debajo */
+.st-case {
+  display: grid;
+  gap: 6px;
+  padding-left: 58px;
+}
+.st-case > button {
+  justify-self: start;
+  margin-top: 4px;
+}
+.st-num {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: var(--a);
+  color: var(--aink);
+  border-radius: 6px;
+}
+@supports (border-shape: inset(0)) {
+  .st-num {
+    border-radius: 0;
+    border: 0 solid transparent;
+    border-shape: polygon(
+        4px 0,
+        calc(100% - 4px) 0,
+        calc(100% - 4px) 4px,
+        100% 4px,
+        100% calc(100% - 4px),
+        calc(100% - 4px) calc(100% - 4px),
+        calc(100% - 4px) 100%,
+        4px 100%,
+        4px calc(100% - 4px),
+        0 calc(100% - 4px),
+        0 4px,
+        4px 4px
+      )
+      border-box;
+    overflow: hidden;
+  }
+  .st-case:nth-child(even) {
+    border-color: var(--mag);
+  }
+  .st-case:nth-child(even) .st-num {
+    background: var(--mag);
+  }
+}
+.vm-frames.px-card {
+  padding: 8px;
+}
+.vm-frames.px-card img {
+  border-radius: 0;
+}

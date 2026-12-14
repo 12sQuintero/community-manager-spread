@@ -113,7 +113,7 @@ export const reasonsNotice = (PS, ED) =>
         ED.d.frames
           ? el(
               "figure",
-              { class: "vm-frames" },
+              { class: "vm-frames px-card" },
               el("img", {
                 src: ED.d.frames,
                 alt: "Hoja de fotogramas del vídeo: 24 capturas repartidas de principio a fin",
