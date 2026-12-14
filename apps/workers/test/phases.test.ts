@@ -50,11 +50,12 @@ describe("semáforo del render (CPU)", () => {
       rel();
     };
     const t0 = Date.now();
-    await Promise.all([job(20, 60), job(20, 60)]);
+    // tiempos holgados: solapado ≈ 60 + 100 + 100 = 260 ms; en serie serían 320. Con 20/60 el margen era de 5 ms y fallaba con la CPU ocupada
+    await Promise.all([job(60, 100), job(60, 100)]);
     const total = Date.now() - t0;
     const [r1, r2] = t.render.sort((a, b) => a[0] - b[0]);
     expect(r2![0]).toBeGreaterThanOrEqual(r1![1] - 2); // renders en serie
-    expect(total).toBeLessThan(20 + 60 + 20 + 60 - 15); // pero la voz del segundo no suma: ≈ 20 + 60 + 60
+    expect(total).toBeLessThan(60 + 100 + 60 + 100 - 25); // pero la voz del segundo no suma (35 ms de margen)
   });
 });
 
