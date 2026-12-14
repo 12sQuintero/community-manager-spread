@@ -5,7 +5,7 @@
 # (scripts/vps/install.sh --domain n8n.ejemplo.com --email tu@ejemplo.com lo hace por ti; ver docs/VPS.md.)
 # Requiere en docker.env: CMS_DOMAIN y ACME_EMAIL. El DNS de CMS_DOMAIN debe apuntar a este VPS y los puertos 80/443 estar abiertos.
 #
-# Qué publica: SOLO 80 y 443 de un Caddy dedicado (servicio «caddy-public») que reenvía a n8n únicamente /webhook/* y /webhook-test/*;
+# Qué publica: SOLO 80 y 443 de un Caddy dedicado (servicio «caddy-public») que reenvía a n8n únicamente /webhook/*;
 # el resto responde 404. El editor de n8n, la API/panel, Postgres y Redis NO se publican (siguen en loopback o sin puertos).
 # El Caddy de loopback («https», CA interna) del compose principal se mantiene tal cual.
 services:

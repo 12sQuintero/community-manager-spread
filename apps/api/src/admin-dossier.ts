@@ -12,6 +12,7 @@ import {
   parseArticleVisuals,
   setSetting
 } from "@cms/database";
+import { contextError } from "./context-choice.js";
 import {
   analyzeTopic,
   clampDossier,
@@ -212,6 +213,8 @@ export function registerAdminDossier(app: FastifyInstance, config: Config, pool:
             .map((i) => i.path.join("."))
             .join(", ")}): se crea como vídeo normal, sin gráficos de bolsa.`
         );
+      const badCtx = await contextError(pool, req.body?.context);
+      if (badCtx) return reply.code(400).send(badCtx);
       if (config.INGEST_MAX_PER_HOUR > 0 && (await articlesLastHour(pool)) >= config.INGEST_MAX_PER_HOUR)
         return reply.code(429).send({ error: "ingest_rate_limited", limitPerHour: config.INGEST_MAX_PER_HOUR });
       // El informe es lo que manda: datos verificados (series, fechas de las fuentes, contraste) + el CONTEXTO de las noticias leídas, que sirve para

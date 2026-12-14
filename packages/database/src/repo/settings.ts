@@ -145,14 +145,18 @@ async function accountLabel(pool: Pool, id: string) {
   ).rows[0];
 }
 
-/** Lo que se aplica cuando no hay elección explícita: la marca predeterminada con texto y, si no, el contexto predeterminado de cuenta. */
-async function defaultContext(pool: Pool): Promise<ResolvedContext | undefined> {
-  const b = await getDefaultBrand(pool);
-  const fromBrand = b ? brandContext(b, "predeterminado") : undefined;
-  if (fromBrand) return fromBrand;
+/** Contexto predeterminado de cuenta, como antes de existir las marcas. */
+async function accountDefaultContext(pool: Pool): Promise<ResolvedContext | undefined> {
   const d = await getDefaultChannelContext(pool);
   const a = d ? await accountLabel(pool, d.accountId) : undefined;
   return d && a ? { ...d, label: a.label, origin: "predeterminado" } : undefined;
+}
+
+/** Sin elección explícita: la marca predeterminada con texto y, si no, el contexto predeterminado de cuenta. */
+async function defaultContext(pool: Pool): Promise<ResolvedContext | undefined> {
+  const b = await getDefaultBrand(pool);
+  const fromBrand = b ? brandContext(b, "predeterminado") : undefined;
+  return fromBrand ?? accountDefaultContext(pool);
 }
 
 /**
@@ -163,10 +167,12 @@ export async function resolveArticleContext(pool: Pool, articleId: string): Prom
   const choice = await getSetting<string>(pool, `article_context:${articleId}`);
   if (choice === "none") return undefined;
   const brandId = brandIdOfChoice(choice);
-  if (brandId && brandId !== BASE_BRAND_ID) {
+  // «Base calibrada»: exactamente lo de antes de las marcas (solo el contexto predeterminado de cuenta, sin pasar por ninguna marca)
+  if (brandId === BASE_BRAND_ID) return accountDefaultContext(pool);
+  if (brandId) {
     const b = await getBrand(pool, brandId);
-    const c = b ? brandContext(b, "elegido") : undefined;
-    if (c) return c;
+    // marca elegida sin instrucción de texto: el texto sale del contexto predeterminado de cuenta (nunca de OTRA marca)
+    if (b) return brandContext(b, "elegido") ?? accountDefaultContext(pool);
   } else if (choice && !brandId) {
     const c = await chosenAccountContext(pool, choice);
     if (c) return c;

@@ -769,6 +769,7 @@ const accounts = (n: number, on: (i: number) => boolean = () => true) =>
   Array.from({ length: n }, (_, i) => ({
     n: i + 1,
     id: `id-${i + 1}`,
+    key: `a${String(i + 1).padStart(7, "0")}`,
     platform: i % 2 ? "telegram" : "youtube",
     label: `Canal ${i + 1}`,
     selected: on(i)
@@ -818,13 +819,18 @@ describe("publicar en masa: elegir cuentas de destino desde Telegram", () => {
       );
 
     it(`${label}: «sel:» y «tg:» se reparten a sus rutas; cualquier otro chat y los formatos raros se ignoran`, async () => {
-      const out = await repartir([cb(`sel:${UUID}`), cb(`tg:${UUID}:3`), cb(`tg:${UUID}:all`), cb(`tg:${UUID}:none`)]);
+      const out = await repartir([
+        cb(`sel:${UUID}`),
+        cb(`tg:${UUID}:0a1b2c3d`),
+        cb(`tg:${UUID}:all`),
+        cb(`tg:${UUID}:none`)
+      ]);
       expect(out.map((x: any) => x.route)).toEqual([16, 17, 17, 17]);
       expect(out[0]).toMatchObject({ id: UUID, queryId: "q1", chat: "777", mid: MID });
       expect(out[0].act).toBeUndefined();
-      expect(out.slice(1).map((x: any) => x.act)).toEqual(["3", "all", "none"]);
+      expect(out.slice(1).map((x: any) => x.act)).toEqual(["0a1b2c3d", "all", "none"]);
       // filtro de propietario también en los botones nuevos
-      expect(await repartir([cb(`sel:${UUID}`, 123), cb(`tg:${UUID}:1`, 123)])).toEqual([]);
+      expect(await repartir([cb(`sel:${UUID}`, 123), cb(`tg:${UUID}:0a1b2c3d`, 123)])).toEqual([]);
       // «sel» no admite número, «tg» lo exige, y el id debe ser un UUID
       expect(
         await repartir([
@@ -832,11 +838,31 @@ describe("publicar en masa: elegir cuentas de destino desde Telegram", () => {
           cb(`tg:${UUID}`),
           cb("sel:../../x"),
           cb(`tg:${UUID}:9999`),
+          cb(`tg:${UUID}:0A1B2C3D9`),
           cb(`tg:${UUID}:x`)
         ])
       ).toEqual([]);
       // los botones de siempre siguen igual
       expect((await repartir([cb(`acc:${UUID}`)]))[0]).toMatchObject({ route: 0, decision: "accept" });
+      expect((await repartir([cb(`acc:${UUID}`)]))[0].accounts).toBeUndefined(); // «seleccionadas»: lo que haya marcado
+      // «Publicar en todas» tiene callback propio y pide `accounts: "all"` (ignora lo desmarcado); también solo del propietario
+      expect((await repartir([cb(`all:${UUID}`)]))[0]).toMatchObject({
+        route: 0,
+        decision: "accept",
+        accounts: "all",
+        id: UUID
+      });
+      expect(await repartir([cb(`all:${UUID}`, 123), cb("all:../../x")])).toEqual([]);
+      const decFn = new Function("$json", `return ${String(N("Decidir").parameters.jsonBody).slice(3, -2)}`);
+      for (const [inp, expected] of [
+        [
+          { decision: "accept", accounts: "all" },
+          { decision: "accept", accounts: "all" }
+        ],
+        [{ decision: "accept" }, { decision: "accept" }],
+        [{ decision: "discard" }, { decision: "discard" }]
+      ] as const)
+        expect(JSON.parse(decFn(inp))).toEqual(expected);
       expect(w.connections["Qué hacer"].main[16][0].node).toBe("Destinos (ver)");
       expect(w.connections["Qué hacer"].main[17][0].node).toBe("Destinos (cambiar)");
       expect(w.connections["Destinos (ver)"].main[0][0].node).toBe("Teclado de destinos");
@@ -847,14 +873,16 @@ describe("publicar en masa: elegir cuentas de destino desde Telegram", () => {
       ]);
     });
 
-    it(`${label}: llaman a la API de destinos con credencial: GET para abrir, POST con {toggle} o {all} para cambiar`, () => {
-      expect(N("Destinos (ver)").parameters).toMatchObject({ method: "GET", authentication: "genericCredentialType" });
+    it(`${label}: llaman a la API de destinos con credencial: POST {open} para abrir y POST con {toggle: id estable} o {all} para cambiar`, () => {
+      expect(N("Destinos (ver)").parameters).toMatchObject({ method: "POST", authentication: "genericCredentialType" });
+      const open = new Function("$json", `return ${String(N("Destinos (ver)").parameters.jsonBody).slice(3, -2)}`)({});
+      expect(JSON.parse(open)).toEqual({ open: true });
       expect(N("Destinos (ver)").parameters.url).toMatch(/\/v1\/auto\/videos\/\{\{ \$json\.id \}\}\/targets$/);
       const body = (act: string) =>
         JSON.parse(
           new Function("$json", `return ${String(N("Destinos (cambiar)").parameters.jsonBody).slice(3, -2)}`)({ act })
         );
-      expect(body("2")).toEqual({ toggle: 2 });
+      expect(body("0a1b2c3d")).toEqual({ toggle: "0a1b2c3d" });
       expect(body("all")).toEqual({ all: true });
       expect(body("none")).toEqual({ all: false });
       expect(N("Destinos (cambiar)").parameters).toMatchObject({
@@ -870,7 +898,8 @@ describe("publicar en masa: elegir cuentas de destino desde Telegram", () => {
       expect(r.payload.text).toContain(`ID: ${UUID}`);
       const rows = r.payload.reply_markup.inline_keyboard as { text: string; callback_data: string }[][];
       expect(rows.slice(0, 4).map((x) => x.length)).toEqual([2, 2, 2, 1]);
-      expect(rows[0]![0]).toEqual({ text: "☑ youtube · Canal 1", callback_data: `tg:${UUID}:1` });
+      // el botón lleva el id ESTABLE de la cuenta, no su posición
+      expect(rows[0]![0]).toEqual({ text: "☑ youtube · Canal 1", callback_data: `tg:${UUID}:a0000001` });
       expect(rows[0]![1]!.text).toBe("☐ telegram · Canal 2");
       expect(rows.at(-2)!.map((b) => b.callback_data)).toEqual([`tg:${UUID}:all`, `tg:${UUID}:none`]);
       expect(rows.at(-1)).toEqual([{ text: "📣 Publicar en seleccionadas (4)", callback_data: `acc:${UUID}` }]);
@@ -918,13 +947,12 @@ describe("publicar en masa: elegir cuentas de destino desde Telegram", () => {
             { platform: "telegram", label: "Avisos" },
             { platform: "tiktok", label: "TT" }
           ],
-          skipped: [
-            { reason: "tiktok_private_only", message: "TikTok: se publica en privado." },
-            { reason: "tiktok_private_only", message: "TikTok: se publica en privado." }
-          ]
+          // `notes` = cuentas a las que SÍ se envía (con aviso); `skipped` = las que no
+          notes: [{ reason: "tiktok_private_only", message: "TikTok: se publica en privado." }],
+          skipped: [{ reason: "account_unavailable", message: "Cuentas desconocidas o desactivadas: se han ignorado." }]
         })
       ).toBe(
-        "✅ Enviado a 3 cuentas: youtube · Canal, telegram · Avisos, tiktok · TT.\n\n⚠ TikTok: se publica en privado."
+        "✅ Enviado a 3 cuentas: youtube · Canal, telegram · Avisos, tiktok · TT.\n\n⚠ TikTok: se publica en privado.\n⚠ Cuentas desconocidas o desactivadas: se han ignorado."
       );
       expect(decide(200, { targets: [{ platform: "x", label: "Uno" }], skipped: [] })).toBe(
         "✅ Enviado a 1 cuenta: x · Uno."
@@ -942,7 +970,7 @@ describe("publicar en masa: elegir cuentas de destino desde Telegram", () => {
       expect(ev(rows[0][0].text, v)).toBe("✅ Publicar en todas (4)");
       expect(ev(rows[0][0].text, { id: UUID })).toBe("✅ Publicar en todas (0)");
       expect(rows.flat().map((b: any) => ev(b.additionalFields.callback_data, v))).toEqual([
-        `acc:${UUID}`,
+        `all:${UUID}`, // «todas» no depende de lo marcado en el selector (que usa acc:)
         `sel:${UUID}`,
         `reg:${UUID}`,
         `dis:${UUID}`

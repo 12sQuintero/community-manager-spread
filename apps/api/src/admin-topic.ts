@@ -9,6 +9,7 @@ import {
   setArticleVisuals,
   parseArticleVisuals
 } from "@cms/database";
+import { contextError } from "./context-choice.js";
 import {
   CONCEPTS,
   FAMILY_LABEL,
@@ -204,6 +205,8 @@ export function registerAdminTopic(app: FastifyInstance, config: Config, pool: P
           error: "nothing_to_use",
           message: "No hay fuentes verificables para ese tema. Prueba con otras palabras."
         });
+      const badCtx = await contextError(pool, req.body?.context);
+      if (badCtx) return reply.code(400).send(badCtx);
       if (config.INGEST_MAX_PER_HOUR > 0 && (await articlesLastHour(pool)) >= config.INGEST_MAX_PER_HOUR)
         return reply.code(429).send({ error: "ingest_rate_limited", limitPerHour: config.INGEST_MAX_PER_HOUR });
       const v = ent.verification;
@@ -299,6 +302,8 @@ export function registerAdminTopic(app: FastifyInstance, config: Config, pool: P
         error: "script_length",
         message: `El guion debe tener entre ${LITERAL_WORDS[0]} y ${LITERAL_WORDS[1]} palabras (tiene ${s.words}).`
       });
+    const badCtx = await contextError(pool, req.body?.context);
+    if (badCtx) return reply.code(400).send(badCtx);
     if (config.INGEST_MAX_PER_HOUR > 0 && (await articlesLastHour(pool)) >= config.INGEST_MAX_PER_HOUR)
       return reply.code(429).send({ error: "ingest_rate_limited", limitPerHour: config.INGEST_MAX_PER_HOUR });
     const ids = req.body.tutorial === true ? s.concepts.map((c) => c.id) : [];
@@ -409,6 +414,8 @@ export function registerAdminTopic(app: FastifyInstance, config: Config, pool: P
           });
         example = { id: ins.id, name: ins.name };
       }
+      const badCtx = await contextError(pool, req.body?.context);
+      if (badCtx) return reply.code(400).send(badCtx);
       if (config.INGEST_MAX_PER_HOUR > 0 && (await articlesLastHour(pool)) >= config.INGEST_MAX_PER_HOUR)
         return reply.code(429).send({ error: "ingest_rate_limited", limitPerHour: config.INGEST_MAX_PER_HOUR });
       const key = createHash("sha256")

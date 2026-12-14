@@ -24,11 +24,11 @@ describe.skipIf(!DB)("destinos del vídeo (publicar en masa desde Telegram)", ()
     app.inject({ method, url, headers, payload: payload as object });
   const SCRIPT = `¿Sabías que el tranvía de Valencia suma líneas nuevas esta semana ${SUF}? El pleno lo aprobó ayer por mayoría. Las obras empiezan en septiembre y costarán 1,2 millones de euros. Los comercios piden más zonas de carga. ¿Lo usarías cada día?`;
   let n = 0;
-  const account = async (platform: string, label: string, enabled = true) => {
+  const account = async (platform: string, label: string, enabled = true, fixedId?: string) => {
     const id = (
       await pool.query<{ id: string }>(
-        "INSERT INTO social_accounts (platform, label, credentials_encrypted, enabled) VALUES ($1,$2,'\\x00',$3) RETURNING id",
-        [platform, `${label}-${SUF}`, enabled]
+        "INSERT INTO social_accounts (id, platform, label, credentials_encrypted, enabled) VALUES (COALESCE($4::uuid, gen_random_uuid()),$1,$2,'\\x00',$3) RETURNING id",
+        [platform, `${label}-${SUF}`, enabled, fixedId ?? null]
       )
     ).rows[0]!.id;
     accounts.push(id);
@@ -111,10 +111,20 @@ describe.skipIf(!DB)("destinos del vídeo (publicar en masa desde Telegram)", ()
     expect((await req("POST", "/v1/auto/videos/no-uuid/targets", { all: true })).statusCode).toBe(400);
     expect((await req("GET", `/v1/auto/videos/${NOID}/targets`)).statusCode).toBe(404);
     const { id } = await video();
-    for (const body of [{}, { toggle: 0 }, { toggle: "1" }, { toggle: 1, all: true }, { all: "si" }, { otro: 1 }])
+    for (const body of [
+      {},
+      { toggle: 0 },
+      { toggle: 1 },
+      { toggle: "1" },
+      { toggle: "zzzzzzzz" },
+      { toggle: "aaaaaaaa", all: true },
+      { open: false },
+      { all: "si" },
+      { otro: 1 }
+    ])
       expect((await req("POST", `/v1/auto/videos/${id}/targets`, body)).statusCode, JSON.stringify(body)).toBe(400);
     // fuera de rango: 400 y sin tocar nada
-    expect((await req("POST", `/v1/auto/videos/${id}/targets`, { toggle: 999 })).statusCode).toBe(400);
+    expect((await req("POST", `/v1/auto/videos/${id}/targets`, { toggle: "ffffffff" })).statusCode).toBe(400);
     expect(
       (await req("POST", `/v1/auto/videos/${id}/decision`, { decision: "accept", accounts: ["no-uuid"] })).statusCode
     ).toBe(400);
@@ -143,6 +153,7 @@ describe.skipIf(!DB)("destinos del vídeo (publicar en masa desde Telegram)", ()
     expect(JSON.stringify(g)).not.toMatch(/credential|secret|token/i);
     expect(g.accounts[0]).toEqual({
       n: 1,
+      key: expect.stringMatching(/^[0-9a-f]{8}$/),
       id: expect.any(String),
       platform: expect.any(String),
       label: expect.any(String),
@@ -152,7 +163,7 @@ describe.skipIf(!DB)("destinos del vídeo (publicar en masa desde Telegram)", ()
     const keys = g.accounts.map((x: { platform: string; label: string }) => `${x.platform}\u0000${x.label}`);
     expect([...keys].sort((p, q) => (p < q ? -1 : p > q ? 1 : 0))).toEqual(keys);
     // conmutar una
-    const nA = g.accounts.find((x: { id: string }) => x.id === a).n as number;
+    const nA = g.accounts.find((x: { id: string }) => x.id === a).key as string;
     const t1 = (await req("POST", `/v1/auto/videos/${id}/targets`, { toggle: nA })).json();
     expect(t1.selected).toBe(g.total - 1);
     expect(t1.accounts.find((x: { id: string }) => x.id === a).selected).toBe(false);
@@ -192,6 +203,7 @@ describe.skipIf(!DB)("destinos del vídeo (publicar en masa desde Telegram)", ()
     expect(body.targets).toContainEqual({ platform: "telegram", label: `pub-tarde-${SUF}` });
     expect(body.targets).toContainEqual({ platform: "youtube", label: `pub-a-${SUF}` });
     expect(body.skipped.filter((x: { label: string }) => x.label.endsWith(SUF))).toEqual([]);
+    expect(body.notes.filter((x: { label: string }) => x.label.endsWith(SUF))).toEqual([]);
     expect((await pool.query("SELECT status FROM articles WHERE id=$1", [id])).rows[0].status).toBe("RENDERED");
     const q = await outboxFor(id);
     for (const acc of [a, b, late]) expect(q.filter((x) => x === acc)).toHaveLength(1);
@@ -206,6 +218,7 @@ describe.skipIf(!DB)("destinos del vídeo (publicar en masa desde Telegram)", ()
       .rows;
     expect(aud).toHaveLength(1);
     expect(aud[0].detail.accounts).toBeGreaterThanOrEqual(3);
+    expect(aud[0].detail.skipped).toBe(0); // ninguna omitida
     expect(JSON.stringify(aud[0].detail)).not.toMatch(/credential|token/i);
   });
 
@@ -228,7 +241,7 @@ describe.skipIf(!DB)("destinos del vídeo (publicar en masa desde Telegram)", ()
     await req("POST", `/v1/auto/videos/${id}/targets`, { all: false });
     for (const acc of [a, c])
       await req("POST", `/v1/auto/videos/${id}/targets`, {
-        toggle: g.accounts.find((x: { id: string }) => x.id === acc).n
+        toggle: g.accounts.find((x: { id: string }) => x.id === acc).key
       });
     const r = await req("POST", `/v1/auto/videos/${id}/decision`, { decision: "accept" });
     expect(r.statusCode).toBe(200);
@@ -261,7 +274,9 @@ describe.skipIf(!DB)("destinos del vídeo (publicar en masa desde Telegram)", ()
     const r = await req("POST", `/v1/auto/videos/${v1.id}/decision`, { decision: "accept", accounts: [a, t, NOID] });
     expect(r.statusCode).toBe(200);
     expect(r.json().targets).toHaveLength(2);
-    const tt = r.json().skipped.find((s: { platform: string }) => s.platform === "tiktok");
+    // TikTok SÍ se publica (en privado): va en `notes`, no en `skipped` (que son las cuentas a las que no se envía)
+    expect(r.json().skipped.some((s: { platform: string }) => s.platform === "tiktok")).toBe(false);
+    const tt = r.json().notes.find((s: { platform: string }) => s.platform === "tiktok");
     expect(tt).toMatchObject({ label: `exp-tt-${SUF}`, reason: "tiktok_private_only" });
     expect(tt.message).toMatch(/privado/);
     expect(r.json().skipped.some((s: { reason: string }) => s.reason === "account_unavailable")).toBe(true);
@@ -270,6 +285,79 @@ describe.skipIf(!DB)("destinos del vídeo (publicar en masa desde Telegram)", ()
     const all = await req("POST", `/v1/auto/videos/${v2.id}/decision`, { decision: "accept", accounts: "all" });
     expect(all.statusCode).toBe(200);
     expect(all.json().targets.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("dos toques casi simultáneos (ejecuciones distintas de n8n) no pierden ninguno: la selección se cambia bajo bloqueo", async () => {
+    const ids = [
+      await account("youtube", "car-a"),
+      await account("youtube", "car-b"),
+      await account("youtube", "car-c")
+    ];
+    const { id } = await video();
+    for (let round = 0; round < 5; round++) {
+      await req("POST", `/v1/auto/videos/${id}/targets`, { all: true });
+      const keys = ids.map((x) => x.slice(0, 8));
+      await Promise.all(keys.map((k) => req("POST", `/v1/auto/videos/${id}/targets`, { toggle: k })));
+      const g = (await req("GET", `/v1/auto/videos/${id}/targets`)).json();
+      expect(
+        mine(g).filter((x) => ids.includes(x.id) && (x as { selected?: boolean }).selected),
+        `ronda ${round}`
+      ).toHaveLength(0);
+    }
+  });
+
+  it("el toque identifica la cuenta por un id estable (no por posición) y un prefijo ambiguo da 409", async () => {
+    const a = await account("youtube", "est-a");
+    const { id } = await video();
+    const g = (await req("GET", `/v1/auto/videos/${id}/targets`)).json();
+    const ka = g.accounts.find((x: { id: string }) => x.id === a);
+    expect(ka.key).toBe(a.slice(0, 8));
+    // se activa otra cuenta que se ordena ANTES (la posición de «a» se desplaza), pero su key sigue valiendo
+    const first = await account("facebook", "est-0-antes");
+    const g2 = (await req("GET", `/v1/auto/videos/${id}/targets`)).json();
+    expect(g2.accounts.find((x: { id: string }) => x.id === a).n).toBeGreaterThan(ka.n);
+    const t = (await req("POST", `/v1/auto/videos/${id}/targets`, { toggle: ka.key })).json();
+    expect(t.accounts.find((x: { id: string }) => x.id === a).selected).toBe(false);
+    expect(t.accounts.find((x: { id: string }) => x.id === first).selected).toBe(true);
+    // prefijo ambiguo
+    await account("youtube", "amb-1", true, `deadbeef-0000-4000-8000-${SUF}0001`);
+    await account("youtube", "amb-2", true, `deadbeef-0000-4000-8000-${SUF}0002`);
+    const amb = await req("POST", `/v1/auto/videos/${id}/targets`, { toggle: "deadbeef" });
+    expect(amb.statusCode).toBe(409);
+    expect(amb.json().error).toBe("ambiguous_target");
+    expect(
+      (await req("POST", `/v1/auto/videos/${id}/targets`, { toggle: `deadbeef-0000-4000-8000-${SUF}0001` })).statusCode
+    ).toBe(200);
+  });
+
+  it("una cuenta que aparece DESPUÉS de abrir el selector no entra en «seleccionadas» (y el contador coincide), pero sí en «todas»", async () => {
+    const a = await account("youtube", "of-a");
+    const v1 = await video();
+    const opened = (await req("POST", `/v1/auto/videos/${v1.id}/targets`, { open: true })).json();
+    expect(mine(opened).map((x) => x.id)).toContain(a);
+    const late = await account("telegram", "of-tarde");
+    const g = (await req("GET", `/v1/auto/videos/${v1.id}/targets`)).json();
+    expect(g.accounts.some((x: { id: string }) => x.id === late)).toBe(false); // no se ofrece
+    expect(g.total).toBe(opened.total);
+    const r = await req("POST", `/v1/auto/videos/${v1.id}/decision`, { decision: "accept" });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().targets).toHaveLength(g.selected); // (k) = lo que se publica
+    expect(r.json().targets).not.toContainEqual({ platform: "telegram", label: `of-tarde-${SUF}` });
+    expect(await outboxFor(v1.id)).not.toContain(late);
+    // con «todas» sí entra
+    const v2 = await video();
+    await req("POST", `/v1/auto/videos/${v2.id}/targets`, { open: true });
+    const late2 = await account("telegram", "of-tarde2");
+    const all = await req("POST", `/v1/auto/videos/${v2.id}/decision`, { decision: "accept", accounts: "all" });
+    expect(all.json().targets).toContainEqual({ platform: "telegram", label: `of-tarde2-${SUF}` });
+    expect(await outboxFor(v2.id)).toContain(late2);
+    // reabrir el selector sí la ofrece
+    const v3 = await video();
+    await req("POST", `/v1/auto/videos/${v3.id}/targets`, { open: true });
+    const late3 = await account("telegram", "of-tarde3");
+    expect(
+      mine((await req("POST", `/v1/auto/videos/${v3.id}/targets`, { open: true })).json()).map((x) => x.id)
+    ).toContain(late3);
   });
 
   it("sin cuentas activas (o ninguna elegida) devuelve 409 con mensaje y el vídeo sigue pendiente de revisión", async () => {

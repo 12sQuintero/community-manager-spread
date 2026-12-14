@@ -8,6 +8,7 @@ import {
   getSetting,
   listBrands,
   migrate,
+  setChannelContext,
   resolveArticleBrand,
   resolveArticleContext
 } from "@cms/database";
@@ -151,5 +152,64 @@ describe.skipIf(!DB)("perfiles de marca (panel)", () => {
     const none = (await text(undefined)).json().id;
     expect((await resolveArticleBrand(pool, none))?.default).toBe(true);
     expect((await resolveArticleContext(pool, none))?.origin).toBe("predeterminado");
+  });
+
+  it("«brand:base» no hereda el texto de la marca predeterminada: solo el contexto de cuenta, como antes de las marcas", async () => {
+    await create({ name: `D ${RUN}`, default: true, script: { text: "Enfoque de la marca por defecto", seconds: 33 } });
+    const art = (await text("brand:base")).json().id;
+    expect(await resolveArticleBrand(pool, art)).toBeUndefined();
+    expect(await resolveArticleContext(pool, art)).toBeUndefined();
+    // con un contexto por defecto de cuenta, ese y no la marca
+    const acc = (
+      await pool.query(
+        "INSERT INTO social_accounts (platform, label, credentials_encrypted, enabled) VALUES ('youtube',$1,'\\x00',false) RETURNING id",
+        [`ctx-brand-${RUN}`]
+      )
+    ).rows[0].id as string;
+    try {
+      await setChannelContext(pool, acc, { text: "Texto de la cuenta", seconds: 40, default: true });
+      expect(await resolveArticleContext(pool, art)).toMatchObject({ text: "Texto de la cuenta", seconds: 40 });
+      // una marca elegida sin texto tampoco toma el texto de OTRA marca: cae al de la cuenta
+      const noText = (await create({ name: `E ${RUN}`, script: { text: "", seconds: 50 } })).json().id;
+      const art2 = (await text(`brand:${noText}`)).json().id;
+      expect(await resolveArticleContext(pool, art2)).toMatchObject({
+        text: "Texto de la cuenta",
+        origin: "predeterminado"
+      });
+    } finally {
+      await setChannelContext(pool, acc, null);
+      await pool.query("DELETE FROM social_accounts WHERE id=$1", [acc]);
+    }
+  });
+
+  it("una marca inexistente da 400 en cada endpoint de creación y NO se crea el artículo", async () => {
+    const ghost = "brand:00000000-0000-4000-8000-000000000000";
+    const count = async (like: string) =>
+      Number(
+        (await pool.query("SELECT count(*) FROM articles WHERE title LIKE $1 OR content LIKE $1", [like])).rows[0].count
+      );
+    const q = `Tema de ejemplo ${RUN}`;
+    const script =
+      `¿Tendencia alcista y Doji ${RUN}? Hoy te los explico fácil. Una tendencia alcista es cuando el precio forma máximos y mínimos cada vez más altos. ` +
+      "Para identificarla trazas una recta por debajo de los mínimos. El Doji es una vela cuya apertura y cierre casi coinciden. Indica indecisión. ¿Los conocías?";
+    const calls: [string, object, string][] = [
+      [
+        "/v1/admin/sources/text",
+        {
+          title: `Texto fantasma ${RUN}`,
+          content: "Contenido de ejemplo suficientemente largo para pasar la validación. ".repeat(3)
+        },
+        `%Texto fantasma ${RUN}%`
+      ],
+      ["/v1/admin/topic/script", { script }, `%Doji ${RUN}%`],
+      ["/v1/admin/topic/tutorial", { concepts: ["macd", "support"], q }, `%${q}%`]
+    ];
+    for (const [url, payload, like] of calls) {
+      const r = await call("POST", url, { ...payload, context: ghost });
+      expect(r.statusCode, url).toBe(400);
+      expect(r.json().error, url).toBe("unknown_context");
+      expect(r.json().message, url).toMatch(/marca/i);
+      expect(await count(like), url).toBe(0);
+    }
   });
 });

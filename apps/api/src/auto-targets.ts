@@ -2,10 +2,10 @@
  * Destinos de un vídeo automático (Telegram): a qué cuentas conectadas se envía al aceptarlo.
  *
  *   GET  /v1/auto/videos/:id/targets  → todas las cuentas ACTIVAS ahora, numeradas 1..N (platform, label) y cuáles están marcadas
- *   POST /v1/auto/videos/:id/targets  → {toggle: n} conmuta una cuenta; {all: true|false} marca o desmarca todas
+ *   POST /v1/auto/videos/:id/targets  → exactamente uno de {open:true} (fija las cuentas OFRECIDAS), {toggle:<prefijo del id>} o {all:bool}, bajo bloqueo
  *
- * La selección vive en `system_settings` (`auto_targets:<id>`) y guarda las cuentas DESMARCADAS por id (no por posición): así es estable si la
- * lista cambia y una cuenta conectada después del render nace marcada. Al decidir el vídeo se borra.
+ * La selección vive en `system_settings` (`auto_targets:<id>`): cuentas DESMARCADAS por id y, tras `open`, las OFRECIDAS. «Seleccionadas» publica
+ * en marcadas ∩ ofrecidas; `accounts:"all"` en todas las activas ahora. Al decidir el vídeo se borra.
  * `acceptVideo` publica en las marcadas (o en `accounts` explícito) con `decideVideo`: en UNA transacción pasa el vídeo de
  * AWAITING_VIDEO_REVIEW a RENDERED, crea el envío de las cuentas nuevas (idempotente), encola solo las elegidas y CANCELA el resto de envíos
  * PENDING (los de cuentas deseleccionadas). Una segunda aceptación ya no encuentra el estado y devuelve 409: no duplica nada.
@@ -13,7 +13,7 @@
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
-import { decideVideo, getSetting, setSetting } from "@cms/database";
+import { decideVideo, getSetting, withTx } from "@cms/database";
 import type { AutoMeta } from "./auto.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,15 +34,31 @@ export async function activeAccounts(pool: Pool): Promise<Account[]> {
   ).rows;
 }
 
-const getOff = async (pool: Pool, id: string): Promise<Set<string>> =>
-  new Set((await getSetting<{ off?: string[] }>(pool, selKey(id)))?.off ?? []);
+interface Sel {
+  /** Cuentas desmarcadas (por id). */
+  off: string[];
+  /** Cuentas que la persona VIO al abrir el selector: solo entre ellas se publica con «seleccionadas». */
+  offered?: string[];
+}
+const getSel = async (pool: Pool, id: string): Promise<Sel> => (await getSetting<Sel>(pool, selKey(id))) ?? { off: [] };
 
-/** Vista de destinos: `n` es la posición (1..N) en la lista actual; `selected` cuenta las marcadas. */
+/** Identificador estable y corto de una cuenta (prefijo de su uuid): cabe en `callback_data` junto al uuid del vídeo. */
+const keyOf = (accountId: string) => accountId.slice(0, 8);
+
+/** Cuentas que se muestran y cuentan: las activas ahora y, si ya se abrió el selector, solo las ofrecidas. */
+function shown(active: Account[], sel: Sel): Account[] {
+  if (!sel.offered) return active;
+  const o = new Set(sel.offered);
+  return active.filter((a) => o.has(a.id));
+}
+
+/** Vista de destinos: `n` es la posición (1..N) en la lista mostrada y `key` el identificador estable; `selected` cuenta las marcadas. */
 async function view(pool: Pool, id: string) {
-  const accs = await activeAccounts(pool);
-  const off = await getOff(pool, id);
-  const accounts = accs.map((a, i) => ({
+  const sel = await getSel(pool, id);
+  const off = new Set(sel.off);
+  const accounts = shown(await activeAccounts(pool), sel).map((a, i) => ({
     n: i + 1,
+    key: keyOf(a.id),
     id: a.id,
     platform: a.platform,
     label: a.label,
@@ -57,9 +73,18 @@ export async function countActive(pool: Pool): Promise<number> {
 }
 
 const TargetsBody = z
-  .object({ toggle: z.number().int().min(1).max(1000).optional(), all: z.boolean().optional() })
+  .object({
+    /** Prefijo hexadecimal del id de la cuenta (el `key` de la vista). */
+    toggle: z
+      .string()
+      .regex(/^[0-9a-f-]{6,36}$/i)
+      .optional(),
+    all: z.boolean().optional(),
+    /** Fija las cuentas ofrecidas (las activas ahora): lo que la persona ve al abrir el selector. */
+    open: z.literal(true).optional()
+  })
   .strict()
-  .refine((b) => (b.toggle === undefined) !== (b.all === undefined), "toggle o all");
+  .refine((b) => [b.toggle, b.all, b.open].filter((x) => x !== undefined).length === 1, "toggle, all u open");
 
 export const AcceptBody = z.union([z.literal("all"), z.array(z.string().regex(UUID_RE)).min(1).max(200)]);
 
@@ -84,18 +109,37 @@ export function registerAutoTargets(app: FastifyInstance, pool: Pool): void {
     if (!(await meta(id))) return reply.code(404).send({ error: "not_found" });
     const st = (await pool.query<{ status: string }>("SELECT status FROM articles WHERE id=$1", [id])).rows[0]?.status;
     if (st !== "AWAITING_VIDEO_REVIEW") return reply.code(409).send({ error: "not_awaiting_video_review" });
-    const cur = await view(pool, id);
-    const off = await getOff(pool, id);
-    if (b.data.all !== undefined) {
-      off.clear();
-      if (!b.data.all) for (const a of cur.accounts) off.add(a.id);
-    } else {
-      const a = cur.accounts.find((x) => x.n === b.data.toggle);
-      if (!a) return reply.code(400).send({ error: "invalid_target", total: cur.total });
-      if (off.has(a.id)) off.delete(a.id);
-      else off.add(a.id);
-    }
-    await setSetting(pool, selKey(id), { off: [...off], at: new Date().toISOString() });
+    // leer-cambiar-escribir bajo un bloqueo por vídeo: dos toques casi a la vez (ejecuciones distintas de n8n) no se pisan
+    const err = await withTx(pool, async (c) => {
+      await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [selKey(id)]);
+      const cur = (await c.query<{ value: Sel }>("SELECT value FROM system_settings WHERE key=$1", [selKey(id)]))
+        .rows[0]?.value ?? { off: [] };
+      const active = (
+        await c.query<Account>(
+          "SELECT id, platform, label FROM social_accounts WHERE enabled ORDER BY platform, label, id"
+        )
+      ).rows;
+      const next: Sel = { off: [...cur.off], offered: cur.offered };
+      const list = shown(active, next);
+      if (b.data.open) next.offered = active.map((a) => a.id);
+      else if (b.data.all !== undefined) next.off = b.data.all ? [] : list.map((a) => a.id);
+      else {
+        const k = b.data.toggle!.toLowerCase();
+        const hit = list.filter((a) => a.id.startsWith(k));
+        if (!hit.length) return { code: 400, error: "invalid_target" };
+        if (hit.length > 1) return { code: 409, error: "ambiguous_target" };
+        const off = new Set(next.off);
+        if (off.has(hit[0]!.id)) off.delete(hit[0]!.id);
+        else off.add(hit[0]!.id);
+        next.off = [...off];
+      }
+      await c.query(
+        "INSERT INTO system_settings (key, value, updated_at) VALUES ($1,$2,now()) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()",
+        [selKey(id), JSON.stringify({ ...next, at: new Date().toISOString() })]
+      );
+      return undefined;
+    });
+    if (err) return reply.code(err.code).send({ error: err.error });
     return view(pool, id);
   });
 }
@@ -117,7 +161,10 @@ export async function acceptVideo(pool: Pool, id: string, by: string, accounts: 
         message: "No hay ninguna cuenta activa donde publicar: conecta o activa una en el panel."
       }
     };
-  const skipped: { platform: string; label: string; reason: string; message: string }[] = [];
+  type Note = { platform: string; label: string; reason: string; message: string };
+  /** `skipped`: cuentas a las que NO se envía; `notes`: avisos de cuentas a las que SÍ se envía. */
+  const skipped: Note[] = [];
+  const notes: Note[] = [];
   let chosen: Account[];
   if (parsed?.success && Array.isArray(parsed.data)) {
     const want = new Set(parsed.data);
@@ -133,8 +180,10 @@ export async function acceptVideo(pool: Pool, id: string, by: string, accounts: 
       });
   } else if (parsed?.success) chosen = active;
   else {
-    const off = await getOff(pool, id);
-    chosen = active.filter((a) => !off.has(a.id));
+    // «seleccionadas»: marcadas ∩ ofrecidas (lo que la persona vio); lo que cuenta el botón (k) es exactamente esto
+    const sel = await getSel(pool, id);
+    const off = new Set(sel.off);
+    chosen = shown(active, sel).filter((a) => !off.has(a.id));
   }
   if (!chosen.length)
     return {
@@ -151,11 +200,11 @@ export async function acceptVideo(pool: Pool, id: string, by: string, accounts: 
   if (!ok) return { code: 409, body: { error: "not_awaiting_video_review" } };
   await pool.query("DELETE FROM system_settings WHERE key=$1", [selKey(id)]);
   for (const a of chosen.filter((x) => x.platform === "tiktok"))
-    skipped.push({ platform: a.platform, label: a.label, reason: "tiktok_private_only", message: TIKTOK_NOTE });
+    notes.push({ platform: a.platform, label: a.label, reason: "tiktok_private_only", message: TIKTOK_NOTE });
   await pool.query("INSERT INTO audit_logs (actor, action, target, detail) VALUES ($1,'auto.publish_mass',$2,$3)", [
     by,
     id,
-    JSON.stringify({ accounts: chosen.length, active: active.length, skipped: skipped.length })
+    JSON.stringify({ accounts: chosen.length, active: active.length, skipped: skipped.length, notes: notes.length })
   ]);
   return {
     code: 200,
@@ -163,7 +212,8 @@ export async function acceptVideo(pool: Pool, id: string, by: string, accounts: 
       ok: true,
       decision: "accept",
       targets: chosen.map((a) => ({ platform: a.platform, label: a.label })),
-      skipped
+      skipped,
+      notes
     }
   };
 }

@@ -235,3 +235,11 @@ artículo una vez, aplica `applyBrand(config, marca)` (`packages/domain/src/bran
 vídeo muestra como «Marca: …». Si la resolución falla se usa la base y se avisa en el registro. Los perfiles se guardan en
 `system_settings` (`brand:<uuid>`; sin migración), máximo 30. API: `GET/POST /v1/admin/brands`, `PUT/DELETE /v1/admin/brands/:id`,
 `POST /v1/admin/brands/:id/duplicate` (`admin-brands.ts`); la base no se edita ni se borra (409). Ejemplos y pruebas usan «Canal de Ejemplo».
+
+### Marca: precedencia del guion
+
+- **`brand:base` (Base calibrada)**: el guion lleva exactamente lo de antes de las marcas: el contexto predeterminado de cuenta (si lo hay) y `SCRIPT_SECONDS`; ninguna marca, tampoco la predeterminada, interviene.
+- **Marca elegida o predeterminada con instrucción de texto**: su texto y sus segundos.
+- **Marca sin instrucción de texto**: sus segundos mandan igualmente (también al escribir el guion, no solo al renderizar). Si hay un contexto predeterminado de cuenta, se conserva su texto con los segundos de la marca; nunca se toma el texto de otra marca.
+- **Cuenta elegida explícitamente** o «Sin contexto»: mandan tal cual (texto y segundos de la cuenta). Sin ninguna marca, nada cambia.
+- Si la marca elegida se borra entre cargar el formulario y crear el vídeo, la creación responde 400 («Esa marca no existe…») y no se crea nada.

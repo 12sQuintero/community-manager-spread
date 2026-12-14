@@ -1,6 +1,6 @@
 /** Tira de pestañas sobre la vista (Crear, Noticias, Análisis): patrón WAI-ARIA tabs con flechas, Inicio/Fin y foco único. */
 import { $, el } from "../core/dom.js";
-import { LABEL, parentOf, render, tabsOf } from "../core/router.js";
+import { LABEL, SECTIONS, render, tabsOf } from "../core/router.js";
 import { ui } from "../core/state.js";
 
 /** Pestaña vecina (con vuelta al otro extremo) o el extremo pedido con Inicio/Fin; `null` si la tecla no navega. */
@@ -52,7 +52,10 @@ export function buildTabs() {
     tabs = tabsOf(ui.tab),
     hadFocus = strip.contains(document.activeElement);
   strip.hidden = !tabs.length;
-  strip.setAttribute("aria-label", `Secciones de ${LABEL[parentOf(ui.tab)]}`);
+  strip.setAttribute(
+    "aria-label",
+    `Secciones de ${SECTIONS.find((x) => x.route === ui.tab)?.parentLabel ?? LABEL[ui.tab]}`
+  );
   strip.replaceChildren(...tabButtons(tabs));
   if (tabs.length) {
     view.setAttribute("role", "tabpanel");

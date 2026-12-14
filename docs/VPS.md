@@ -61,7 +61,7 @@ MODO POR DEFECTO «sin puertos abiertos» (sondeo)           MODO --domain (webh
 | Dominio / TLS | no hace falta | dominio propio apuntando al VPS; certificado ACME (Let's Encrypt) |
 | Puertos entrantes | ninguno salvo SSH | SSH + 80 y 443 |
 | Fichero de compose | `docker-compose.full.yml` | `docker-compose.full.yml` + `docker-compose.vps.yml` |
-| Quién ve Internet | nadie | solo `/webhook/*` y `/webhook-test/*` de n8n |
+| Quién ve Internet | nadie | solo `/webhook/*` de n8n |
 
 El importador (`n8n-import`) toma `N8N_BOT_VARIANT=local|webhook` (por defecto `local`; el instalador lo fija según el modo) e importa **solo una**
 variante: activar las dos duplicaría el procesamiento de cada mensaje. Con `--domain` se añade `CMS_DOMAIN` y `ACME_EMAIL` a `docker.env`
@@ -140,7 +140,7 @@ literalmente `BORRAR-VOLUMENES`; cualquier otra respuesta los conserva. No borra
 | n8n editor (5679) | solo `127.0.0.1` | solo `127.0.0.1`; por Internet, 404 |
 | HTTPS de loopback (18443, 8444) | solo `127.0.0.1` | solo `127.0.0.1` |
 | Postgres, Redis, SearXNG | sin puertos publicados | sin puertos publicados |
-| 80/443 | cerrados | Caddy: solo `/webhook/*` y `/webhook-test/*` hacia n8n; el resto 404 |
+| 80/443 | cerrados | Caddy: solo `/webhook/*` hacia n8n; el resto 404 |
 
 Se mantienen `no-new-privileges`, `cap_drop`, `read_only` y los límites del compose principal; el Caddy público añade solo `NET_BIND_SERVICE`.
 `docker.env` queda en `chmod 600`, está en `.gitignore` y nunca se imprime. Solo el chat definido en `ownerChat` manda al bot.

@@ -21,6 +21,8 @@ import {
   receiveArticle,
   requestReconcile,
   requestRegenerate,
+  saveBrand,
+  setArticleContext,
   saveVideoEdits,
   setChannelContext,
   setArticleVisuals,
@@ -615,6 +617,35 @@ describe.skipIf(!DB)("pipeline e2e (postgres real)", { timeout: REAL_RENDER ? 24
     await drain("render", (_d, p) => renderHandler(only, p).catch(() => undefined));
     expect(hf).toBe(1); // en modo «native» no hay caída a HyperFrames
   });
+  it("marca por defecto: el render aplica su paleta y queda anotada; sin marca se anota la base calibrada", async () => {
+    const paletteOf = (from: number) =>
+      (logs.slice(from).find((x: any) => Array.isArray(x.sceneLayouts)) as any)?.palette;
+    let from = logs.length;
+    const plain = await toPublish("g-brand0");
+    expect(paletteOf(from)).toBe("teal"); // la del guionista, como siempre
+    expect(await getSetting(pool, `brand_used:${plain}`)).toEqual({ id: "base", name: "Base calibrada" });
+    const brandId = "00000000-0000-4000-8000-0000000b4a2d";
+    await saveBrand(pool, {
+      id: brandId,
+      name: "Canal de Ejemplo",
+      channel: "Canal de Ejemplo",
+      palette: "terminal",
+      puppet: { narrator: false, size: "s" },
+      viral: { hook: true, punch: true, sfx: true, cta: true },
+      progressBar: true,
+      camera: false,
+      script: { text: "", seconds: 60 },
+      default: true
+    });
+    try {
+      from = logs.length;
+      const branded = await toPublish("g-brand1");
+      expect(paletteOf(from)).toBe("terminal");
+      expect(await getSetting(pool, `brand_used:${branded}`)).toEqual({ id: brandId, name: "Canal de Ejemplo" });
+    } finally {
+      await pool.query("DELETE FROM system_settings WHERE key=$1", [`brand:${brandId}`]);
+    }
+  });
   it("GIPHY: opcional y solo con motor nativo; el sticker lleva atribución y queda registrado con su licencia", async () => {
     let gifCalls = 0;
     let seen: any;
@@ -839,6 +870,57 @@ describe.skipIf(!DB)("pipeline e2e (postgres real)", { timeout: REAL_RENDER ? 24
       expect(seen).toEqual({ text: "", seconds: 60 }); // sin contexto: la duración objetivo de la receta (SCRIPT_SECONDS)
     } finally {
       await setChannelContext(pool, acc, null);
+      await pool.query("DELETE FROM social_accounts WHERE id=$1", [acc]);
+    }
+  });
+  it("marca: sus segundos mandan sin texto; con texto de cuenta se conserva; «brand:base» no hereda la marca por defecto", async () => {
+    const acc = (
+      await pool.query(
+        "INSERT INTO social_accounts (platform, label, credentials_encrypted, enabled) VALUES ('youtube','brand-ctx-e2e','\\x00',false) RETURNING id"
+      )
+    ).rows[0].id as string;
+    const brandId = "00000000-0000-4000-8000-0000000b4a2e";
+    const brand = {
+      id: brandId,
+      name: "Canal de Ejemplo",
+      channel: "",
+      palette: "auto",
+      puppet: { narrator: true, size: "s" as const },
+      viral: { hook: true, punch: true, sfx: true, cta: true },
+      progressBar: true,
+      camera: true,
+      script: { text: "", seconds: 45 },
+      default: true
+    };
+    let seen: unknown = "no llamado";
+    const d2: Deps = {
+      ...deps,
+      analyze: (a, o) => {
+        seen = o.channelContext;
+        return deps.analyze(a, o);
+      }
+    };
+    const run = async (ext: string, choice?: string) => {
+      seen = "no llamado";
+      const r = await receiveArticle(pool, { ...ARTICLE, externalId: ext });
+      if (choice) await setArticleContext(pool, r.id, choice);
+      await drain("editorial", (_d, p) => editorialHandler(d2, p));
+      return seen;
+    };
+    try {
+      await saveBrand(pool, brand);
+      expect(await run("brand-sec-1")).toEqual({ text: "", seconds: 45 }); // marca sin texto: sus segundos
+      await setChannelContext(pool, acc, { text: "Canal de bolsa", seconds: 40, default: true });
+      expect(await run("brand-sec-2")).toEqual({ text: "Canal de bolsa", seconds: 45 }); // texto de la cuenta + segundos de la marca
+      await saveBrand(pool, { ...brand, script: { text: "Enfoque de la marca", seconds: 30 } });
+      expect(await run("brand-sec-3")).toEqual({ text: "Enfoque de la marca", seconds: 30 });
+      // la base calibrada: lo de antes de las marcas (contexto de cuenta, nada de la marca por defecto)
+      expect(await run("brand-sec-4", "brand:base")).toEqual({ text: "Canal de bolsa", seconds: 40 });
+      await setChannelContext(pool, acc, null);
+      expect(await run("brand-sec-5", "brand:base")).toEqual({ text: "", seconds: 60 });
+    } finally {
+      await setChannelContext(pool, acc, null);
+      await pool.query("DELETE FROM system_settings WHERE key=$1", [`brand:${brandId}`]);
       await pool.query("DELETE FROM social_accounts WHERE id=$1", [acc]);
     }
   });

@@ -10,6 +10,7 @@ import {
   applyContextChoice,
   setArticleVisuals
 } from "@cms/database";
+import { contextError } from "./context-choice.js";
 import { LITERAL_WORDS, literalContent } from "@cms/ai";
 import { narratePreview, narrateRecap, resolvePreview, resolveRecap } from "@cms/sports";
 
@@ -62,6 +63,8 @@ export function registerAdminSportsBrief(app: FastifyInstance, config: Config, p
         facts: brief.facts
       };
       if (req.body?.create !== true) return info;
+      const badCtx = await contextError(pool, req.body?.context);
+      if (badCtx) return reply.code(400).send(badCtx);
       if (config.INGEST_MAX_PER_HOUR > 0 && (await articlesLastHour(pool)) >= config.INGEST_MAX_PER_HOUR)
         return reply.code(429).send({ error: "ingest_rate_limited", limitPerHour: config.INGEST_MAX_PER_HOUR });
       const key = createHash("sha256").update(`sports|${brief.script}`).digest("hex").slice(0, 24);

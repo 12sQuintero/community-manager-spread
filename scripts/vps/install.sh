@@ -169,6 +169,11 @@ else
   if compose exec -T n8n n8n list:workflow 2>/dev/null | grep -qF "feeds RSS"; then
     say "n8n ya tiene los workflows importados: no se vuelve a importar (duplicaría y desactivaría el bot)."
     say "Para reimportar: bórralos en n8n y ejecuta scripts/vps/update.sh --reimport."
+    # cambio de modo (local <-> dominio): el bot importado puede ser la otra variante
+    if ! compose exec -T n8n n8n list:workflow 2>/dev/null | grep -qF "$(bot_name_fragment "$VARIANT")"; then
+      say "AVISO: n8n no tiene el bot de la variante «$VARIANT» (¿cambiaste de modo?). Desactiva en n8n el bot antiguo"
+      say "       e importa el nuevo con: scripts/vps/update.sh --reimport   (no dejes los dos activos con el mismo bot)."
+    fi
   else
     import_workflows "$VARIANT"
   fi
@@ -213,7 +218,7 @@ cat <<'TXT'
 TXT
 if [ "$MODE" = domain ]; then
   say "   Al activarlo, n8n registra el webhook en Telegram con https://${DOMAIN}/webhook/... (necesita el certificado ya emitido)."
-  say "   El editor de n8n NO está en Internet: solo /webhook/* y /webhook-test/* responden; el resto da 404."
+  say "   El editor de n8n NO está en Internet: solo /webhook/* responde; el resto da 404."
   say "   Si el editor no te deja entrar por http://127.0.0.1:5679 (cookie segura), añade al túnel -L 18443:127.0.0.1:18443 y abre https://localhost:18443 (certificado local: aviso del navegador)."
 else
   say "   Con sondeo no se abre ningún puerto de entrada: el bot pregunta a Telegram cada pocos segundos."

@@ -70,11 +70,12 @@ describe("superposición docker-compose.vps.yml (modo dominio)", () => {
     expect(overlay).toMatch(/N8N_SECURE_COOKIE: "true"/);
     expect(overlay).toMatch(/N8N_PROXY_HOPS: "1"/);
   });
-  it("el Caddyfile público solo reenvía /webhook/* y /webhook-test/* a n8n y responde 404 al resto", () => {
+  it("el Caddyfile público solo reenvía /webhook/* a n8n (no los webhooks de prueba) y responde 404 al resto", () => {
     const c = read("infra/caddy/Caddyfile.vps");
     expect(c).toContain("{$CMS_DOMAIN}");
     expect(c).toContain("{$ACME_EMAIL}");
-    expect(c).toMatch(/path \/webhook\/\* \/webhook-test\/\*/);
+    expect(c).toMatch(/path \/webhook\/\*\n/);
+    expect(c).not.toContain("webhook-test");
     expect([...c.matchAll(/reverse_proxy ([^\s]+)/g)].map((m) => m[1])).toEqual(["n8n:5678"]);
     expect(c).toMatch(/respond "Not found" 404/);
     expect(c).not.toMatch(/api:3100|tls internal/);

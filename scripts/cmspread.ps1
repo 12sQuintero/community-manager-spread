@@ -111,6 +111,8 @@ function ConvertTo-ChildArgs([string]$Script, [string[]]$Tokens) {
       $name = $Matches[1]
       $hasInline = [bool]$Matches[2]
       $inline = $Matches[3]
+      # «-Nombre:valor» puede llegar partido en dos («-Nombre:» y «valor»): el valor es el token siguiente
+      if ($hasInline -and $inline -eq '' -and ($i + 1) -lt $Tokens.Count) { $i++; $inline = $Tokens[$i] }
       $isSwitch = $false
       if ($known) {
         $hit = @($known.Keys | Where-Object { $_ -ieq $name })
@@ -157,9 +159,9 @@ function Invoke-Cli([string[]]$CliArgs) {
   exit $LASTEXITCODE
 }
 
-function Start-Dev([string[]]$Tokens) {
+function Start-Dev([string[]]$Tokens, [bool]$VerboseAsked) {
   $demoFlag = $false
-  $verboseFlag = [bool]$PSBoundParameters['Verbose']
+  $verboseFlag = $VerboseAsked
   foreach ($t in $Tokens) {
     if ($t -ieq '-Demo') { $demoFlag = $true }
     elseif ($t -ieq '-VerboseLogs' -or $t -ieq '-Verbose') { $verboseFlag = $true }
@@ -213,7 +215,7 @@ $helpWords = @('help', '-h', '--help', '-?', '/?', '-help')
 if ($Accion -eq '' -and @($Resto | Where-Object { $helpWords -contains $_.ToLowerInvariant() }).Count -gt 0) { Show-Help; exit 0 }
 $act = $Accion.ToLowerInvariant()
 
-if ($act -eq '' -or $act -eq 'dev') { Start-Dev $Resto }
+if ($act -eq '' -or $act -eq 'dev') { Start-Dev $Resto ([bool]$PSBoundParameters['Verbose']) }
 elseif ($helpWords -contains $act) { Show-Help; exit 0 }
 elseif ($act -eq 'help:cli') { Invoke-Cli @('help') }
 elseif ($act -eq 'start') { Invoke-Sibling 'start-system' $Resto }

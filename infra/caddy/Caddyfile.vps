@@ -7,7 +7,7 @@
 }
 
 {$CMS_DOMAIN} {
-	@webhooks path /webhook/* /webhook-test/*
+	@webhooks path /webhook/*
 	handle @webhooks {
 		request_body {
 			max_size 1MB

@@ -1,7 +1,8 @@
 /** Marca del vídeo: se resuelve UNA vez al empezar el render y su configuración viaja en `d.config` a todos los motores. */
 import { PALETTES } from "@cms/renderer";
 import { resolveArticleBrand, setSetting } from "@cms/database";
-import { applyBrand } from "@cms/domain";
+import { BRAND_CHOICE_PREFIX } from "@cms/database";
+import { applyBrand, type BrandProfile } from "@cms/domain";
 import type { Deps } from "../handlers.js";
 
 /**
@@ -25,4 +26,18 @@ export async function withChosenBrand(d: Deps, id: string): Promise<Deps> {
     d.log.warn({ id, err: String(e) }, "marca: no se pudo resolver; se usa la base calibrada");
     return d;
   }
+}
+
+/**
+ * Precedencia de la duración del guion: la marca (elegida o predeterminada) fija los segundos aunque no tenga instrucción de texto. Si el
+ * texto sale del contexto PREDETERMINADO de una cuenta, se conserva ese texto con los segundos de la marca; una cuenta elegida
+ * explícitamente o una marca con texto mandan tal cual. Sin marca no cambia nada.
+ */
+export function withBrandSeconds<C extends { seconds: number; origin: string; accountId: string }>(
+  ctx: C | undefined,
+  brand: BrandProfile | undefined
+): C | undefined {
+  if (!ctx || !brand) return ctx;
+  if (ctx.origin !== "predeterminado" || ctx.accountId.startsWith(BRAND_CHOICE_PREFIX)) return ctx;
+  return { ...ctx, seconds: brand.script.seconds };
 }

@@ -10,6 +10,7 @@ import {
   setArticleVisuals,
   setSetting
 } from "@cms/database";
+import { contextError } from "./context-choice.js";
 import { proposeStories, type StoryProposal } from "@cms/ai";
 import { historicInstrument, lookupAsset, storyChart, type Instrument, type StoredStory } from "@cms/market";
 import { searchWiki } from "@cms/media-search";
@@ -173,6 +174,8 @@ export function registerAdminStories(app: FastifyInstance, config: Config, pool:
       const s = e?.stories[Number.isInteger(body.index) ? (body.index as number) : -1];
       if (!e || !s)
         return reply.code(410).send({ error: "expired", message: "La propuesta caducó: vuelve a pedir historias." });
+      const badCtx = await contextError(pool, body.context);
+      if (badCtx) return reply.code(400).send(badCtx);
       if (config.INGEST_MAX_PER_HOUR > 0 && (await articlesLastHour(pool)) >= config.INGEST_MAX_PER_HOUR)
         return reply.code(429).send({ error: "ingest_rate_limited", limitPerHour: config.INGEST_MAX_PER_HOUR });
       const r = await createStoryArticle(pool, config, e, s);

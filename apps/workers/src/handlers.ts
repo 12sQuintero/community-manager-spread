@@ -24,6 +24,7 @@ import {
   withAccountLock,
   completePublication,
   getArticle,
+  resolveArticleBrand,
   resolveArticleContext,
   getRenderInput,
   getSetting,
@@ -119,7 +120,7 @@ import { launchTasks, prepareScope, settle } from "./render/launch.js";
 import { prepareArt } from "./render/tasks/art.js";
 import { finishRender } from "./render/complete.js";
 import { sourceLabel } from "./render/plan-input.js";
-import { withChosenBrand } from "./render/brand.js";
+import { withBrandSeconds, withChosenBrand } from "./render/brand.js";
 import type { downloadImage } from "@cms/media-search";
 
 /** Contexto del guion: el del canal o, sin él, la duración objetivo de la receta (SCRIPT_SECONDS; 0 = guion corto de siempre). */
@@ -138,6 +139,8 @@ export async function editorialHandler(d: Deps, data: { articleId: string }): Pr
   try {
     // contexto predeterminado de la cuenta marcada (p. ej. un canal de bolsa): instrucción fija y duración objetivo para el guion
     const ctx = await resolveArticleContext(d.pool, id).catch(() => undefined);
+    // marca elegida o predeterminada: sus segundos mandan en el guion aunque no tenga instrucción de texto (si falla, la base)
+    const brand = await resolveArticleBrand(d.pool, id).catch(() => undefined);
     // qué contexto se aplicó (para mostrarlo en el editor del vídeo: no cambia si luego se marca otra cuenta como predeterminada)
     await (
       ctx
@@ -192,7 +195,7 @@ export async function editorialHandler(d: Deps, data: { articleId: string }): Pr
       }
     }
     const { analysis, droppedFacts } = await d.analyze(forAi, {
-      channelContext: scriptContext(ctx, d.config.SCRIPT_SECONDS),
+      channelContext: scriptContext(withBrandSeconds(ctx, brand), brand?.script.seconds ?? d.config.SCRIPT_SECONDS),
       baseUrl: d.config.OLLAMA_BASE_URL,
       model: d.config.OLLAMA_MODEL,
       numCtx: d.config.OLLAMA_NUM_CTX,
