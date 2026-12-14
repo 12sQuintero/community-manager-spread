@@ -682,6 +682,7 @@ export {
   type LlmTier
 } from "./profile.js";
 export { planTopic, ModelPlan, PLAN_SYSTEM, type PlanOptions } from "./plan.js";
+export { proposeStories, StoryProposals, STORIES_SYSTEM, type StoryProposal, type StoriesOptions } from "./stories.js";
 export {
   planTopicResearch,
   verifyTopic,

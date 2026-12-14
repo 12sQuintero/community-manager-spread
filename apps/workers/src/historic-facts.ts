@@ -5,7 +5,7 @@
  * y nadie calcula de cabeza. La misma serie sirve después para la autocorrección analítica.
  */
 import { esNumber } from "@cms/dossier";
-import { resolveHistoricChart, type MarketOptions } from "@cms/market";
+import { resolveHistoricChart, storyChart, type MarketOptions, type StoredStory } from "@cms/market";
 
 const MONTHS = [
   "enero",
@@ -39,9 +39,10 @@ export interface HistoricFacts {
 export async function historicFacts(
   title: string,
   content: string,
-  o: MarketOptions
+  o: MarketOptions & { story?: StoredStory }
 ): Promise<HistoricFacts | undefined> {
-  const c = await resolveHistoricChart(title, content, o);
+  // una historia elegida en el panel ya trae su activo y sus años; si no, se deducen del texto
+  const c = o.story ? await storyChart(o.story, content, o) : await resolveHistoricChart(title, content, o);
   if (!c) return undefined;
   const at = (day: string) => c.points[c.dates.indexOf(day)]!;
   const hi = Math.max(...c.points),

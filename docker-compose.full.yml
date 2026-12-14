@@ -62,6 +62,7 @@ x-app: &app
     COMPANY_PANEL: ${COMPANY_PANEL:-true}
     COMPANY_LOGOS: ${COMPANY_LOGOS:-true}
     ANALYTICS_TZ: ${ANALYTICS_TZ:-Europe/Madrid}
+    CHANNEL_PALETTE: ${CHANNEL_PALETTE:-auto}      # paleta fija del canal (p. ej. terminal); auto = una por categoría
     CHANNEL_BRAND: ${CHANNEL_BRAND:-}              # nombre del canal: cabecera de la portada, firma final y aviso del cierre
     VIRAL_HOOK: ${VIRAL_HOOK:-true}                # portada de apertura (false: sin portada)
     VIRAL_PUNCH: ${VIRAL_PUNCH:-true}

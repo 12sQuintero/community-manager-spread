@@ -1,4 +1,5 @@
 import type { Config } from "@cms/config";
+import type { StoredStory } from "@cms/market";
 import { resolveDataScenes } from "../../data-scenes.js";
 import type { Analysis, DataScenes, RenderInput, Tutorial, WarnLog } from "../shared.js";
 
@@ -14,6 +15,8 @@ export interface DataTaskInput {
   imageDir: string;
   marketFetch?: typeof fetch;
   nativeAvailable?: () => boolean;
+  /** Historia elegida en el panel (activo y años), si este vídeo salió de «Historias de bolsa». */
+  story?: Promise<StoredStory | undefined>;
 }
 
 /** Escena de datos reales y avisos de revisión: un tutorial no lleva datos; el dossier trae los suyos; el resto se infiere de la noticia. */
@@ -45,6 +48,7 @@ export async function prepareData(o: DataTaskInput): Promise<DataScenes> {
     title: input.title,
     script: input.script,
     description: a?.description,
-    place: a?.location?.name
+    place: a?.location?.name,
+    story: await o.story
   });
 }

@@ -7,6 +7,7 @@ import * as literalMod from "./topic-literal.js";
 import * as dossierMod from "./topic-dossier.js";
 import * as verifyMod from "./topic-verify.js";
 import * as tutorialMod from "./topic-tutorial.js";
+import * as storiesMod from "./topic-stories.js";
 
 /** Tema libre: investigación, dossier, verificación, guion literal o tutorial. */
 export function topicMode(NV, SB) {
@@ -73,8 +74,11 @@ export function topicMode(NV, SB) {
   const openTutorial = () => tutorialMod.openTutorial(TB, NV);
   const createTutorial = () => tutorialMod.createTutorial(TB, NV);
   const tutorialCard = () => tutorialMod.tutorialCard(TB, NV);
+  // Historias de bolsa: una idea genérica → casos reales entre los que elegir
+  const proposeStories = () => storiesMod.proposeStories(TB, NV);
+  const createStory = (k) => storiesMod.createStory(TB, NV, k);
   // contexto de la vista: lo que usan sus piezas (módulos de esta carpeta)
-  const TB = { u, createLiteral, createDossier, createTopicv, createTutorial };
+  const TB = { u, createLiteral, createDossier, createTopicv, createTutorial, proposeStories, createStory };
   SB.body = el(
     "div",
     {},
@@ -116,11 +120,21 @@ export function topicMode(NV, SB) {
             "Vídeo tutorial de conceptos de bolsa (MACD, soporte, velas…): tema libre, sin contrastar fuentes, con una escena ilustrada por concepto"
         },
         "Tutorial de bolsa"
+      ),
+      el(
+        "button",
+        {
+          onclick: proposeStories,
+          title:
+            "Escribe una idea («la operación que arruinó a un inversor») y el modelo propone casos reales; se comprueban su fuente y su serie de precios y eliges cuál se convierte en vídeo"
+        },
+        "Historias de bolsa"
       )
     ),
     hint,
     literalCard(),
     tutorialCard(),
+    storiesMod.storiesCard(TB, NV),
     dd
       ? el(
           "div",

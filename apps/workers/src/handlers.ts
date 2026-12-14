@@ -4,7 +4,7 @@ import type { Pool } from "pg";
 import { AiError, ensureDataScenes, literalScript, type analyzeArticle, type fixScriptWithOllama } from "@cms/ai";
 import { reviewScript } from "./script-review.js";
 import { historicFacts, type HistoricFacts } from "./historic-facts.js";
-import { fetchSeries, type Instrument, type SeriesFull } from "@cms/market";
+import { fetchSeries, type Instrument, type SeriesFull, type StoredStory } from "@cms/market";
 import {
   contrastArticle,
   scriptProblems,
@@ -154,7 +154,7 @@ export async function editorialHandler(d: Deps, data: { articleId: string }): Pr
     let contrasted: { checks: Check[]; own: string[]; aliases: string[] } | undefined;
     // HISTORIA DEL PASADO: si el texto habla de un periodo histórico y nombra un índice o un valor, el modelo recibe los cierres reales de
     // esos días (y la serie sirve luego para la autocorrección analítica). Va en lugar del contraste con la serie reciente
-    const hist = await historicBlock(d, article);
+    const hist = await historicBlock(d, article, id);
     if (hist) forAi = { ...article, content: `${hist.block}\n\nTEXTO ORIGINAL:\n${article.content}` };
     if (
       !hist &&
@@ -293,12 +293,18 @@ export async function editorialHandler(d: Deps, data: { articleId: string }): Pr
 export { sourceLabel };
 
 /** Datos de una historia del pasado para el guionista (ver historic-facts.ts); undefined si no procede o falla. */
-async function historicBlock(d: Deps, article: { title: string; content: string }): Promise<HistoricFacts | undefined> {
+async function historicBlock(
+  d: Deps,
+  article: { title: string; content: string },
+  id?: string
+): Promise<HistoricFacts | undefined> {
   if (!d.config.MARKET_DATA || parseTutorial(article.content) || article.content.includes("INFORME VERIFICADO"))
     return undefined;
+  const story = id ? await getSetting<StoredStory>(d.pool, `story:${id}`).catch(() => undefined) : undefined;
   return historicFacts(article.title, literalScript(article.content) ?? article.content, {
     fetch: d.marketFetch,
-    log: (m) => d.log.warn({}, m)
+    log: (m) => d.log.warn({}, m),
+    story: story ?? undefined
   }).catch(() => undefined);
 }
 

@@ -93,6 +93,28 @@ export function historicWindow(text: string, now: Date = new Date()): HistoricWi
   return { from, to, interval: years > 12 ? "1wk" : "1d", keep: [...new Set(dated.map((s) => s.day!))].sort() };
 }
 
+/**
+ * Ventana de una HISTORIA elegida en el panel: los años que abarca (`fromYear`-`toYear`) y, como días a conservar, los que nombra el
+ * texto de su fuente dentro de esos años (hasta 8). undefined si los años no tienen sentido.
+ */
+export function storyWindow(
+  fromYear: number,
+  toYear: number,
+  text: string,
+  now: Date = new Date()
+): HistoricWindow | undefined {
+  const today = now.toISOString().slice(0, 10);
+  const lo = Math.min(fromYear, toYear),
+    hi = Math.max(fromYear, toYear);
+  if (!Number.isInteger(lo) || lo < 1970 || lo > now.getUTCFullYear() || hi - lo > 60) return undefined;
+  const from = `${lo}-01-01`,
+    to = [`${hi}-12-31`, today].reduce((a, b) => (a < b ? a : b));
+  const keep = [
+    ...new Set(spokenSpans(text).flatMap((s) => (s.day && s.day >= from && s.day <= to ? [s.day] : [])))
+  ].sort();
+  return { from, to, interval: hi - lo > 12 ? "1wk" : "1d", keep: keep.slice(0, 8) };
+}
+
 /** Índices mundiales con su símbolo real en Yahoo (el catálogo general usa fondos cotizados para algunos: su precio no es el del índice). */
 const WORLD_INDEX: { name: string; symbol: string; currency: string; rx: RegExp }[] = [
   { name: "Nikkei 225", symbol: "^N225", currency: "JPY", rx: /\bnikkei\b/ },
@@ -257,6 +279,29 @@ export async function resolveHistoricChart(
     return await fetchHistoricChart(i, w, o);
   } catch (e) {
     o.log?.(`serie histórica de ${i.ticker} omitida: ${(e as Error).message}`);
+    return undefined;
+  }
+}
+
+/** Lo que se guarda de una historia elegida en el panel: su activo (ya resuelto) y los años que abarca. */
+export interface StoredStory {
+  instrument: Instrument;
+  fromYear: number;
+  toYear: number;
+}
+
+/** Serie de una historia guardada; los días a conservar salen de `text` (la fuente al escribir el guion, el guion al renderizar). */
+export async function storyChart(
+  st: StoredStory,
+  text: string,
+  o: MarketOptions = {}
+): Promise<(MarketChart & { kept: string[] }) | undefined> {
+  const w = storyWindow(st.fromYear, st.toYear, text, (o.now ?? (() => new Date()))());
+  if (!w) return undefined;
+  try {
+    return await fetchHistoricChart(st.instrument, w, o);
+  } catch (e) {
+    o.log?.(`serie de la historia (${st.instrument.ticker}) omitida: ${(e as Error).message}`);
     return undefined;
   }
 }

@@ -1,6 +1,6 @@
 import type { Config } from "@cms/config";
 import type { Dossier } from "@cms/dossier";
-import { autoAnchors, loadWatermark, type BuildProjectInput } from "@cms/renderer";
+import { autoAnchors, loadWatermark, PALETTES, type BuildProjectInput } from "@cms/renderer";
 import type { SynthesizeResult } from "@cms/tts";
 import type { Analysis, DataScenes, RenderInput, Tutorial } from "./shared.js";
 
@@ -15,6 +15,16 @@ function viralOf(config: Config, script: string) {
     cta: config.VIRAL_CTA,
     ...(ask ? { ask } : {})
   };
+}
+
+/** Dirección de arte con la paleta fija del canal (`CHANNEL_PALETTE`), si la hay y existe: manda sobre la del guionista y la de la categoría. */
+function channelDirection(
+  config: Pick<Config, "CHANNEL_PALETTE">,
+  d: BuildProjectInput["direction"]
+): BuildProjectInput["direction"] {
+  const p = config.CHANNEL_PALETTE;
+  if (!p || p === "auto" || !(p in PALETTES)) return d;
+  return { ...d, palette: p as NonNullable<BuildProjectInput["direction"]>["palette"] };
 }
 
 /** La frase del guion que invita a compartir con alguien concreto («Envíaselo a quien…»), literal; undefined si no la hay. */
@@ -118,6 +128,6 @@ export function buildPlanInput(p: PlanParts, planned: boolean): Omit<BuildProjec
     code: data.code,
     viral: viralOf(config, input.script),
     scenes: planned ? p.sceneList.map((s, k) => (p.art[k] ? { ...s, art: p.art[k] } : s)) : undefined,
-    direction: planned ? a?.direction : undefined
+    direction: channelDirection(config, planned ? a?.direction : undefined)
   };
 }

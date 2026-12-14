@@ -6,7 +6,7 @@ import { resolveFact } from "@cms/facts";
 import { resolveLocal } from "@cms/local";
 import { resolvePerson } from "@cms/politics";
 import { resolveHackerNews, resolveTech } from "@cms/tech";
-import { resolveEuribor, resolveHistoricChart, resolveMarketChart } from "@cms/market";
+import { resolveEuribor, resolveHistoricChart, resolveMarketChart, storyChart, type StoredStory } from "@cms/market";
 import { resolveCompanies } from "./companies.js";
 import { geocodeMapPlace, LAND_PATH, OSM_ATTRIBUTION, pickMapScene, placesMentioned, resolveQuake } from "@cms/quakes";
 import type { BuildProjectInput } from "@cms/renderer";
@@ -72,6 +72,8 @@ export interface DataSceneInput {
   description?: string;
   /** Ciudad de la noticia (el lugar que la IA extrajo del texto), para el tiempo o la calidad del aire. */
   place?: string;
+  /** Historia elegida en el panel («Historias de bolsa»): su activo y sus años. */
+  story?: StoredStory;
 }
 
 const es = (n: number) => String(n).replace(".", ",");
@@ -138,7 +140,11 @@ async function resolveMainScene(i: DataSceneInput): Promise<DataScenes> {
   // 1) bolsa / cripto
   if (config.MARKET_DATA) {
     // una historia del pasado («el 17 de enero de 1995…») lleva el gráfico de ESE periodo, no el de los últimos días
-    out.market = await resolveHistoricChart(i.title, body, { fetch: i.fetch, log: warn }).catch(() => undefined);
+    out.market = await (
+      i.story
+        ? storyChart(i.story, body, { fetch: i.fetch, log: warn })
+        : resolveHistoricChart(i.title, body, { fetch: i.fetch, log: warn })
+    ).catch(() => undefined);
     if (out.market) {
       const m = out.market;
       out.notes.push(

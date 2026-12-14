@@ -2,6 +2,8 @@ import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { parseTutorial } from "@cms/renderer";
 import { resolveInside } from "@cms/storage";
+import { getSetting } from "@cms/database";
+import type { StoredStory } from "@cms/market";
 import { createTracker } from "../phases.js";
 import type { Deps } from "../handlers.js";
 import type { Analysis, RenderInput, Tracker, Tutorial } from "./shared.js";
@@ -113,7 +115,10 @@ export function launchTasks(d: Deps, s: RenderScope) {
   const clipTask = prepareClips({ ...base, script: input.script, fetchClip: d.fetchClip });
   const exampleTask = prepareExample({ id, tutorial, log, root, marketFetch: d.marketFetch });
   const dossierTask = prepareDossier({ ...base, dossierWanted, dossierSeries: d.dossierSeries });
-  const dataTask = prepareData({ ...base, input, dossierWanted, marketFetch: d.marketFetch });
+  const story = getSetting<StoredStory>(d.pool, `story:${id}`)
+    .then((x) => x ?? undefined)
+    .catch(() => undefined);
+  const dataTask = prepareData({ ...base, input, dossierWanted, marketFetch: d.marketFetch, story });
   return { ttsTask, visualsTask, openerTask, overlayTask, stickerTask, clipTask, exampleTask, dossierTask, dataTask };
 }
 

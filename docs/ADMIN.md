@@ -194,3 +194,18 @@ Tras cada render, el vídeo definitivo se mira fotograma a fotograma (uno por se
 y se avisa de lo que solo se nota en la imagen: tramos en los que no cambia nada, la zona de escena casi vacía, imagen muy oscura o quemada
 y un primer fotograma (la miniatura) sin contenido. Los avisos salen en **Vídeos → editor → «Avisos y datos»** con el prefijo «Fotogramas:»,
 junto a la **hoja de fotogramas** (24 capturas repartidas por toda la duración) para revisar el vídeo de un vistazo. No bloquea nada.
+
+## Historias de bolsa (de una idea a un caso real)
+
+En **Nueva publicación → Tema**, el botón **«Historias de bolsa»** convierte una idea genérica («la operación que arruinó a un inversor»,
+«cómo nació una burbuja») en dos o tres casos reales entre los que elegir:
+
+1. El modelo local propone los casos: título, por qué encaja, su artículo de Wikipedia, el activo cuyo gráfico cuenta la historia y los
+   años que abarca. No escribe cifras ni fechas.
+2. El servidor comprueba cada uno: busca su artículo (sin artículo, el caso se descarta y se dice cuántos) y descarga la serie real del
+   activo en esos años (sin serie, se ofrece avisando de que saldría sin gráfico).
+3. Eliges un caso. Se crea el artículo con Wikipedia como fuente (el guion solo puede contar lo que dice) y se guardan el activo y los
+   años: el guionista recibe los cierres reales de los días que cita la fuente y el render usa el gráfico de ese periodo.
+
+El guion pasa por la autocorrección analítica y por tu revisión, como cualquier otro. Código: `packages/ai/src/stories.ts`,
+`apps/api/src/admin-stories.ts`, `packages/market/src/historic.ts` (`storyWindow`, `storyChart`).

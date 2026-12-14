@@ -210,6 +210,11 @@ const Schema = z
       .transform((v) => v === "true"),
     /** Tamaño del narrador marioneta: s (180 px), m (250) o l (340). */
     PUPPET_SIZE: z.enum(["s", "m", "l"]).default("s"),
+    /**
+     * Paleta fija del canal para TODOS los vídeos (portada incluida): feed uniforme. «auto» = la que toque por categoría o la que
+     * proponga el guionista (cada vídeo, un color). Nombres: los de `PALETTES` en @cms/renderer (terminal, gold, pantone, azure…).
+     */
+    CHANNEL_PALETTE: z.string().trim().max(20).default("auto"),
     /** Barra de progreso arriba del vídeo, con el color principal de la paleta. */
     PROGRESS_BAR: z
       .enum(["true", "false"])

@@ -38,6 +38,10 @@ nombre de canal la portada es la misma, solo sin cabecera (antes era otra, sin m
 tenía portada). La única forma de quitarla es `VIRAL_HOOK=false`. En Docker, `CHANNEL_BRAND` se pone en `docker.env` (el compose ya lo
 pasa a los contenedores; antes no llegaba).
 
+**Regla: un solo color de canal.** Con `CHANNEL_PALETTE` (p. ej. `terminal`), todos los vídeos usan esa paleta, portada incluida, sea
+cual sea el formato o la categoría; con `auto` (por defecto), cada vídeo toma la de su categoría o la que proponga el guionista. En el
+dossier, el pie de datos no se pinta durante la portada (salía encima de la mascota en el primer fotograma).
+
 **Regla: las animaciones de contexto valen para todos.** Si mientras se ve una escena de iconos la voz dice una fecha, una fuente, una
 moneda, un porcentaje, un riesgo, «déjame un comentario» o «mercados emergentes», esa escena pasa a ser la del catálogo (calendario,
 periódico, billetes, medidor…), también cuando el plan de escenas lo escribió el modelo (`mentionPass` en `native/domain/mentions.ts`).

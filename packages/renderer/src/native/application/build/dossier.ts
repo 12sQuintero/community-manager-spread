@@ -149,6 +149,8 @@ export function buildDossierNativePlan(
       x: width / 2,
       y: height - P.footerBottom - (lines.length - 1 - k) * R(P.footer * 1.5),
       w: 0,
+      // durante la portada no se ve: salía encima de la cara de la mascota en el primer fotograma (la miniatura)
+      ...(cover ? { vis: [r3(3.0 + opLead * 0.6), duration] as [number, number] } : {}),
       st: { text: t, fs: P.footer, fw: 500, lh: 1.2, color: pal.dim, ha: "center", va: "bottom", op: 0.85 }
     })
   );
