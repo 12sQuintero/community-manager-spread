@@ -3304,3 +3304,11 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Qué:** el GIF, el MP4 y el póster de `docs/media/dev-terminal-demo*` seguían mostrando `dev.ps1` en la barra de la ventana (pendiente de V-321ω24).
 - **Observado:** `scripts/demo/terminal.mts` (342 fotogramas) y `scripts/demo/record-terminal.cjs` ejecutados; el póster muestra «PowerShell · .\scripts\cmspread.ps1». La primera grabación sacó las barras duplicadas (`.\\scripts\\…`): el grabador escapaba de más, fallo que ya estaba en la versión anterior; corregido y regrabado.
 - **Sigue siendo:** una sesión guionizada y simulada con el renderizador real de la terminal, no una ejecución de la API ni de los workers.
+
+### V-321ω26 · Render real de punta a punta con una marca
+
+- **Qué:** quedaba sin ejecutar (V-321ω24) un render real con marca; el propietario lo pidió.
+- **Cómo:** un guion privado (no versionado) monta la API y los manejadores reales de los workers sobre una base de datos nueva: `POST /v1/admin/brands` (marca «Canal de Ejemplo»: paleta `terminal`, narrador grande, sin sonido, sin barra, cámara), `POST /v1/admin/topic/script` con `context: brand:<id>`, `editorialHandler`, aprobación del guion y `renderHandler` con voz real (Edge TTS) y el motor nativo real (Rust). El mismo guion se repite con `brand:base`.
+- **Observado:** los dos acaban en `AWAITING_VIDEO_REVIEW` con audio y vídeo validados (1080×1920, h264 + aac, 38,8 s y 39,0 s; ≈ 37 s de proceso cada uno); `brand_used` anota «Canal de Ejemplo» y «Base calibrada». En los fotogramas: con marca, paleta ámbar de `terminal`, cabecera «Canal de Ejemplo» en la portada, narrador grande y sin barra de progreso; con la base, paleta verde de la categoría, sin cabecera, narrador pequeño y con barra. Escenas, textos, subtítulos y tarjeta final son los mismos en ambos.
+- **Visto de paso (sin cambiar):** con nombre de canal, la mascota cruza por encima de la cabecera durante ≈ 0,3 s al salir de la portada (el relevo en arco hacia su esquina); antes y después la cabecera se lee entera.
+- **NOT_RUN:** con el motor HyperFrames; con un guion escrito por el modelo (aquí es un guion completo, sin LLM); el dossier de bolsa y el tutorial con marca; desde el panel en un navegador.
