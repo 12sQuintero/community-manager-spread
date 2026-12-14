@@ -129,7 +129,7 @@ Junto al indicador del modelo, **uso de recursos** (cada 5 s con la pestaña vis
 Docker), la VRAM que muestra es la del modelo cargado según Ollama (`/api/ps`: cuánto del modelo está en la GPU). Colores:
 verde < 70 %, ámbar < 90 %, rojo desde 90 %. Se oculta en pantallas de menos de 900 px.
 
-Un `401/403` se distingue de «caído»: con Strata significa que su clave de API se renovó y la de `docker.env`/`.env` quedó vieja; el aviso explica cómo sincronizarla (`scripts\start-system.ps1`).
+Un `401/403` se distingue de «caído»: significa que `LLM_API_KEY` de `docker.env`/`.env` no coincide con la que pide el servidor del modelo; el aviso explica cómo corregirla y recrear los contenedores (`scripts\start-system.ps1`).
 
 
 ## Fondos al crear un vídeo
