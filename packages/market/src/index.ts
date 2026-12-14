@@ -6,6 +6,7 @@ export { INSTRUMENTS, type Instrument, type Mark } from "./catalog.js";
 import { companyMentions, lookupInstrument } from "./lookup.js";
 export * from "./euribor.js";
 export * from "./companies.js";
+export * from "./historic.js";
 export { crossCheckLast, relDiff, twelveSymbol, type CrossResult } from "./crosscheck.js";
 import { crossCheckLast } from "./crosscheck.js";
 import { fold as strip, escapeRegExp as esc } from "@cms/domain/text";

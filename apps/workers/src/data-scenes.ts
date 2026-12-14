@@ -6,7 +6,7 @@ import { resolveFact } from "@cms/facts";
 import { resolveLocal } from "@cms/local";
 import { resolvePerson } from "@cms/politics";
 import { resolveHackerNews, resolveTech } from "@cms/tech";
-import { resolveEuribor, resolveMarketChart } from "@cms/market";
+import { resolveEuribor, resolveHistoricChart, resolveMarketChart } from "@cms/market";
 import { resolveCompanies } from "./companies.js";
 import { geocodeMapPlace, LAND_PATH, OSM_ATTRIBUTION, pickMapScene, placesMentioned, resolveQuake } from "@cms/quakes";
 import type { BuildProjectInput } from "@cms/renderer";
@@ -137,6 +137,15 @@ async function resolveMainScene(i: DataSceneInput): Promise<DataScenes> {
 
   // 1) bolsa / cripto
   if (config.MARKET_DATA) {
+    // una historia del pasado («el 17 de enero de 1995…») lleva el gráfico de ESE periodo, no el de los últimos días
+    out.market = await resolveHistoricChart(i.title, body, { fetch: i.fetch, log: warn }).catch(() => undefined);
+    if (out.market) {
+      const m = out.market;
+      out.notes.push(
+        `Gráfico histórico de ${m.ticker} (${m.source}), del ${m.dates[0]} al ${m.asOf}: ${es(m.changePct)} % en el periodo. Una sola fuente no oficial, sin contrastar con una segunda.`
+      );
+      return out;
+    }
     out.market = await resolveMarketChart(i.title, body, {
       twelveDataKey: config.TWELVEDATA_API_KEY || undefined,
       cacheDir: cache("market"),

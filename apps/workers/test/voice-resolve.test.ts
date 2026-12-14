@@ -23,7 +23,9 @@ describe("voz del guion (Rayan y Serena)", () => {
     expect(resolveVoices(null, edge, "es")).toEqual({ voice: "es-ES-AlvaroNeural" });
   });
   it("TTS_VOICE manda cuando no se eligió voz; una voz de Qwen con Edge pasa a su equivalente", () => {
-    expect(resolveVoices(null, { ...edge, TTS_VOICE: "es-ES-ElviraNeural" }, "es")).toEqual({ voice: "es-ES-ElviraNeural" });
+    expect(resolveVoices(null, { ...edge, TTS_VOICE: "es-ES-ElviraNeural" }, "es")).toEqual({
+      voice: "es-ES-ElviraNeural"
+    });
     expect(resolveVoices(null, { ...qwen, TTS_VOICE: "qwen:serena" }, "es")).toEqual({ voice: "qwen:serena" });
     expect(resolveVoices(null, { ...edge, TTS_VOICE: "qwen:serena" }, "es")).toEqual({ voice: "es-ES-ElviraNeural" });
   });

@@ -187,3 +187,10 @@ de sus recursos.
   no incluya claves, rutas privadas ni URL firmadas.
 - Sin vídeos ni miniaturas (no se publican ficheros de medios); las secciones que dependen de un servidor (modelos, conexión de cuentas) se
   ven vacías o sin conectar.
+
+## Revisor de fotogramas
+
+Tras cada render, el vídeo definitivo se mira fotograma a fotograma (uno por segundo, sin ningún modelo: `packages/renderer/src/frame-review.ts`)
+y se avisa de lo que solo se nota en la imagen: tramos en los que no cambia nada, la zona de escena casi vacía, imagen muy oscura o quemada
+y un primer fotograma (la miniatura) sin contenido. Los avisos salen en **Vídeos → editor → «Avisos y datos»** con el prefijo «Fotogramas:»,
+junto a la **hoja de fotogramas** (24 capturas repartidas por toda la duración) para revisar el vídeo de un vistazo. No bloquea nada.

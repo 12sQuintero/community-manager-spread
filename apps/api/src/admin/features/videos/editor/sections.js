@@ -82,7 +82,8 @@ export const reasonsNotice = (PS, ED) =>
   ED.d.reasons.length ||
   ED.d.notes.length ||
   (ED.d.visualNotes && ED.d.visualNotes.length) ||
-  (ED.d.contrast && ED.d.contrast.length)
+  (ED.d.contrast && ED.d.contrast.length) ||
+  ED.d.frames
     ? el(
         "details",
         { class: `card vm-warns ${ED.d.reasons.length ? "has" : ""}` },
@@ -107,7 +108,20 @@ export const reasonsNotice = (PS, ED) =>
         ED.d.contrast && ED.d.contrast.length ? contrastList(ED.d.contrast) : null,
         ED.d.reasons.map((r) => el("div", { class: "rv-warn" }, `⚠ ${r}`)),
         ED.d.notes.map((n) => el("div", { class: "dim" }, `ℹ ${n}`)),
-        (ED.d.visualNotes ?? []).map((n) => el("div", { class: "dim" }, `🎬 Montaje: ${n}`))
+        (ED.d.visualNotes ?? []).map((n) => el("div", { class: "dim" }, `🎬 Montaje: ${n}`)),
+        // hoja de fotogramas del último render: el vídeo entero de un vistazo (24 fotogramas repartidos por toda la duración)
+        ED.d.frames
+          ? el(
+              "figure",
+              { class: "vm-frames" },
+              el("img", {
+                src: ED.d.frames,
+                alt: "Hoja de fotogramas del vídeo: 24 capturas repartidas de principio a fin",
+                loading: "lazy"
+              }),
+              el("figcaption", { class: "dim" }, "Hoja de fotogramas del último render")
+            )
+          : null
       )
     : null;
 

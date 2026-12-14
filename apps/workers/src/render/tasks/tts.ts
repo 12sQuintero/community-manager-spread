@@ -53,7 +53,12 @@ export interface TtsResult {
 const QWEN = { rayan: "qwen:rayan", serena: "qwen:serena" } as const;
 const EDGE = { rayan: EDGE_EQUIVALENT[QWEN.rayan]!, serena: EDGE_EQUIVALENT[QWEN.serena]! } as const;
 // «alvaro»/«elvira» son las elecciones guardadas antes de Rayan y Serena: se tratan como su equivalente
-const CHOICE: Record<string, "rayan" | "serena"> = { rayan: "rayan", alvaro: "rayan", serena: "serena", elvira: "serena" };
+const CHOICE: Record<string, "rayan" | "serena"> = {
+  rayan: "rayan",
+  alvaro: "rayan",
+  serena: "serena",
+  elvira: "serena"
+};
 
 /** Voz (o voces del dúo) según la elección de la revisión, el motor configurado y el idioma. */
 export function resolveVoices(
@@ -110,7 +115,10 @@ export async function synthesizeVoice(o: TtsTaskInput): Promise<TtsResult> {
     );
   // el dúo solo existe si el guion se partió en ≥ 2 trozos; si se cayó a una sola petición (fallo de una parte, sin ffmpeg…) sale con Rayan
   if (voices && parts === 1)
-    o.log.warn({ id, duoFallback: true }, "voz dúo: se sintetizó en una sola parte; el vídeo sale con una sola voz (Rayan)");
+    o.log.warn(
+      { id, duoFallback: true },
+      "voz dúo: se sintetizó en una sola parte; el vídeo sale con una sola voz (Rayan)"
+    );
   const audioInfo = await o.probe(o.audio, config.FFPROBE_PATH);
   void track.finish("voice").then((ms) => recordAverage(o.pool, "voice", ms));
   return { cues, ttsSource, audioInfo, voice: usedVoice };

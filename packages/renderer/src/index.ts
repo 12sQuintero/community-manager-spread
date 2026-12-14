@@ -40,6 +40,7 @@ export * from "./code.js";
 export * from "./depth.js";
 export { PALETTES, pickPalette, type Pal } from "./design.js";
 export { lintVideo, lintCoherence } from "./video-lint.js";
+export { reviewFrames, frameWarnings, measureFrames, type FrameReview, type FrameStats } from "./frame-review.js";
 export * from "./retention.js";
 export * from "./powerlaw.js";
 export {

@@ -7,6 +7,7 @@ import { renderVideo } from "./engine.js";
 import { logRender, persistRender, validateAndPromote } from "./finish.js";
 import type { RenderScope } from "./launch.js";
 import { buildPlanInput, type PlanParts } from "./plan-input.js";
+import { reviewRenderedFrames } from "./tasks/frames.js";
 import type { DataScenes } from "./shared.js";
 import type { ClipsResult } from "./tasks/clips.js";
 import type { StickerResult } from "./tasks/sticker.js";
@@ -82,6 +83,16 @@ export async function finishRender(d: Deps, s: RenderScope, gate: Gate, r: Rende
     videoFinal: s.videoFinal,
     audioFinal: s.audioFinal,
     proj: res.proj
+  });
+  // revisor de fotogramas: mira el vídeo definitivo y deja su hoja y sus avisos para quien lo revisa (no bloquea)
+  await reviewRenderedFrames({
+    pool: d.pool,
+    id,
+    root: s.root,
+    video: s.videoFinal,
+    ffmpeg: d.config.FFMPEG_PATH,
+    durationSec: info.durationSec,
+    log: d.log
   });
   const records = [...vis.records];
   if (res.engine === "native") {

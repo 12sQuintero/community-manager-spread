@@ -146,6 +146,13 @@ export function cleanContext(text: string): string {
 }
 /** Instrucciones de sistema que se añaden con un contexto de canal: la veracidad manda sobre el contexto. */
 /** Si el artículo trae el bloque de contraste (lo añade el sistema tras comprobar las cifras con datos reales), el modelo debe reescribir con él. */
+/**
+ * Lo que el vídeo anima cuando la voz lo dice (ver `mentionScenes` en @cms/renderer): si el guion lo formula así, entra su escena del
+ * catálogo. Va en todos los guiones; es de FORMA y nunca justifica inventar un dato.
+ */
+export const ANIMATION_GUIDE =
+  "\nEl vídeo anima lo que dices; si el artículo lo trae, dilo así: las fechas con día y mes («el 17 de enero de 1995»: calendario), la fuente con «según …» (cabecera), la moneda por su nombre («dólares», «libras»), los porcentajes con «por ciento» y un riesgo con la palabra «riesgo». Nunca inventes un dato para lograrlo.";
+
 export function contrastPrompt(content: string): string {
   const contraste = content.includes("CONTRASTE DE DATOS")
     ? "\nEl artículo empieza con un bloque «CONTRASTE DE DATOS» que ha comprobado sus cifras con series reales. Esa parte MANDA sobre lo que diga la noticia: usa las cifras confirmadas y los datos propios, NO repitas ninguna cifra marcada como CORRECCIÓN (cuenta, con tus palabras, el dato real) y no atribuyas a una fuente lo que el contraste desmiente. Reescribe la noticia con esos datos. Si una cifra de mercado (%, precio, puntos) no está CONFIRMADA ni es un DATO PROPIO y no se puede contrastar, OMÍTELA: no la menciones y sigue con lo demás."
@@ -159,7 +166,11 @@ export function contrastPrompt(content: string): string {
 ORDEN: cada valor, hecho o noticia se cuenta en un bloque seguido y NOMBRÁNDOLO (el vídeo enseña su gráfico cuando lo nombras): no saltes de uno a otro y vuelvas. Di las fechas como «el 30 de noviembre» (salen en un calendario) y la fuente como «según …» (sale su cabecera).
 Si una sesión está marcada como «movimiento normal para un día», no la presentes como reacción ni como causa: di lo que hizo ese día y que es normal. Habla solo de los valores del informe: no añadas índices, materias primas ni empresas que no estén en él.`
     : "";
-  return contraste + informe;
+  // historia del pasado con su serie real: fechas y cierres exactos, en orden, para que el gráfico los señale al decirlos
+  const historia = content.includes("SERIE HISTÓRICA REAL")
+    ? "\nEl artículo empieza con un bloque «SERIE HISTÓRICA REAL» de cierres comprobados. Cuenta la historia en orden cronológico con ESAS fechas y cifras exactas: di cada día con su cierre tal cual («el 17 de enero de 1995 cerró en 19.241»), porque el gráfico señala la cifra cuando la dices. No uses otras cifras de precio ni calcules porcentajes: usa las variaciones del bloque."
+    : "";
+  return ANIMATION_GUIDE + contraste + informe + historia;
 }
 
 export function channelContextPrompt(c: ChannelContextInput): string {

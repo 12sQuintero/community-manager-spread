@@ -83,6 +83,10 @@ export function registerDetailRoutes(
         variant: meta.variant ?? ""
       };
     }
+    // hoja de fotogramas del último render (revisor de fotogramas): para ver el vídeo entero de un vistazo
+    const frames = existsSync(path.join(root, "renders", `${row.id}-frames.jpg`))
+      ? signed(`${row.id}-frames.jpg`, `${row.id}-frames`)
+      : null;
     const uploads = (await uploadsOf(req.params.id)).map((file) => ({ file, preview: upUrl(req.params.id, file) }));
     const jobs = row.hasVideo
       ? (
@@ -107,6 +111,7 @@ export function registerDetailRoutes(
       reasons: a?.reviewReasons ?? [],
       notes: a?.notes ?? [],
       // revisión del vídeo hecha al renderizar (escenas que no se leen, tramos sin cambios, subtítulos rápidos, cierre sin tiempo…)
+      frames,
       visualNotes:
         (await getSetting<{ warnings?: string[] }>(pool, `visual_lint:${req.params.id}`).catch(() => undefined))
           ?.warnings ?? [],

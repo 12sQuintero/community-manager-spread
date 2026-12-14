@@ -247,6 +247,30 @@ Muchos proyectos publican un `llms.txt` (índice de páginas en Markdown pensado
 - **Licencias: sin verificar** (no se pudieron consultar desde el entorno); por eso va siempre atribuido y en bloques cortos. Si no quieres usarlo: `CODE_DOCS=false`.
 - Caché de 7 días. Ajuste: `CODE_DOCS=true|false`.
 
+## Series históricas (historias del pasado)
+
+Si el texto cuenta algo del pasado («el 17 de enero de 1995…», «entre 2007 y 2013»: algo de hace más de dos años), el gráfico es el de
+ESE periodo, no el de los últimos días. `historicWindow` deduce la ventana (con días concretos, de 20 días antes del primero a 10
+después del último; con solo años, esos años enteros), `historicInstrument` elige el valor (un índice mundial con su símbolo real, no
+el fondo que lo sustituye en el catálogo; si no, el del catálogo o la empresa citada) y la serie se pide a Yahoo Finance entre esas
+fechas. Al aligerarla (≈ 200 puntos) se conservan los días que el texto nombra, el máximo y el mínimo: la cifra que dice la voz existe
+en el gráfico. Vale para cualquier vía del panel, también «Usar como guion». Código: `packages/market/src/historic.ts`.
+
+**El guionista recibe la serie.** Antes de escribir, el modelo recibe un bloque «SERIE HISTÓRICA REAL» con el cierre de cada día citado,
+el máximo, el mínimo y las variaciones ya calculadas (`apps/workers/src/historic-facts.ts`), y la orden de contar la historia con esas
+cifras exactas. Además, todos los guiones llevan una guía corta de lo que el vídeo anima (fechas con día, «según…», la moneda,
+«por ciento», «riesgo»), sin permitir inventar nada para lograrlo (`ANIMATION_GUIDE`).
+
+## Autocorrección analítica del guion
+
+Lo que se resuelve con una cuenta se corrige solo y se anota para quien revisa (`packages/dossier/src/analytic.ts`):
+
+- un **cierre con fecha** que no coincide con la serie real → el cierre real de ese día (si la cifra se parece: más lejos es otra magnitud);
+- un **porcentaje de variación** entre dos cierres ya dichos → el que sale de dividirlos (si el error es moderado; si no, solo aviso);
+- **«N veces»** cuando el guion da las dos magnitudes en la misma moneda → su cociente («un millón de veces» → «unas 12.000 veces»).
+
+Solo usa cifras del propio guion y de la serie. Un guion literal (escrito por la persona) no se modifica: se le avisa.
+
 ## Datos ↔ contexto (gráfico cuando se habla de datos, iconos cuando se da contexto)
 
 En los vídeos con gráfico de bolsa (`market`), el cuerpo del vídeo se reparte por lo que dice la voz: las frases de DATOS (cifras, también

@@ -80,6 +80,20 @@ export function openerGroup(
   return g;
 }
 
+/** Líneas que ocupa un texto de `words` a tamaño `fs` en `width` px, partiendo por palabras (≈ 0,56 em por letra, espacio incluido). */
+export function wrapCount(words: string[], fs: number, width: number): number {
+  let lines = 1,
+    used = 0;
+  for (const w of words) {
+    const len = (w.length + (used ? 1 : 0)) * fs * 0.56;
+    if (used && used + len > width) {
+      lines++;
+      used = w.length * fs * 0.56;
+    } else used += len;
+  }
+  return lines;
+}
+
 /**
  * Portada de apertura «disruptiva». El PRIMER fotograma ya trae contenido (no hay entrada desde vacío):
  *  fase 1 (0 s)   : la palabra/cifra principal enorme, con golpe de escala y destello de acento;
@@ -150,7 +164,9 @@ export function coverGroup(o: {
   );
   const rest = flowWs.length > 0 && ws.some((_, k) => !keys.some((kw) => k >= kw.from && k <= kw.to));
   const fsz = flowWs.length <= 4 ? 112 : flowWs.length <= 7 ? 96 : flowWs.length <= 11 ? 80 : 64;
-  const flowLines = Math.max(1, Math.ceil((flowWs.join(" ").length * fsz * 0.56) / (width - 2 * o.pad)));
+  // líneas reales del titular: se parte por PALABRAS (un cálculo por superficie daba 2 líneas a titulares que ocupan 3 y la mascota
+  // grande, que va debajo, tapaba la última)
+  const flowLines = wrapCount(flowWs, fsz, width - 2 * o.pad);
   const keysH = sizes.reduce((a, f) => a + f * 1.05, 0);
   const blockH = keysH + (rest ? 50 + flowLines * fsz * 1.1 : 0);
   // el bloque entero va centrado en la zona alta/media del lienzo (la portada llena la pantalla)

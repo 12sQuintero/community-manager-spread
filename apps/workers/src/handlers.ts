@@ -3,6 +3,7 @@ import { UnrecoverableError } from "bullmq";
 import type { Pool } from "pg";
 import { AiError, ensureDataScenes, literalScript, type analyzeArticle, type fixScriptWithOllama } from "@cms/ai";
 import { reviewScript } from "./script-review.js";
+import { historicFacts, type HistoricFacts } from "./historic-facts.js";
 import { fetchSeries, type Instrument, type SeriesFull } from "@cms/market";
 import {
   contrastArticle,
@@ -10,7 +11,8 @@ import {
   verifiedDatesOfDossier,
   verifiedTextOf,
   verifiedTextOfDossier,
-  type Check
+  type Check,
+  analyticReview
 } from "@cms/dossier";
 import type { fetchIllustrations } from "@cms/media-search";
 import type { Config } from "@cms/config";
@@ -150,7 +152,12 @@ export async function editorialHandler(d: Deps, data: { articleId: string }): Pr
     // las correcciones y los datos propios y reescribe con ellos (una cifra de prensa no es verdad por salir en prensa)
     let forAi = article;
     let contrasted: { checks: Check[]; own: string[]; aliases: string[] } | undefined;
+    // HISTORIA DEL PASADO: si el texto habla de un periodo histórico y nombra un índice o un valor, el modelo recibe los cierres reales de
+    // esos días (y la serie sirve luego para la autocorrección analítica). Va en lugar del contraste con la serie reciente
+    const hist = await historicBlock(d, article);
+    if (hist) forAi = { ...article, content: `${hist.block}\n\nTEXTO ORIGINAL:\n${article.content}` };
     if (
+      !hist &&
       d.config.MARKET_DATA &&
       !parseTutorial(article.content) && // tutorial de conceptos (tema libre): sin contraste, no hay noticia que comprobar
       !literalScript(article.content) && // guion literal: se locuta tal cual lo escribió la persona (nada lo reescribe)
@@ -225,7 +232,9 @@ export async function editorialHandler(d: Deps, data: { articleId: string }): Pr
             refuted: contrasted.checks.filter((c) => c.verdict === "wrong").map((c) => c.said),
             aliases: contrasted.aliases
           }
-        : undefined;
+        : hist
+          ? { verifiedText: hist.block, refuted: [], aliases: hist.aliases }
+          : undefined;
     const fix = d.fixScript;
     const secs = ctx?.seconds;
     const literal = !!literalScript(article.content);
@@ -259,6 +268,7 @@ export async function editorialHandler(d: Deps, data: { articleId: string }): Pr
         { id, rounds: rev.rounds, omitted: rev.omitted.length },
         "guion revisado: corregido por el modelo y/o frases omitidas"
       );
+    applyAnalytic(analysis, hist?.series, literal);
     let next = await saveAnalysis(d.pool, article, d.config.OLLAMA_MODEL, analysis, d.config.EDITORIAL_MODE);
     // vídeo automático (n8n/Telegram): el guion ya lo aprobó quien lo mandó; la aprobación humana es la del VÍDEO
     if (
@@ -281,6 +291,34 @@ export async function editorialHandler(d: Deps, data: { articleId: string }): Pr
 }
 
 export { sourceLabel };
+
+/** Datos de una historia del pasado para el guionista (ver historic-facts.ts); undefined si no procede o falla. */
+async function historicBlock(d: Deps, article: { title: string; content: string }): Promise<HistoricFacts | undefined> {
+  if (!d.config.MARKET_DATA || parseTutorial(article.content) || article.content.includes("INFORME VERIFICADO"))
+    return undefined;
+  return historicFacts(article.title, literalScript(article.content) ?? article.content, {
+    fetch: d.marketFetch,
+    log: (m) => d.log.warn({}, m)
+  }).catch(() => undefined);
+}
+
+/**
+ * AUTOCORRECCIÓN ANALÍTICA (ver @cms/dossier analytic.ts): lo que se resuelve con una cuenta se corrige en el guion y se anota; lo
+ * dudoso queda como motivo de revisión. Un guion literal (escrito por la persona) no se toca: solo se le avisa.
+ */
+function applyAnalytic(
+  analysis: { script: string; notes: string[]; reviewReasons: string[] },
+  series: HistoricFacts["series"] | undefined,
+  literal: boolean
+) {
+  const r = analyticReview(analysis.script, { series });
+  if (!literal) analysis.script = r.script;
+  for (const f of r.fixes)
+    (literal ? analysis.reviewReasons : analysis.notes).push(
+      `${literal ? "Revisa" : "Autocorrección"} (${f.kind}): «${f.before}» → «${f.after}» (${f.why}).`.slice(0, 280)
+    );
+  analysis.reviewReasons.push(...r.warnings.map((w) => w.slice(0, 280)));
+}
 
 /** Semáforo del render (CPU): una sola generación de vídeo a la vez por proceso; la voz y los recursos de las demás se preparan mientras tanto. */
 export const renderGate = new Gate();

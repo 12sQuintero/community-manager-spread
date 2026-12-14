@@ -163,7 +163,7 @@ export async function lookupAsset(
 }
 
 const BOLSA =
-  /(?<![a-z])(?:bolsa|bursatil\w*|acciones|cotiza\w*|ibex|nasdaq|wall street|dow jones|s&p|mercado de valores|\bibex ?35)/;
+  /(?<![a-z])(?:bolsa|bursatil\w*|accion(?:es)?|cotiza\w*|ibex|nasdaq|wall street|dow jones|s&p|mercado de valores|\bibex ?35)/;
 const MOVE =
   "(?:cae|caen|se hunde|se desploma|se dispara|se despeña|sube|suben|baja|pierde|cede|rebota|repunta|cotiza|cierra|arranca|se deja|se anota|se dispara)";
 const NAME = "([A-ZÁÉÍÓÚÑ][\\wÁÉÍÓÚÑáéíóúñ&.'-]*(?:\\s+(?:de\\s+|del\\s+)?[A-ZÁÉÍÓÚÑ][\\wÁÉÍÓÚÑáéíóúñ&.'-]*){0,2})";
@@ -196,7 +196,7 @@ export function companyMentions(title: string, body: string, max = 3): string[] 
       found.push(n);
   };
   const rx = [
-    new RegExp(`(?:acciones|títulos|cotización|valores?)\\s+de(?:l)?\\s+${NAME}`, "g"),
+    new RegExp(`(?:acciones|acción|títulos|cotización|valores?)\\s+de(?:l)?\\s+${NAME}`, "g"),
     new RegExp(`${NAME}\\s+${MOVE}\\b`, "g")
   ];
   const hits: { at: number; n: string }[] = [];

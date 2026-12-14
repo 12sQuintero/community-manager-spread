@@ -8,3 +8,4 @@ export * from "./contrast.js";
 export * from "./article.js";
 export * from "./clamp.js";
 export * from "./events.js";
+export * from "./analytic.js";

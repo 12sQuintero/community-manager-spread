@@ -49,7 +49,7 @@ export const loadDetail = async (RV) => {
     script: RV.S.d.script,
     description: RV.S.d.description,
     hashtags: RV.S.d.hashtags.join(" "),
-    voice: ({ alvaro: "rayan", elvira: "serena" })[RV.S.d.voice] || RV.S.d.voice || "rayan"
+    voice: { alvaro: "rayan", elvira: "serena" }[RV.S.d.voice] || RV.S.d.voice || "rayan"
   };
   RV.S.targets = new Set(RV.S.d.targets.filter((t) => t.enabled && t.status === "PENDING").map((t) => t.accountId));
   // pantalla de publicación de TikTok (la misma que en «Vídeos»): si TikTok está marcado, hay que elegir a mano privacidad, permisos y consentimiento
