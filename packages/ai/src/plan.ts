@@ -11,6 +11,12 @@ export const ModelPlan = z.object({
   title: z.string().min(2).max(80),
   queries: z.array(z.string().min(3).max(100)).min(1).max(6),
   instruments: z.array(z.string().min(2).max(40)).max(4).default([]),
+  // activos de los que TRATA el tema, sean del tipo que sean: cómo los nombran las noticias y su nombre de mercado en inglés (para buscarlos)
+  assets: z
+    .array(z.object({ name: z.string().min(2).max(40), market: z.string().min(2).max(40) }))
+    .max(4)
+    .default([])
+    .catch([]),
   events: z
     .array(
       z.object({
@@ -35,6 +41,7 @@ Devuelve SOLO un JSON con:
 - title: título corto del tema (≤ 80 caracteres).
 - queries: de 3 a 6 consultas de búsqueda web, cortas (≤ 100 caracteres), variadas (noticias, análisis, comparativas), en español.
 - instruments: valores, índices o divisas que habría que graficar, con su nombre habitual (p. ej. "IBEX 35", "Santander", "EUR/USD"). Máximo 4.
+- assets: los activos cotizados de los que TRATA el tema, del tipo que sean (materias primas, índices, divisas, criptomonedas, fondos o acciones). Cada uno: name (cómo lo llaman las noticias en español, una o dos palabras: "trigo", "cobre", "gas natural") y market (su nombre de mercado en inglés, para buscarlo: "wheat", "copper", "natural gas"). Si el tema habla de un producto derivado, pon su materia prima (harina → trigo; gasolina → petróleo). Solo los que son el asunto del tema, nunca activos genéricos de relleno (no añadas oro, petróleo ni un índice si el tema no va de ellos). Máximo 4; [] si no hay ninguno.
 - events: hechos con fecha cuya fecha hay que BUSCAR en fuentes (p. ej. elecciones de un año concreto, una reunión de un banco central). Cada uno: label (p. ej. "Elecciones generales 2023"), query (consulta para encontrar su fecha) y year si se sabe. Máximo 4. No pongas la fecha.
 - compare: true si el tema pide comparar periodos o hechos (p. ej. "2026 respecto a 2023").
 Ejemplo para «bolsa españa con elecciones 2026 respecto 2023»: {"title":"Bolsa española y elecciones: 2026 frente a 2023","queries":["IBEX 35 elecciones generales 2026","IBEX 35 elecciones generales 2023 reacción bolsa","bolsa española tras las elecciones comparativa","impacto elecciones en el IBEX 35"],"instruments":["IBEX 35"],"events":[{"label":"Elecciones generales 2026","query":"fecha elecciones generales España 2026","year":2026},{"label":"Elecciones generales 2023","query":"fecha elecciones generales España 2023","year":2023}],"compare":true}`;

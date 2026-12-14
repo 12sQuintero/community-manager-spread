@@ -185,6 +185,33 @@ describe("dossier", () => {
     const f = dossierFacts(d);
     expect(f).toContain("Según Ejemplo:");
     expect(f).toContain("+51 %");
+    // un día normal no se presenta como reacción
+    const cmpFacts = dossierFacts({
+      ...d,
+      comparison: {
+        title: "t",
+        ticker: "S&P 500",
+        name: "S&P 500",
+        currency: "USD",
+        kind: "index",
+        summary: "",
+        rows: [
+          {
+            label: "Reunión",
+            date: "2026-11-30",
+            sessionDate: "2026-11-30",
+            dayPct: 0.6,
+            quiet: true,
+            confidence: "media",
+            source: "",
+            url: "",
+            excerpt: ""
+          }
+        ]
+      }
+    });
+    expect(cmpFacts).toContain("no prueba que el hecho lo causara");
+    expect(cmpFacts).toContain("NO lo presentes como reacción al hecho");
     // un ETF que sigue a una materia prima se presenta como fondo: su cotización no es el precio del oro
     const etf = dossierFacts({ ...d, tickers: [{ ...d.tickers[0]!, name: "Oro", ticker: "GLD", proxy: "ETF GLD" }] });
     expect(etf).toContain("El ETF GLD (un fondo cotizado que sigue a Oro; su cotización NO es el precio de Oro");
@@ -237,6 +264,58 @@ describe("tema → dossier", () => {
     },
     now: () => new Date("2026-12-05T10:00:00Z"),
     ...over
+  });
+  it("los activos que propone el modelo se buscan fuera del catálogo y solo entran si las noticias los nombran", async () => {
+    const cobre = {
+      id: "HG=F",
+      ticker: "HG",
+      name: "Cobre (NYMEX)",
+      kind: "commodity",
+      provider: "yahoo",
+      symbol: "HG=F",
+      currency: "USD",
+      aliases: ["cobre"],
+      mark: { glyph: "HG" }
+    } as const;
+    const asked: string[] = [];
+    const news = [
+      {
+        ...hits[0]!,
+        title: "El cobre se dispara",
+        text: "El 14 de julio, el cobre se disparó un 51 % en bolsa. El cobre marca máximos. De pasada, el oro apenas se movió."
+      }
+    ];
+    const d = await analyzeTopic(
+      "el cobre",
+      {
+        ...deps(),
+        search: async () => news.map((h) => ({ title: h.title, url: h.url, source: h.source, published: h.published })),
+        read: async () => news[0]!.text,
+        series: async (i: { id: string }) => ({
+          ...mp,
+          id: i.id,
+          ticker: i.id === "HG=F" ? "HG" : i.id,
+          name: "Cobre (NYMEX)"
+        }),
+        lookupAsset: async (a) => {
+          asked.push(`${a.name}|${a.market}`);
+          return a.market === "copper" ? { ...cobre, aliases: [...cobre.aliases] } : undefined;
+        }
+      },
+      // «oro» ya está en el catálogo (no se busca); «litio» no aparece en las noticias (no se grafica aunque el modelo lo proponga)
+      {
+        modelPlan: {
+          assets: [
+            { name: "cobre", market: "copper" },
+            { name: "oro", market: "gold" },
+            { name: "litio", market: "lithium" }
+          ]
+        }
+      }
+    );
+    expect(asked).toEqual(["cobre|copper", "litio|lithium"]);
+    // el oro se nombra una sola vez, de pasada: no es tema de la noticia y no entra
+    expect(d.tickers.map((t) => t.ticker)).toEqual(["HG"]);
   });
   it("busca, lee, detecta instrumentos, descarga series y verifica los hechos", async () => {
     const d = await analyzeTopic("Nvidia y el Pentágono", deps());

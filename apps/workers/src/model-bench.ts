@@ -36,7 +36,7 @@ export interface BenchReport {
 export const REPORT = `INFORME VERIFICADO (series de precios reales y fuentes contrastadas).
 
 Tema: Bolsa española y elecciones: 2026 frente a 2023.
-Reacción de IBEX 35 (IBEX 35) en cada hecho, según las series reales:
+Movimiento de IBEX 35 (IBEX 35) en la sesión de cada hecho, según las series reales (que coincidan en fecha no prueba que el hecho lo causara):
 - Elecciones generales 2023 (23 jul; fecha según Wikipedia): −0,3 % en la sesión del 24 jul, +1,2 % a 5 sesiones, −3,2 % a 21 sesiones.
 - Elecciones generales 2026 (29 nov; fecha según Wikipedia): +0,0 % en la sesión del 30 nov, +0,4 % a 5 sesiones.
 IBEX 35 — Elecciones generales 2023: −0,3 % en la sesión del 24 jul; Elecciones generales 2026: +0,0 % en la sesión del 30 nov.

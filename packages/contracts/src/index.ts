@@ -242,6 +242,7 @@ export const DossierData = z
               dayPct: z.number(),
               weekPct: z.number().optional(),
               monthPct: z.number().optional(),
+              quiet: z.boolean().optional(),
               confidence: z.enum(["alta", "media"]),
               source: z.string().max(120),
               url: z.string().max(500),

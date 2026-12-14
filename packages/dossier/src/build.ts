@@ -18,6 +18,9 @@ export interface Mention {
   url: string;
 }
 
+/** Un valor es tema de las noticias si se le nombra al menos esta fracción de lo que al más nombrado. */
+const RELEVANT = 0.25;
+
 /** Instrumentos del catálogo cerrado nombrados en las noticias, con una puntuación (el título pesa ×3). */
 export function rankInstruments(hits: DossierHit[], extra: Instrument[] = []): { i: Instrument; score: number }[] {
   const out: { i: Instrument; score: number }[] = [];
@@ -27,7 +30,11 @@ export function rankInstruments(hits: DossierHit[], extra: Instrument[] = []): {
     for (const h of hits) score += (strip(h.title).match(re) ?? []).length * 3 + (strip(h.text).match(re) ?? []).length;
     if (score >= 2) out.push({ i, score });
   }
-  return out.sort((a, b) => b.score - a.score);
+  out.sort((a, b) => b.score - a.score);
+  // solo lo que de verdad es tema de las noticias: un valor nombrado de pasada (menos de la cuarta parte que el principal) no entra.
+  // Antes una noticia de cereales que citaba una vez el petróleo y el oro acababa con sus gráficos
+  const top = out[0]?.score ?? 0;
+  return out.filter((x) => x.score >= Math.max(2, top * RELEVANT));
 }
 
 /** Frases que nombran el instrumento y dicen una fecha (propia o la de publicación de la noticia). */
@@ -145,7 +152,9 @@ export function tickerFor(s: SeriesFull, events: DossierEvent[]): DossierTicker 
 }
 
 const upper = (s: string) => s.toLocaleUpperCase("es-ES");
-const cur = (t: DossierTicker) => (t.currency === "USD" ? "$" : t.currency === "EUR" ? "€" : t.currency);
+/** Unidad tal como debe decirla el guion («USX» de Yahoo son centavos de dólar por bushel: futuros de cereales de Chicago). */
+const UNIT: Record<string, string> = { USD: "$", EUR: "€", USX: "centavos de dólar por bushel" };
+const cur = (t: DossierTicker) => UNIT[t.currency] ?? t.currency;
 const money = (t: DossierTicker) => `${fmtNum(t.last, t.last >= 100 ? 0 : 2)} ${cur(t)}`;
 
 /** «Balance»: una fila por valor con lo que ha pasado desde el hecho y, si procede, la última noticia con su fuente. */
@@ -325,10 +334,12 @@ export function dossierFacts(d: Dossier): string {
       );
   }
   if (d.comparison) {
-    lines.push(`Reacción de ${d.comparison.name} (${d.comparison.ticker}) en cada hecho, según las series reales:`);
+    lines.push(
+      `Movimiento de ${d.comparison.name} (${d.comparison.ticker}) en la sesión de cada hecho, según las series reales (que coincidan en fecha no prueba que el hecho lo causara):`
+    );
     for (const r of d.comparison.rows)
       lines.push(
-        `- ${r.label} (${shortDate(r.date)}${r.confidence === "media" ? ", fecha con una sola fuente o discrepante" : ""}; fecha según ${r.source || "las fuentes"}): ${signedPct(r.dayPct, 1)} en la sesión del ${shortDate(r.sessionDate)}${r.weekPct === undefined ? "" : `, ${signedPct(r.weekPct, 1)} a 5 sesiones`}${r.monthPct === undefined ? "" : `, ${signedPct(r.monthPct, 1)} a 21 sesiones`}.`
+        `- ${r.label} (${shortDate(r.date)}${r.confidence === "media" ? ", fecha con una sola fuente o discrepante" : ""}; fecha según ${r.source || "las fuentes"}): ${signedPct(r.dayPct, 1)} en la sesión del ${shortDate(r.sessionDate)}${r.weekPct === undefined ? "" : `, ${signedPct(r.weekPct, 1)} a 5 sesiones`}${r.monthPct === undefined ? "" : `, ${signedPct(r.monthPct, 1)} a 21 sesiones`}.${r.quiet ? " — movimiento normal para un día en este índice: NO lo presentes como reacción al hecho" : ""}`
       );
     lines.push(d.comparison.summary);
   }

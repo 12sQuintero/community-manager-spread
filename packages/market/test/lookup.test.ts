@@ -1,11 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { lookupInstrument, matchQuote, normName } from "../src/index.js";
+import { lookupAsset, lookupInstrument, matchAsset, matchQuote, normName } from "../src/index.js";
 
 const q = (symbol: string, shortname: string, longname?: string, quoteType = "EQUITY") => ({
   symbol,
   shortname,
   longname,
   quoteType
+});
+
+describe("búsqueda genérica de activos por su nombre de mercado", () => {
+  const wheat = [
+    q("WEAT", "Teucrium Wheat Fund", undefined, "ETF"),
+    q("ZW=F", "Chicago SRW Wheat Futures,Mar-2", undefined, "FUTURE"),
+    q("0P0001.F", "Wheat fund", undefined, "MUTUALFUND")
+  ];
+  it("elige el contrato de referencia con todas las palabras buscadas; nada si ninguna coincide o el tipo no se grafica", () => {
+    expect(matchAsset("wheat", wheat)?.symbol).toBe("ZW=F");
+    expect(
+      matchAsset("copper", [q("SCCO", "Southern Copper Corporation"), q("HG=F", "Copper Mar 27", undefined, "FUTURE")])
+        ?.symbol
+    ).toBe("HG=F");
+    expect(matchAsset("dax", [q("DXR", "Daxor Corporation"), q("^GDAXI", "DAX P", undefined, "INDEX")])?.symbol).toBe(
+      "^GDAXI"
+    );
+    expect(matchAsset("natural gas", [q("NG=F", "Natural Gas Jan 27", undefined, "FUTURE")])?.symbol).toBe("NG=F");
+    expect(matchAsset("wheat", [q("UG4.SG", "AS Trigon Property Development")])).toBeUndefined();
+    expect(matchAsset("wheat", [wheat[2]!])).toBeUndefined();
+  });
+  it("devuelve el activo con el nombre de las noticias como alias (solo se graficará si lo nombran)", async () => {
+    const f = (async () =>
+      new Response(
+        JSON.stringify({ quotes: wheat.map((x) => ({ ...x, exchDisp: "Chicago Board of Trade" })) })
+      )) as never;
+    const i = await lookupAsset({ name: "trigo", market: "wheat" }, { fetch: f });
+    expect(i).toMatchObject({
+      id: "ZW=F",
+      ticker: "ZW",
+      name: "trigo (Chicago Board of Trade)",
+      kind: "commodity",
+      provider: "yahoo",
+      aliases: ["trigo"]
+    });
+    const down = (async () => new Response("", { status: 500 })) as never;
+    expect(await lookupAsset({ name: "trigo", market: "wheat" }, { fetch: down })).toBeUndefined();
+  });
 });
 
 describe("búsqueda estricta de instrumentos fuera del catálogo", () => {

@@ -24,6 +24,8 @@ export interface TopicDeps {
   series: (i: Instrument, days: number) => Promise<SeriesFull>;
   /** Busca una acción por el nombre que cita la noticia (fuera del catálogo). Sin ella solo se usa el catálogo. */
   lookup?: (name: string) => Promise<Instrument | undefined>;
+  /** Busca cualquier activo (materia prima, índice, divisa…) por su nombre de mercado. Sin ella, los activos del plan solo salen del catálogo. */
+  lookupAsset?: (a: { name: string; market: string }) => Promise<Instrument | undefined>;
   /** Búsqueda de UNA consulta concreta (para localizar fechas de hechos); si falta se usa `search`. */
   searchQuery?: (q: string) => Promise<NewsHitLike[]>;
   /** Wikipedia u otra fuente de referencia (consulta → páginas con su extracto). Opcional. */
@@ -64,6 +66,8 @@ export async function analyzeTopic(
     modelPlan?: {
       title?: string;
       instruments?: string[];
+      /** Activos de los que trata el tema: nombre en las noticias y nombre de mercado (para buscarlos fuera del catálogo). */
+      assets?: { name: string; market: string }[];
       events?: { label: string; query: string; year?: number }[];
       compare?: boolean;
     };
@@ -103,6 +107,10 @@ export async function analyzeTopic(
     for (const i of found2)
       if (i && !extra.some((x) => x.id === i.id) && !INSTRUMENTS.some((x) => x.id === i.id)) extra.push(i);
   }
+  // activos que el modelo dice que son el asunto del tema (trigo, cobre, un índice…): del catálogo o buscados en Yahoo. El modelo solo
+  // decide QUÉ buscar: entran con su nombre como alias, así que solo se grafican si las noticias los nombran, y las cifras son de la serie
+  for (const i of await planAssets(o.modelPlan?.assets ?? [], deps))
+    if (!extra.some((x) => x.id === i.id) && !INSTRUMENTS.some((x) => x.id === i.id)) extra.push(i);
   const ranked = rankInstruments(hits, extra).slice(0, (o.maxTickers ?? 4) + 1);
   const series = new Map<string, SeriesFull>();
   await pool(ranked, 2, async ({ i }) => {
@@ -147,14 +155,7 @@ export async function analyzeTopic(
         d.warnings.push(...cmp.warnings);
         if (cmp.comparison) {
           d.comparison = cmp.comparison;
-          if (!d.hook.value) {
-            const big = [...cmp.comparison.rows].sort((a, b) => Math.abs(b.dayPct) - Math.abs(a.dayPct))[0]!;
-            d.hook = {
-              value: signedPct(big.dayPct, 1),
-              text: `en la sesión tras ${big.label.toLowerCase()}`.slice(0, 80),
-              tone: big.dayPct >= 0 ? "up" : "down"
-            };
-          }
+          if (!d.hook.value) d.hook = hookFrom(cmp.comparison) ?? d.hook;
           if (!d.tickers.length) d.verdict = { text: cmp.comparison.summary };
         }
       } catch (e) {
@@ -208,6 +209,30 @@ export function refreshDossier(d: Dossier, fresh: Map<string, SeriesFull>, now =
 }
 
 /** Valor con el que comparar los hechos: el primero que cita el modelo (catálogo o búsqueda en Yahoo) o, si no, el más citado en las noticias. */
+/** Gancho a partir de la comparativa: el mayor movimiento que DESTACA. Un día normal («+0,6 % tras la reunión») no es gancho. */
+function hookFrom(c: NonNullable<Dossier["comparison"]>): Dossier["hook"] | undefined {
+  const big = c.rows.filter((r) => !r.quiet).sort((a, b) => Math.abs(b.dayPct) - Math.abs(a.dayPct))[0];
+  return big
+    ? {
+        value: signedPct(big.dayPct, 1),
+        text: `en la sesión tras ${big.label.toLowerCase()}`.slice(0, 80),
+        tone: big.dayPct >= 0 ? "up" : "down"
+      }
+    : undefined;
+}
+
+/** Resuelve los activos del plan: si ya están en el catálogo (por nombre o alias) no hace falta buscarlos; si no, se buscan por su nombre de mercado. */
+async function planAssets(
+  assets: { name: string; market: string }[],
+  deps: Pick<TopicDeps, "lookupAsset">
+): Promise<Instrument[]> {
+  const known = new Set(INSTRUMENTS.flatMap((i) => [i.name, ...i.aliases].map(normName)));
+  const todo = assets.filter((a) => !known.has(normName(a.name))).slice(0, 4);
+  if (!deps.lookupAsset || !todo.length) return [];
+  const found = await pool(todo, 2, async (a) => deps.lookupAsset!(a).catch(() => undefined));
+  return found.filter((i): i is Instrument => !!i);
+}
+
 async function pickInstrument(
   names: string[],
   ranked: Instrument[],

@@ -23,7 +23,7 @@ import {
   type DossierHit,
   type TopicDeps
 } from "@cms/dossier";
-import { fetchSeries, lookupInstrument } from "@cms/market";
+import { fetchSeries, lookupAsset, lookupInstrument } from "@cms/market";
 import { planTopic, type ModelPlan } from "@cms/ai";
 import { netMark, netSince } from "@cms/netwatch";
 import {
@@ -74,6 +74,7 @@ export function registerAdminDossier(app: FastifyInstance, config: Config, pool:
   };
   const realDeps = (): TopicDeps => ({
     lookup: (name) => lookupInstrument(name),
+    lookupAsset: (a) => lookupAsset(a),
     wiki: (q) => searchWiki(q, { lang: config.CONTENT_LANGUAGE }),
     search: (q) => searchNews(q, { lang: config.CONTENT_LANGUAGE, limit: 10 }),
     read: async (h) => (await articleFromHit(h)).content,

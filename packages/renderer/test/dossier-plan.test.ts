@@ -301,6 +301,14 @@ describe("plan completo del formato de bolsa", () => {
     audioDurationSec: 30,
     dossier: d
   };
+  it("si la voz nombra valores hasta el final, el vídeo se alarga lo justo para que el veredicto cierre", () => {
+    const script = "NVIDIA se disparó un cincuenta y uno por ciento. Hoy NVIDIA cotiza a cuarenta y un dólares.";
+    const cues = script.split(" ").map((text, k) => ({ text, start: k * 1.5, end: k * 1.5 + 1.4 }));
+    const dd = { ...d, ranking: undefined };
+    const r = buildNativePlan({ ...base, dossier: dd, script, cues, audioDurationSec: 24 }).result;
+    expect(r.sceneLayouts.at(-1)).toBe("verdict");
+    expect(r.durationSec).toBeGreaterThanOrEqual(28); // 24 + 1 de cola + 3 para el veredicto (más la firma)
+  });
   it("con marca, la portada del canal abre también cuando hay gancho; sin marca, el gancho abre solo", () => {
     expect(hasHeader(buildNativePlan({ ...base, brand: "Canal de Ejemplo" }).plan.root)).toBe(true);
     expect(hasHeader(buildNativePlan(base).plan.root)).toBe(false);

@@ -46,9 +46,19 @@ const shares = (subject: string, said: string) => {
 };
 const closes = (text: string) => /[.!?…]\s*$/.test(text.trim());
 
+const bare = (t: DossierTickerIn) => ({
+  name: t.name.replace(/\s*\(.*?\)/g, ""),
+  ticker: t.ticker.replace(/\s*\(.*?\)/g, "")
+});
+const inParens = (t: DossierTickerIn) =>
+  [...`${t.name} ${t.ticker}`.matchAll(/\(([^)]+)\)/g)].map((m) => m[1]!.toLowerCase());
+
 /** De qué parte habla una frase (undefined: de ninguna). `has`: partes que existen en este dossier. */
 function ownerOf(p: Phrase, d: DossierIn, has: (name: string) => boolean): string | undefined {
-  const named = d.tickers.filter((t) => has(`ticker:${t.ticker}`) && names(t, p.text));
+  // lo que va entre paréntesis solo identifica si es de un único valor («Trigo (Chicago)» y «Maíz (Chicago)» comparten «Chicago»)
+  const shared = (t: DossierTickerIn) =>
+    inParens(t).some((x) => d.tickers.some((u) => u !== t && inParens(u).includes(x)));
+  const named = d.tickers.filter((t) => has(`ticker:${t.ticker}`) && names(shared(t) ? bare(t) : t, p.text));
   if (named.length >= 2 && has("compare")) return "compare";
   if (named.length) return `ticker:${named[0]!.ticker}`;
   const c = d.comparison;
@@ -113,7 +123,7 @@ function quote(text: string): string {
 }
 
 /** Los tramos sin dueño: una parte del cuerpo que la voz no nombra (por orden) o, si no queda, la frase literal; el último, el cierre. */
-function fillGaps(segs: Seg[], parts: Part[], duration: number) {
+function fillGaps(segs: Seg[], parts: Part[], duration: number, spoken: number) {
   const used = new Set(segs.map((s) => s.owner));
   const spare = parts.filter((p) => /^(events|ticker:|compare$)/.test(p.name) && !used.has(p.name)).map((p) => p.name);
   const lastSeg = segs.at(-1)!;
@@ -122,9 +132,10 @@ function fillGaps(segs: Seg[], parts: Part[], duration: number) {
     if (s === lastSeg) s.owner = "verdict";
     else s.owner = spare.shift() ?? "voz:frase";
   }
-  // si la voz acaba nombrando algo y aún queda sitio, el veredicto cierra en ese hueco
-  if (lastSeg.owner !== "verdict" && duration - lastSeg.a >= 2 * MIN + 1.5)
-    segs.push({ owner: "verdict", a: duration - MIN, b: duration, text: "" });
+  // si la voz acaba nombrando algo y tras su última palabra (`spoken`) aún queda sitio, el veredicto cierra en ese hueco
+  const from = Math.max(spoken + 0.2, lastSeg.a + MIN);
+  if (lastSeg.owner !== "verdict" && duration - from >= MIN)
+    segs.push({ owner: "verdict", a: from, b: duration, text: "" });
   segs.forEach((s, k) => (s.b = segs[k + 1]?.a ?? duration));
   // un cierre largo sin balance visto: balance y, después, veredicto
   const end = segs.at(-1)!;
@@ -155,7 +166,7 @@ export function voiceDirect(
   const own = owners(ph, d, parts);
   if (!own.some((x) => x && x !== "hook")) return undefined;
   const segs = absorb(runs(ph, own, o.duration), (s) => !s.owner && s.b - s.a < CARD);
-  fillGaps(segs, parts, o.duration);
+  fillGaps(segs, parts, o.duration, o.spokenEnd ?? Math.max(...ph.map((p) => p.end)));
   const final = absorb(segs, (s) => s.b - s.a < MIN);
   const max = o.maxScene ?? 9.5;
   const seen = new Set<string>();

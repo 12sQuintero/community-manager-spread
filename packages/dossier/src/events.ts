@@ -122,6 +122,8 @@ export interface EventReaction {
   source: string;
   url: string;
   excerpt: string;
+  /** La sesión se movió dentro de lo normal para esta serie: es una coincidencia de fechas, no una reacción. */
+  quiet?: boolean;
 }
 export interface Comparison {
   title: string;
@@ -148,6 +150,17 @@ export function reactionAt(s: SeriesFull, date: string) {
   };
 }
 
+/** Por debajo de estas veces el movimiento diario habitual de la serie, una sesión es «normal»: no se presenta como reacción a nada. */
+const QUIET = 2;
+/** Movimiento diario habitual: la mediana de las variaciones absolutas (%) entre cierres consecutivos. */
+export function usualMove(s: Pick<SeriesFull, "closes">): number {
+  const moves = s.closes
+    .slice(1)
+    .map((c, k) => Math.abs(pct(s.closes[k]!, c)))
+    .sort((a, b) => a - b);
+  return moves.length ? moves[Math.floor(moves.length / 2)]! : 0;
+}
+
 export function buildComparison(
   s: SeriesFull,
   dates: EventDate[],
@@ -155,6 +168,7 @@ export function buildComparison(
 ): { comparison?: Comparison; warnings: string[] } {
   const warnings: string[] = [];
   const rows: EventReaction[] = [];
+  const usual = usualMove(s);
   for (const e of dates) {
     if (!e.date || e.confidence === "ninguna") {
       warnings.push(`${e.label}: ${e.note ?? "sin fecha"}.`);
@@ -174,6 +188,7 @@ export function buildComparison(
       label: e.label,
       date: e.date,
       ...r,
+      ...(Math.abs(r.dayPct) < QUIET * usual ? { quiet: true } : {}),
       confidence: e.confidence === "alta" ? "alta" : "media",
       source: e.source ?? "",
       url: e.url ?? "",
@@ -183,7 +198,10 @@ export function buildComparison(
   if (!rows.length) return { warnings };
   rows.sort((a, b) => a.date.localeCompare(b.date));
   const summary = rows
-    .map((r) => `${r.label}: ${signedPct(r.dayPct, 1)} en la sesión del ${shortDate(r.sessionDate)}`)
+    .map(
+      (r) =>
+        `${r.label}: ${signedPct(r.dayPct, 1)} en la sesión del ${shortDate(r.sessionDate)}${r.quiet ? " (un movimiento normal para un día)" : ""}`
+    )
     .join("; ");
   return {
     comparison: {

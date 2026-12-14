@@ -15,6 +15,9 @@ import { circ, grad } from "../../composition/paint.js";
 import { dossierScenes } from "../../../dossier-plan.js";
 import type { NativeBuildOut } from "./index.js";
 
+/** Segundos que se añaden al final para el veredicto cuando la voz no le deja hueco. */
+const VERDICT_ROOM = 3;
+
 /** Plan del formato de bolsa: fondo marino con halo dorado, escenas del dossier, subtítulos, pie y barra de progreso dorada. */
 export function buildDossierNativePlan(
   i: BuildProjectInput,
@@ -27,7 +30,7 @@ export function buildDossierNativePlan(
       ? pickPalette(i.direction.palette, "economy", false)
       : PALETTES.pantone; // formato de bolsa: colores del año de Pantone (ver design.ts)
   const mood = pickMood(i.direction?.mood, "economy", 0);
-  const duration = r3(i.audioDurationSec + 1);
+  let duration = r3(i.audioDurationSec + 1);
   const root: N = { k: "group", x: 0, y: 0, w: width, h: height, kids: [] };
   const K = root.kids!;
   K.push({
@@ -43,16 +46,24 @@ export function buildDossierNativePlan(
   });
   // los trozos de la narración (con su momento) alimentan al director de bolsa: ninguna escena se queda quieta más de ≈ 8,5 s
   const { chunks } = alignCaptions(i.script, i.cues ?? [], i.audioDurationSec, 70);
-  const { scenes, times } = dossierScenes(i.dossier!, {
-    W: width,
-    H: height,
-    duration,
-    pal,
-    brand: i.brand,
-    script: i.script,
-    concepts: i.concepts,
-    phrases: chunks.map((c) => ({ start: c.start, end: r3(c.start + c.duration), text: c.text }))
-  });
+  const direct = (total: number) =>
+    dossierScenes(i.dossier!, {
+      W: width,
+      H: height,
+      duration: total,
+      pal,
+      brand: i.brand,
+      script: i.script,
+      concepts: i.concepts,
+      spokenEnd: Math.min(i.cues?.at(-1)?.end ?? i.audioDurationSec, i.audioDurationSec),
+      phrases: chunks.map((c) => ({ start: c.start, end: r3(c.start + c.duration), text: c.text }))
+    });
+  let { scenes, times } = direct(duration);
+  // si la voz nombra valores hasta el final no queda sitio para el veredicto: el vídeo se alarga lo justo para que cierre
+  if (!times.some((t) => t.name === "verdict")) {
+    duration = r3(duration + VERDICT_ROOM);
+    ({ scenes, times } = direct(duration));
+  }
   // el gancho arranca bajo la portada (que se ve hasta ~3 s): el primer fotograma es el titular solo,
   // sin cifras ni subtítulos encima; al despejarse la portada el gancho ya está formado
   const firstScene = scenes[0];

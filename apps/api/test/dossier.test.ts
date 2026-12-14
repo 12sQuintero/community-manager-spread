@@ -315,6 +315,7 @@ describe.skipIf(!DB)("tema → dossier", () => {
         title: "Bolsa española y elecciones: 2026 frente a 2023",
         queries: ["IBEX 35 elecciones generales 2026", "IBEX 35 elecciones generales 2023 reacción bolsa"],
         instruments: ["IBEX 35"],
+        assets: [],
         events: [
           { label: "Elecciones generales 2023", query: "fecha elecciones generales España 2023", year: 2023 },
           { label: "Elecciones generales 2026", query: "fecha elecciones generales España 2026", year: 2026 }
@@ -341,12 +342,14 @@ describe.skipIf(!DB)("tema → dossier", () => {
       expect(r.statusCode, r.body).toBeLessThan(300);
       ids.push(r.json().id);
       const art = (await pool.query("SELECT content FROM articles WHERE id=$1", [r.json().id])).rows[0];
-      expect(art.content).toContain("Reacción de IBEX 35");
+      expect(art.content).toContain("Movimiento de IBEX 35");
       expect(art.content).toMatch(/^INFORME VERIFICADO/);
       expect(art.content).toContain(
         "CONTEXTO DE LAS NOTICIAS (solo para entender el porqué; NO uses cifras ni fechas de esta parte"
       );
-      expect(art.content.indexOf("Reacción de IBEX 35")).toBeLessThan(art.content.indexOf("CONTEXTO DE LAS NOTICIAS"));
+      expect(art.content.indexOf("Movimiento de IBEX 35")).toBeLessThan(
+        art.content.indexOf("CONTEXTO DE LAS NOTICIAS")
+      );
       expect(art.content).toContain("Elecciones generales 2023");
       // el modelo local no está disponible: se sigue con reglas y se explica
       dossierDeps.planner = async () => ({ error: "Ollama no responde" });

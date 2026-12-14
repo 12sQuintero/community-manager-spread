@@ -9,7 +9,15 @@ export * from "./companies.js";
 export { crossCheckLast, relDiff, twelveSymbol, type CrossResult } from "./crosscheck.js";
 import { crossCheckLast } from "./crosscheck.js";
 import { fold as strip, escapeRegExp as esc } from "@cms/domain/text";
-export { companyMentions, lookupInstrument, matchQuote, normName, type YahooQuote } from "./lookup.js";
+export {
+  companyMentions,
+  lookupAsset,
+  lookupInstrument,
+  matchAsset,
+  matchQuote,
+  normName,
+  type YahooQuote
+} from "./lookup.js";
 
 /** Serie de precios real lista para dibujar (la consume @cms/renderer; no depende de él). */
 export interface MarketChart {

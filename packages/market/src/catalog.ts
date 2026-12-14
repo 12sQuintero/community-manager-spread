@@ -157,6 +157,30 @@ export const INSTRUMENTS: Instrument[] = [
     proxy: "ETF USO",
     mark: { icon: "oil" }
   },
+  // Cereales: futuros de Chicago (CBOT) en Yahoo Finance, en centavos de dólar por bushel. Son el precio de referencia mundial, no el de
+  // París (Euronext, euros por tonelada) que suelen citar las noticias europeas: por eso el nombre dice «Chicago»
+  {
+    id: "WHEAT",
+    ticker: "ZW",
+    name: "Trigo (Chicago)",
+    kind: "commodity",
+    provider: "yahoo",
+    symbol: "ZW=F",
+    currency: "USX",
+    aliases: ["trigo", "wheat"],
+    mark: { icon: "wheat" }
+  },
+  {
+    id: "CORN",
+    ticker: "ZC",
+    name: "Maíz (Chicago)",
+    kind: "commodity",
+    provider: "yahoo",
+    symbol: "ZC=F",
+    currency: "USX",
+    aliases: ["maiz", "corn"],
+    mark: { icon: "wheat" }
+  },
   {
     id: "EURUSD",
     ticker: "EUR/USD",

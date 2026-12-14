@@ -43,7 +43,16 @@ export interface DossierIn {
     title: string;
     ticker: string;
     name: string;
-    rows: { label: string; date: string; sessionDate: string; dayPct: number; weekPct?: number; monthPct?: number }[];
+    rows: {
+      label: string;
+      date: string;
+      sessionDate: string;
+      dayPct: number;
+      weekPct?: number;
+      monthPct?: number;
+      /** Movimiento normal para un día: coincidencia de fechas, no reacción. */
+      quiet?: boolean;
+    }[];
   };
   ranking?: {
     title: string;
@@ -69,6 +78,8 @@ export interface DossierSceneOpts {
   concepts?: string[];
   /** Guion: si nombra un patrón de velas (colgado, martillo, estrella fugaz, doji) el director añade su escena de velas (hasta 2 conceptos). */
   script?: string;
+  /** Cuándo acaba de hablar la voz (s). Los subtítulos se quedan un poco más: sin esto se toma el final del último. */
+  spokenEnd?: number;
   /** Duración máxima de una escena sin cambio visual (s). Por defecto 9,5. */
   maxScene?: number;
 }

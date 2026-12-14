@@ -50,6 +50,8 @@ export const numFmt = (v: number, dec = 2) =>
     useGrouping: "always"
   } as Intl.NumberFormatOptions).format(v);
 
-export const cur = (c: string) => (c === "USD" ? "$" : c === "EUR" ? "€" : c);
+/** Símbolo de la moneda; «USX» (Yahoo) son centavos de dólar por bushel (cereales de Chicago). */
+const SYMBOLS: Record<string, string> = { USD: "$", EUR: "€", USX: "¢/bu" };
+export const cur = (c: string) => SYMBOLS[c] ?? c;
 
 export const sgn = (n: number, d = 0) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${numFmt(Math.abs(n), d)}%`;

@@ -115,12 +115,15 @@ export function eventsScene(d: DossierIn, o: DossierSceneOpts, a: number, b: num
   const { W, H, pal } = o;
   const cmp = d.comparison!;
   const g = sceneGroup(W, H, a, b);
-  const k0 = text(W / 2, H * 0.12, "ASÍ REACCIONÓ", 38, 800, pal.a, { ls: 0.14 });
+  const rows = cmp.rows.slice(0, 4);
+  // «así reaccionó» solo si algún movimiento destaca: con días normales es lo que hizo el índice ese día, sin sugerir causa
+  const k0 = text(W / 2, H * 0.12, rows.every((r) => r.quiet) ? "ESE DÍA EN BOLSA" : "ASÍ REACCIONÓ", 38, 800, pal.a, {
+    ls: 0.14
+  });
   const t0 = text(W / 2, H * 0.12 + 58, cmp.name.toUpperCase(), 78, 900, "#ffffff", { tw: W - 120 });
   enter(k0, a + 0.1);
   enter(t0, a + 0.25);
   g.kids!.push(k0, t0);
-  const rows = cmp.rows.slice(0, 4);
   const top = H * 0.27;
   const rh = Math.min(330, (H * 0.58) / Math.max(1, rows.length));
   rows.forEach((r, k) => {
@@ -136,11 +139,22 @@ export function eventsScene(d: DossierIn, o: DossierSceneOpts, a: number, b: num
       st: { fill: "rgba(10,18,40,.92)", rad: 22, sh: [{ dx: 0, dy: 12, b: 30, c: "rgba(0,0,0,.4)" }] }
     });
     card.kids!.push({ k: "rect", x: 0, y: 0, w: 12, h: rh, st: { fill: col } });
-    card.kids!.push(text(48, 28, r.label, 40, 800, "#ffffff", { ha: "left", tw: W - 260 }));
+    // un rótulo largo ocupa dos líneas (≈ 0,52 em por letra): la fecha y la cifra bajan con él en vez de quedar debajo
+    const extraLines = Math.min(1, Math.ceil((r.label.length * 40 * 0.52) / (W - 260)) - 1);
+    const drop = extraLines * 48;
+    card.kids!.push(text(48, 28, r.label, 40, 800, "#ffffff", { ha: "left", tw: W - 260, lh: 1.2 }));
     card.kids!.push(
-      text(48, 28 + 52, `sesión del ${dmy(r.sessionDate)}`, 28, 600, pal.dim, { ha: "left", tw: W - 260 })
+      text(
+        48,
+        28 + 52 + drop,
+        `sesión del ${dmy(r.sessionDate)}${r.quiet ? " · movimiento normal para un día" : ""}`,
+        28,
+        600,
+        pal.dim,
+        { ha: "left", tw: W - 260 }
+      )
     );
-    const big = text((W - 120) / 2, rh * 0.3, sgn(r.dayPct, 1), rh > 250 ? 128 : 100, 900, col, {
+    const big = text((W - 120) / 2, rh * 0.3 + drop, sgn(r.dayPct, 1), rh > 250 && !drop ? 128 : 100, 900, col, {
       tsh: { dx: 0, dy: 0, b: 40, c: `${col}77` }
     });
     card.kids!.push(big);

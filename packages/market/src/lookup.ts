@@ -80,6 +80,88 @@ export async function lookupInstrument(
   }
 }
 
+/** Tipos de activo de Yahoo que se pueden graficar y cómo los llamamos. */
+const KIND: Record<string, Instrument["kind"]> = {
+  FUTURE: "commodity",
+  INDEX: "index",
+  CURRENCY: "fx",
+  CRYPTOCURRENCY: "crypto",
+  ETF: "commodity",
+  EQUITY: "stock"
+};
+/** Símbolos de Yahoo de cualquier tipo: futuros («ZW=F»), índices («^GDAXI»), divisas («EURUSD=X»), cripto («BTC-USD»). */
+const ANY_SYMBOL = /^[\^A-Z0-9][A-Z0-9.=^-]{0,14}$/;
+
+/** Orden de preferencia: contrato o índice de referencia (0), fondos y divisas (1), acciones (2). */
+function rank(q: YahooQuote): number {
+  if (/=F$|^\^/.test(q.symbol!) || q.quoteType === "CRYPTOCURRENCY") return 0;
+  return q.quoteType === "EQUITY" ? 2 : 1;
+}
+
+/**
+ * El activo que corresponde a un nombre de mercado («wheat», «copper», «DAX», «bitcoin»): el primer resultado graficable cuyo nombre
+ * contiene TODAS las palabras buscadas como palabras completas. Prefiere el contrato o índice de referencia (futuro continuo «=F», índice
+ * «^», cripto) a una acción que solo lleve la palabra en su razón social («Southern Copper»). Si hay dudas, undefined.
+ */
+export function matchAsset(market: string, quotes: YahooQuote[]): YahooQuote | undefined {
+  const want = normName(market)
+    .split(" ")
+    .filter((w) => w.length >= 3);
+  if (!want.length) return undefined;
+  const ok = quotes.filter((q) => {
+    if (!q.symbol || !ANY_SYMBOL.test(q.symbol) || !KIND[q.quoteType ?? ""]) return false;
+    const words = new Set(normName(`${q.longname ?? ""} ${q.shortname ?? ""}`).split(" "));
+    return want.every((w) => words.has(w));
+  });
+  return ok.sort((a, b) => rank(a) - rank(b))[0];
+}
+
+/**
+ * Busca CUALQUIER activo (materia prima, índice, divisa, cripto, fondo o acción) por su nombre de mercado en inglés y lo devuelve con el
+ * nombre con el que lo citan las noticias (`name`, que pasa a ser su alias: solo se graficará si las noticias lo nombran). Lo usa el plan
+ * del modelo local para temas fuera del catálogo; la serie y sus cifras salen siempre de la API.
+ */
+export async function lookupAsset(
+  a: { name: string; market: string },
+  o: { fetch?: typeof fetch; log?: (m: string) => void } = {}
+): Promise<Instrument | undefined> {
+  const f = o.fetch ?? fetch;
+  try {
+    const surl = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(a.market)}&quotesCount=8&newsCount=0`;
+    const res = await tracked(surl, () =>
+      f(surl, {
+        headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; media-factory)" },
+        signal: AbortSignal.timeout(10_000)
+      })
+    );
+    if (!res.ok) throw new Error(`Yahoo Finance respondió HTTP ${res.status}`);
+    const j = (await res.json()) as { quotes?: YahooQuote[] };
+    const q = matchAsset(a.market, Array.isArray(j.quotes) ? j.quotes : []);
+    if (!q) return undefined;
+    const symbol = q.symbol!;
+    const ticker = symbol
+      .replace(/=[FX]$|^\^/g, "")
+      .split(".")[0]!
+      .slice(0, 12);
+    const where = (q.exchDisp ?? "").trim();
+    return {
+      id: symbol,
+      ticker,
+      name: `${titleCase(a.name)}${where ? ` (${where})` : ""}`.slice(0, 60),
+      kind: KIND[q.quoteType!]!,
+      provider: "yahoo",
+      symbol,
+      currency: "USD", // se corrige con la moneda real de la serie
+      aliases: [normName(a.name)],
+      ...(q.quoteType === "ETF" ? { proxy: `ETF ${ticker}` } : {}),
+      mark: { glyph: ticker.slice(0, 4) }
+    };
+  } catch (e) {
+    o.log?.(`búsqueda de «${a.market}» omitida: ${(e as Error).message}`);
+    return undefined;
+  }
+}
+
 const BOLSA =
   /(?<![a-z])(?:bolsa|bursatil\w*|acciones|cotiza\w*|ibex|nasdaq|wall street|dow jones|s&p|mercado de valores|\bibex ?35)/;
 const MOVE =
