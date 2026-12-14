@@ -138,7 +138,13 @@ export async function synthesizeParallel(o: ParallelOptions): Promise<Synthesize
         : "none";
     const cues =
       source === "none" ? [] : mergeCues(results.map((r, i) => ({ cues: r.cues, durationSec: durations[i]! })));
-    return { cues, source, parts: texts.length };
+    // «qwen» solo si todas las partes salieron de Qwen; si alguna cayó a Edge, «edge» (para avisar en el registro)
+    const engine = results.every((r) => r.engine === "qwen")
+      ? ("qwen" as const)
+      : results.some((r) => r.engine)
+        ? ("edge" as const)
+        : undefined;
+    return { cues, source, parts: texts.length, ...(engine ? { engine } : {}) };
   } catch {
     return single(); // cualquier fallo de las partes: vuelve a una sola petición
   } finally {

@@ -74,6 +74,8 @@ x-app: &app
     WEBGL_CAPTURE_WIDTH: ${WEBGL_CAPTURE_WIDTH:-720}   # WebGL: ancho del 3D al grabar (540 = −6 % de tiempo, menos nítido)
     REJECTED_RETENTION_DAYS: ${REJECTED_RETENTION_DAYS:-0}   # vídeos rechazados: se borran del todo tras N días (0 = solo a mano)
     PARALLAX_DEFAULT: ${PARALLAX_DEFAULT:-false}
+    TTS_PROVIDER: ${TTS_PROVIDER:-qwen}                  # Qwen3-TTS local (Rayan y Serena); si no responde, Edge TTS
+    QWEN_TTS_URL: ${QWEN_TTS_URL:-http://host.docker.internal:8096}   # servicio de voz del equipo (packages/tts/py/qwen_tts_server.py)
     TTS_VOICE: ${TTS_VOICE:-}
     TTS_RATE: ${TTS_RATE:-+17%}
     TTS_PITCH: ${TTS_PITCH:-+0Hz}

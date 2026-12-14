@@ -9,7 +9,9 @@ El código de este repositorio es MIT (ver `LICENSE`). Incluye o usa lo siguient
 | **Noto Emoji** (Google) | Ilustraciones a color opcionales (217 SVG), en `packages/icons/assets/noto/` | Apache-2.0 — texto en `packages/icons/LICENSE-NOTO-EMOJI.txt` |
 | **HyperFrames** (HeyGen) | Renderizado de los vídeos (dependencia npm, versión fijada) | Apache-2.0 |
 | **GSAP** (GreenSock) | Animaciones. Es una dependencia npm que se copia a cada proyecto de render temporal; **no** se redistribuye en este repositorio | Licencia «Standard no charge» de GreenSock (https://gsap.com/standard-license) — **no es MIT**. Léela antes de usar el proyecto comercialmente o de redistribuirlo |
-| **Edge TTS** | Locución (se instala aparte con `pip`; no se redistribuye aquí) | LGPL-3.0-only y MIT; usa el servicio online de Microsoft |
+| **Qwen3-TTS** (Alibaba Qwen) y **faster-qwen3-tts** | Locución local principal (servicio `packages/tts/py/qwen_tts_server.py`; modelos y paquetes se instalan aparte, no se redistribuyen aquí) | Modelos y `qwen-tts`: Apache-2.0 · `faster-qwen3-tts`: MIT |
+| **stable-ts** y **Whisper** (OpenAI) | Tiempos por palabra de la voz de Qwen (alineación forzada; se instalan aparte con `pip`) | MIT |
+| **Edge TTS** | Locución de respaldo (se instala aparte con `pip`; no se redistribuye aquí) | LGPL-3.0-only y MIT; usa el servicio online de Microsoft |
 | **Openverse** | Búsqueda de fotos libres (servicio externo) | Cada imagen tiene su propia licencia (por defecto solo CC0 y dominio público); se guarda en `article_visuals` |
 | **stack-diagram** (caru-ini) | Habilidad de Claude Code para dibujar diagramas del stack, en `.claude/skills/stack-diagram/` (copia del commit `7165b89`). No forma parte de la aplicación | MIT — `.claude/skills/stack-diagram/LICENSE`; fuentes Geist y JetBrains Mono, SIL OFL 1.1 (`assets/fonts/OFL-*.txt`) |
 | **flag-icons** | Banderas oficiales de países en el panel de empresas (dependencia npm) | MIT |

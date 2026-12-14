@@ -14,7 +14,11 @@ const RUN = `${Date.now()}`;
 
 describe("contrato de la decisión", () => {
   const base = { decision: "approve", decidedBy: "t" };
-  it("acepta solo «elvira» o «alvaro» como voz; el resto y los campos extra se rechazan", () => {
+  it("acepta «rayan», «serena», «duo» (y las antiguas «elvira»/«alvaro») como voz; el resto y los campos extra se rechazan", () => {
+    expect(ReviewDecision.safeParse({ ...base, voice: "rayan" }).success).toBe(true);
+    expect(ReviewDecision.safeParse({ ...base, voice: "serena" }).success).toBe(true);
+    expect(ReviewDecision.safeParse({ ...base, voice: "duo" }).success).toBe(true);
+    expect(ReviewDecision.safeParse({ ...base, voice: "qwen:rayan" }).success).toBe(false);
     expect(ReviewDecision.safeParse({ ...base, voice: "elvira" }).success).toBe(true);
     expect(ReviewDecision.safeParse({ ...base, voice: "alvaro" }).success).toBe(true);
     expect(ReviewDecision.safeParse(base).success).toBe(true);

@@ -1396,7 +1396,7 @@ describe.skipIf(!DB)("pipeline e2e (postgres real)", { timeout: REAL_RENDER ? 24
     expect(rev.decided_by).toBe("n8n");
   });
 
-  it("la voz elegida al aprobar el guion llega a la síntesis (elvira/alvaro); sin elegir se usa la de configuración", async () => {
+  it("la voz elegida al aprobar el guion llega a la síntesis (rayan/serena, y las antiguas alvaro/elvira); sin elegir, Rayan", async () => {
     const voices: (string | undefined)[] = [];
     const d2: Deps = {
       ...deps,
@@ -1405,7 +1405,7 @@ describe.skipIf(!DB)("pipeline e2e (postgres real)", { timeout: REAL_RENDER ? 24
         return deps.tts(o);
       }
     };
-    const render = async (externalId: string, voice?: "elvira" | "alvaro") => {
+    const render = async (externalId: string, voice?: "rayan" | "serena" | "elvira" | "alvaro") => {
       const vid = (await receiveArticle(pool, { ...ARTICLE, externalId })).id;
       await drain("editorial", (_x, p) => editorialHandler(d2, p));
       await decideReview(pool, vid, "approve", "t", voice);
@@ -1413,15 +1413,17 @@ describe.skipIf(!DB)("pipeline e2e (postgres real)", { timeout: REAL_RENDER ? 24
       expect((await status(vid)).status).toBe("AWAITING_VIDEO_REVIEW");
       return vid;
     };
-    const a = await render("voz-alvaro", "alvaro");
-    const b = await render("voz-elvira", "elvira");
-    const c = await render("voz-ninguna");
-    expect(voices.slice(-3)).toEqual(["es-ES-AlvaroNeural", "es-ES-ElviraNeural", expect.stringMatching(/^es-ES-/)]);
+    const a = await render("voz-rayan", "rayan");
+    const b = await render("voz-serena", "serena");
+    const c = await render("voz-alvaro", "alvaro");
+    const e = await render("voz-elvira", "elvira");
+    const f = await render("voz-ninguna");
+    expect(voices.slice(-5)).toEqual(["qwen:rayan", "qwen:serena", "qwen:rayan", "qwen:serena", "qwen:rayan"]);
     // queda registrada con el vídeo (el log del render la refleja)
-    expect(JSON.stringify(logs)).toContain("es-ES-AlvaroNeural");
-    expect([a, b, c].every(Boolean)).toBe(true);
+    expect(JSON.stringify(logs)).toContain("qwen:rayan");
+    expect([a, b, c, e, f].every(Boolean)).toBe(true);
   });
-  it("voz dúo: pide Álvaro y Elvira, y avisa si la síntesis acabó en una sola parte (una sola voz)", async () => {
+  it("voz dúo: pide Rayan y Serena, y avisa si la síntesis acabó en una sola parte (una sola voz)", async () => {
     const asked: (string[] | undefined)[] = [];
     const mk = (parts: number): Deps => ({
       ...deps,
@@ -1441,7 +1443,7 @@ describe.skipIf(!DB)("pipeline e2e (postgres real)", { timeout: REAL_RENDER ? 24
     };
     expect(await run("duo-ok", 3)).not.toContain("duoFallback");
     expect(await run("duo-una", 1)).toContain('"duoFallback":true');
-    expect(asked.at(-1)).toEqual(["es-ES-AlvaroNeural", "es-ES-ElviraNeural"]);
+    expect(asked.at(-1)).toEqual(["qwen:rayan", "qwen:serena"]);
   });
   it("métricas de audiencia: el recolector mide cada publicación, no repite antes de 6 h y guarda el error sin parar", async () => {
     const curve = [

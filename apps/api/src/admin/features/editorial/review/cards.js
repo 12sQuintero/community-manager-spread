@@ -49,7 +49,7 @@ export const scriptCard = (RV, it) => {
       el(
         "div",
         { class: "row", role: "radiogroup", "aria-label": "Voz de la narración" },
-        ["alvaro", "elvira", "duo"].map((v) =>
+        ["rayan", "serena", "duo"].map((v) =>
           el(
             "label",
             { class: "chip" },
@@ -62,11 +62,11 @@ export const scriptCard = (RV, it) => {
                 RV.S.draft.voice = v;
               }
             }),
-            v === "elvira"
-              ? "Elvira (femenina, secundaria)"
+            v === "serena"
+              ? "Serena (femenina, secundaria)"
               : v === "duo"
-                ? "Álvaro y Elvira (se intercalan)"
-                : "Álvaro (masculina, predeterminada)"
+                ? "Rayan y Serena (se intercalan)"
+                : "Rayan (masculina, predeterminada)"
           )
         )
       ),

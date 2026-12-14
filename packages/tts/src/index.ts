@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
+import { EDGE_EQUIVALENT, isQwenVoice, qwenSpeaks, synthesizeQwen } from "./qwen.js";
 
 const run = promisify(execFile);
 const VOICE = /^[a-z]{2,3}-[A-Za-z]{2,4}(-[A-Za-z0-9]+)?-[A-Za-z0-9]+Neural$/;
@@ -32,7 +33,7 @@ export function defaultVoice(language: string | null | undefined): string {
 
 export function pickVoice(language: string | null | undefined, override = ""): string {
   const v = override || DEFAULT_VOICES[(language ?? "es").slice(0, 2).toLowerCase()] || DEFAULT_VOICES.es!;
-  if (!VOICE.test(v)) throw new Error(`Voz no válida: ${v}`);
+  if (!VOICE.test(v) && !isQwenVoice(v)) throw new Error(`Voz no válida: ${v}`);
   return v;
 }
 
@@ -77,6 +78,8 @@ export function parseSubtitles(text: string): Cue[] {
 export interface SynthesizeResult {
   cues: Cue[];
   source: "words" | "sentences" | "none";
+  /** Motor que generó el audio: «qwen» (local) o «edge» (también cuando Qwen falló y se usó Edge en su lugar). */
+  engine?: "qwen" | "edge";
 }
 
 const HELPER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../py/edge_tts_words.py");
@@ -145,15 +148,33 @@ export interface SynthesizeOptions {
   pitch?: string;
   /** Si la voz elegida falla (p. ej. una voz que Microsoft retiró), se repite una vez con esta. */
   fallbackVoice?: string;
+  /** Servicio local de Qwen3-TTS (voces «qwen:…»). Sin él, las voces de Qwen se sustituyen por su equivalente de Edge. */
+  qwenUrl?: string;
+  /** Idioma del texto (es, en…): Qwen lo necesita; si no lo habla, se usa Edge. */
+  language?: string;
 }
 
-/** Edge TTS. Aviso: el texto se envía al servicio online de Microsoft (no es 100 % local). */
+/**
+ * Voz del guion. Con una voz «qwen:…» se usa el servicio local de Qwen3-TTS (el texto no sale del equipo); si no está configurado, falla
+ * o no habla el idioma, se genera con su equivalente de Edge TTS. Aviso: Edge envía el texto al servicio online de Microsoft.
+ */
 export async function synthesize(o: SynthesizeOptions): Promise<SynthesizeResult> {
+  if (isQwenVoice(o.voice)) {
+    if (o.qwenUrl && qwenSpeaks(o.language)) {
+      try {
+        return { ...(await synthesizeQwen({ ...o, baseUrl: o.qwenUrl })), engine: "qwen" };
+      } catch {
+        /* se continúa con Edge */
+      }
+    }
+    const fb = o.fallbackVoice && VOICE.test(o.fallbackVoice) ? o.fallbackVoice : defaultVoice(o.language);
+    return synthesize({ ...o, voice: EDGE_EQUIVALENT[o.voice] ?? fb });
+  }
   try {
-    return await synthesizeOnce(o);
+    return { ...(await synthesizeOnce(o)), engine: "edge" };
   } catch (e) {
     if (!o.fallbackVoice || o.fallbackVoice === o.voice || !VOICE.test(o.fallbackVoice)) throw e;
-    return synthesizeOnce({ ...o, voice: o.fallbackVoice });
+    return { ...(await synthesizeOnce({ ...o, voice: o.fallbackVoice })), engine: "edge" };
   }
 }
 
@@ -228,3 +249,4 @@ async function synthesizeOnce(o: SynthesizeOptions): Promise<SynthesizeResult> {
   }
 }
 export { splitForTts, mergeCues, synthesizeParallel, type ParallelOptions } from "./parallel.js";
+export { isQwenVoice, qwenSpeaks, synthesizeQwen, EDGE_EQUIVALENT, QWEN_VOICE } from "./qwen.js";

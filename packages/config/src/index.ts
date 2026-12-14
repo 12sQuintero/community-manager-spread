@@ -53,7 +53,10 @@ const Schema = z
           .filter(Boolean)
       )
       .pipe(z.array(z.enum(["cc0", "pdm", "by"]))),
-    TTS_PROVIDER: z.literal("edge").default("edge"),
+    /** Motor de voz: «qwen» = Qwen3-TTS local (Rayan y Serena; si el servicio no responde, Edge TTS); «edge» = solo Edge TTS. */
+    TTS_PROVIDER: z.enum(["qwen", "edge"]).default("qwen"),
+    /** Servicio local de Qwen3-TTS (packages/tts/py/qwen_tts_server.py). En Docker: http://host.docker.internal:8096. */
+    QWEN_TTS_URL: z.string().url().default("http://127.0.0.1:8096"),
     TTS_COMMAND: z.string().default("edge-tts"),
     /** Pedir tiempos por palabra a Edge TTS (subtítulos con palabra activa). Necesita Python con edge_tts; si no, se usan los de frase. */
     TTS_WORDS: z

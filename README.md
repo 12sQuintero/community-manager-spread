@@ -285,6 +285,26 @@ aprobar guiones y vídeos (con reproductor), ver publicaciones, reintentar o rec
 
 Feeds RSS → vídeos automáticos con n8n (Docker propio o tu n8n existente): [docs/n8n.md](docs/n8n.md). Catálogo de feeds: [docs/FEEDS.md](docs/FEEDS.md).
 
+## 🎙️ Voz local con Qwen3-TTS
+
+El motor de voz principal (`TTS_PROVIDER=qwen`) es [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS), que se ejecuta en tu propio
+equipo con GPU, así que el guion no sale de él. Las voces del canal son **Rayan** (masculina, la predeterminada) y **Serena**
+(femenina), y el **dúo** intercala las dos frase a frase. Si el servicio no responde, o el idioma no lo admite (por ejemplo, el
+catalán), la narración se genera con Edge TTS: Álvaro en lugar de Rayan y Elvira en lugar de Serena.
+
+- **Servicio**: [`packages/tts/py/qwen_tts_server.py`](packages/tts/py/qwen_tts_server.py). Corre fuera de Docker, como el modelo
+  de lenguaje local, y escucha en `127.0.0.1:8096`. Los contenedores lo llaman en `http://host.docker.internal:8096` (`QWEN_TTS_URL`).
+  Devuelve el MP3 y el tiempo de cada palabra, calculado por alineación forzada con Whisper, para que los subtítulos marquen la palabra activa.
+- **Instalación** (Python 3.12, en un entorno propio):
+  - `pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128`
+  - `pip install "faster-qwen3-tts==0.5.4" "transformers==5.15.1" stable-ts fastapi uvicorn soundfile`
+  - Necesitas también ffmpeg.
+  - Con transformers más reciente, el modelo no carga.
+- **Voces**: se definen en un JSON aparte, fuera del repositorio, porque pueden ser clones de voces reales. El formato se explica al
+  principio del servicio. Clona solo voces con permiso de su dueño.
+- **Coste**: ≈ 5 GB de VRAM con el modelo de 1.7B (y ≈ 1 GB más para la alineación). Genera unas 2 veces más rápido que el tiempo real
+  (≈ 25 s por minuto de voz) con `faster-qwen3-tts`; la biblioteca oficial sola es ≈ 10 veces más lenta.
+
 ## 🩺 Problemas frecuentes
 
 - **`Configuración inválida: API_KEY ... received undefined`** o **«No se encontró .env»**: falta crear el `.env`.
