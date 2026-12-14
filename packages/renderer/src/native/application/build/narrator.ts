@@ -2,6 +2,7 @@
 import { R } from "../../domain/plan.js";
 import type { N } from "../../domain/plan.js";
 import { narratorMark } from "../../composition/narrator-mark.js";
+import { impactFx } from "../../composition/fx.js";
 import { anim } from "../../../motion.js";
 import type { BuildProjectInput } from "../../../project.js";
 import type { resolveContext } from "./context.js";
@@ -52,6 +53,10 @@ export function paintPuppet(i: BuildProjectInput, c: PuppetCtx): boolean {
     anim(n, { opacity: 0 }, { opacity: 1, duration: 0 }, handoff);
   }
   K.push(n);
+  // golpe de luz (WebGL) justo cuando el «?» grande aterriza y releva al narrador; `viral.punch: false` lo quita
+  const spot = puppetSpot(i, c)!;
+  if (handoff && i.viral?.punch !== false)
+    K.push(impactFx({ cx: spot.x, cy: spot.y - spot.height / 2, size: spot.height * 3.4, at: handoff - 0.08 }));
   return true;
 }
 

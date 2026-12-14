@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- Destello de IMPACTO (WebGL 2): anillo de energía con franja cromática, chispas y fogonazo, sobre negro.
+     Se graba una vez a MP4 (tools/webgl-fx/build.cjs) y el motor nativo lo superpone con mezcla «screen»: el negro desaparece.
+     Determinista: window.__render(t) con t en segundos; dura window.__duration. -->
+<meta charset="utf-8" />
+<canvas id="stage" width="540" height="540"></canvas>
+<script>
+  const cv = document.getElementById("stage");
+  const gl = cv.getContext("webgl2", { preserveDrawingBuffer: true, antialias: false });
+  const vs = `#version 300 es
+  in vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
+  const fs = `#version 300 es
+  precision highp float;
+  uniform float T; uniform vec2 R; out vec4 o;
+  float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+  // anillo fino y suave de radio r
+  float ring(float d, float r, float w){ return exp(-pow((d - r) / w, 2.0)); }
+  void main(){
+    vec2 uv = (gl_FragCoord.xy - 0.5 * R) / (0.5 * R.y);
+    float d = length(uv), a = atan(uv.y, uv.x);
+    float t = clamp(T, 0.0, 1.0);
+    float e = 1.0 - pow(1.0 - t, 3.0);            // sale rápido y frena
+    float fade = pow(1.0 - t, 1.6);
+    float r0 = 0.08 + 0.80 * e, w = 0.018 + 0.05 * t;
+    // franja cromática: cada canal, un radio un poco distinto
+    vec3 col = vec3(ring(d, r0 + 0.014, w), ring(d, r0, w), ring(d, r0 - 0.016, w)) * fade * 0.95;
+    col *= vec3(1.0, 0.86, 0.55);
+    // segundo anillo, más lento y tenue
+    col += vec3(0.55, 0.8, 1.0) * ring(d, 0.05 + 0.5 * e, 0.03 + 0.04 * t) * fade * 0.28;
+    // fogonazo central de los primeros instantes
+    col += vec3(1.0, 0.92, 0.75) * exp(-d * d / (0.012 + 0.10 * t)) * pow(1.0 - t, 5.0) * 1.3;
+    // rayos finos
+    float rays = pow(abs(sin(a * 9.0 + hash(floor(a * 9.0 / 3.14159)) * 6.28)), 40.0);
+    col += vec3(1.0, 0.8, 0.5) * rays * exp(-d * 3.2) * pow(1.0 - t, 3.0) * 0.5;
+    // chispas que salen despedidas y se apagan
+    for (int i = 0; i < 34; i++) {
+      float f = float(i);
+      float ang = hash(f) * 6.2831, sp = 0.35 + 0.75 * hash(f + 9.0);
+      vec2 pos = vec2(cos(ang), sin(ang)) * sp * e * 0.95;
+      pos.y -= 0.18 * t * t * hash(f + 3.0);       // caen un poco
+      float sz = 0.006 + 0.010 * hash(f + 5.0);
+      float life = clamp(1.0 - t / (0.55 + 0.45 * hash(f + 7.0)), 0.0, 1.0);
+      col += mix(vec3(1.0, 0.75, 0.35), vec3(0.6, 0.85, 1.0), hash(f + 2.0)) * exp(-dot(uv - pos, uv - pos) / (sz * sz)) * life * 1.1;
+    }
+    // viñeta: nada llega al borde del recuadro (se superpone sin que se note el cuadrado)
+    col *= smoothstep(1.0, 0.78, d);
+    o = vec4(min(col, 1.0), 1.0);
+  }`;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  window.__duration = 1.2;
+  window.__render = (t) => { gl.uniform1f(gl.getUniformLocation(pr, "T"), t / window.__duration);
+    gl.uniform2f(gl.getUniformLocation(pr, "R"), cv.width, cv.height); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish(); };
+  window.__render(0.2);
+</script>

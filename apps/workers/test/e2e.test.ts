@@ -694,7 +694,9 @@ describe.skipIf(!DB)("pipeline e2e (postgres real)", { timeout: REAL_RENDER ? 24
     };
     const b = await toPublish("g-giphy4", broken);
     expect((await status(b)).status).toBe("RENDERED");
-    expect(JSON.stringify(seen)).not.toContain('"k":"gif"');
+    // ningún sticker (el único clip que puede quedar es el destello de marca, que es nuestro: assets/fx)
+    const gifs = JSON.stringify(seen).match(/"k":"gif"[^}]*"path":"[^"]*"/g) ?? [];
+    expect(gifs.every((g) => g.includes("assets/fx/"))).toBe(true);
   });
   it("edición desde el panel: fondos elegidos a mano, texto nuevo y regenerar (sin buscar otra vez)", async () => {
     const downloads: string[] = [];

@@ -122,3 +122,12 @@ Three.js (solo `false` exacto), ahora es la regla 8 del prompt; y el guion de so
 - Modelo local configurado (`OLLAMA_MODEL`). Cuanto más capaz, mejor código: con modelos pequeños la página puede salir en blanco.
 - Para **grabar**, un Chrome: en Docker, construir con `HYPERFRAMES=true` (`docker.env`) y `up -d --build`; fuera de Docker, `CHROME_PATH`.
   Sin él, la vista previa funciona y el botón avisa.
+
+## Efectos de luz WebGL en el motor nativo (no es esta sección)
+
+El motor nativo (Rust) no ejecuta WebGL, pero sí superpone clips. Para dar un golpe de luz en los momentos clave hay efectos escritos
+por nosotros (no por el modelo) como shaders WebGL 2 en `tools/webgl-fx/*.html`, grabados una vez sobre negro a
+`packages/renderer/assets/fx/*.mp4` (`node tools/webgl-fx/build.cjs impact`, con Playwright y ffmpeg) y superpuestos con mezcla
+«screen» (`native/composition/fx.ts`): el negro desaparece y queda solo la luz. Hoy hay uno, **impact** (anillo de energía con franja
+cromática, chispas y fogonazo, 1,2 s), que salta cuando el «?» grande de la portada aterriza y releva al narrador. `VIRAL_PUNCH=false`
+lo quita. Los clips se reproducen a 15 fps.

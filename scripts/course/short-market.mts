@@ -31,8 +31,11 @@ const t = process.env.REUSE
   : await synthesizeParallel({
       text: script,
       outPath: audio,
-      voice: "es-ES-AlvaroNeural",
-      voices: ["es-ES-AlvaroNeural"],
+      // VOICE=qwen:rayan QWEN_TTS_URL=http://127.0.0.1:8096 usa la voz local de Qwen3-TTS (si no responde, su equivalente de Edge)
+      voice: process.env.VOICE ?? "es-ES-AlvaroNeural",
+      voices: [process.env.VOICE ?? "es-ES-AlvaroNeural"],
+      qwenUrl: process.env.QWEN_TTS_URL,
+      language: "es",
       wordTimings: true,
       ffmpeg: "ffmpeg",
       ffprobe: "ffprobe"

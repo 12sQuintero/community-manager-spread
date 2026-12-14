@@ -736,7 +736,8 @@ fn draw_self(p: &Prep, cv: &mut Pixmap, tf: Transform, a: f32, mask: Option<&Mas
             let (pmx, _) = &frames[idx];
             let (sx, sy) = (p.bw / pmx.width() as f32, p.bh / pmx.height() as f32);
             let tt = tf.pre_translate(p.bx, p.by).pre_scale(sx, sy);
-            cv.draw_pixmap(0, 0, pmx.as_ref(), &PixmapPaint { opacity: a.clamp(0.0, 1.0), quality: FilterQuality::Bilinear, ..Default::default() }, tt, mask);
+            // `blend` también en los clips: un efecto grabado sobre negro se superpone con «screen» y el negro desaparece
+            cv.draw_pixmap(0, 0, pmx.as_ref(), &PixmapPaint { opacity: a.clamp(0.0, 1.0), quality: FilterQuality::Bilinear, blend_mode: blend_of(n.s("blend")) }, tt, mask);
             return;
         }
         Extra::Parallax(Some(pd)) => {
