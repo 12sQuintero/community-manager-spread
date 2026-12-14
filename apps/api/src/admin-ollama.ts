@@ -28,9 +28,9 @@ export interface OllamaStatus {
   hasKey?: boolean;
 }
 
-/** Mensaje cuando el servidor rechaza la clave: Strata la renueva y la copia de docker.env/.env queda vieja. */
+/** Mensaje cuando el servidor rechaza la clave: la de docker.env/.env no coincide con la que pide el servidor. */
 const AUTH_HELP =
-  "El servidor del modelo rechazó la clave de API (401/403). Si es Strata, su clave se renueva: ejecuta scripts\\start-system.ps1 (la copia a docker.env y recrea los contenedores) o pega la api_key actual en LLM_API_KEY y recrea con «docker compose up -d».";
+  "El servidor del modelo rechazó la clave de API (401/403). Pega la clave que pide tu servidor (o déjala vacía si no pide ninguna) en LLM_API_KEY de docker.env/.env y recrea los contenedores con scripts\\start-system.ps1 o «docker compose up -d».";
 
 const same = (a: string, b: string) => a === b || a === `${b}:latest` || `${a}:latest` === b;
 
