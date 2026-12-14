@@ -37,7 +37,13 @@ describe("qwen3-tts local", () => {
         })
       );
     }) as unknown as typeof fetch;
-    const r = await synthesizeQwen({ text: "Hola mundo", outPath: out, voice: "qwen:rayan", baseUrl: "http://x/", fetchImpl });
+    const r = await synthesizeQwen({
+      text: "Hola mundo",
+      outPath: out,
+      voice: "qwen:rayan",
+      baseUrl: "http://x/",
+      fetchImpl
+    });
     expect(sent).toMatchObject({ voice: "rayan", language: "es" });
     expect(await readFile(out, "utf8")).toBe("ID3-falso");
     expect(r).toEqual({

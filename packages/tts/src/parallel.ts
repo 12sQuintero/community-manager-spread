@@ -130,24 +130,26 @@ export async function synthesizeParallel(o: ParallelOptions): Promise<Synthesize
     );
     if (o.deps?.concat) await o.deps.concat(files, o.outPath);
     else await concatAudio(o.ffmpeg!, files, o.outPath, dir);
-    const sources = results.map((r) => r.source);
-    const source = sources.every((s) => s === "words")
-      ? "words"
-      : sources.every((s) => s !== "none")
-        ? "sentences"
-        : "none";
+    const source = sourceOf(results);
     const cues =
       source === "none" ? [] : mergeCues(results.map((r, i) => ({ cues: r.cues, durationSec: durations[i]! })));
-    // «qwen» solo si todas las partes salieron de Qwen; si alguna cayó a Edge, «edge» (para avisar en el registro)
-    const engine = results.every((r) => r.engine === "qwen")
-      ? ("qwen" as const)
-      : results.some((r) => r.engine)
-        ? ("edge" as const)
-        : undefined;
+    const engine = engineOf(results);
     return { cues, source, parts: texts.length, ...(engine ? { engine } : {}) };
   } catch {
     return single(); // cualquier fallo de las partes: vuelve a una sola petición
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+/** Tiempos del conjunto: por palabra si todas las partes los traen; por frase si todas traen alguno; si no, ninguno. */
+function sourceOf(results: SynthesizeResult[]): SynthesizeResult["source"] {
+  if (results.every((r) => r.source === "words")) return "words";
+  return results.every((r) => r.source !== "none") ? "sentences" : "none";
+}
+
+/** «qwen» solo si todas las partes salieron de Qwen; si alguna cayó a Edge, «edge» (para avisar en el registro). */
+function engineOf(results: SynthesizeResult[]): "qwen" | "edge" | undefined {
+  if (results.every((r) => r.engine === "qwen")) return "qwen";
+  return results.some((r) => r.engine) ? "edge" : undefined;
 }

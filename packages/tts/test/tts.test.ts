@@ -177,7 +177,7 @@ describe("tts", () => {
             command: fake,
             wordTimings: false
           });
-          expect(r).toEqual({ cues: [], source: "none" });
+          expect(r).toEqual({ cues: [], source: "none", engine: "edge" });
         });
       });
       it("detecta qué Python tiene edge_tts", async () => {
