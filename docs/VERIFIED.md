@@ -3279,3 +3279,10 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Observado:** Chromium 158 local, `CSS.supports("border-shape: inset(0)")` = `true`; capturas de las tres tarjetas con el `app.css` real en tema oscuro y claro: escalones, borde y sombra correctos, texto sin recortar. Pruebas del panel (a11y, UX, arquitectura), convenciones e historias: 67 pasan; lint salida 0; demo regenerada.
 - **Mejora progresiva:** todo va dentro de `@supports (border-shape: inset(0))`; fuera queda la tarjeta de esquinas redondeadas. Según la documentación consultada, solo Chrome/Edge ≥ 147 lo entienden (Firefox y Safari, no).
 - **NOT_RUN:** el aspecto de reserva en Firefox o Safari reales (aquí no hay); el panel completo en un navegador con datos reales; la hoja de fotogramas con `.px-card` solo se comprobó por CSS, no con una captura.
+
+### V-321ω23 · `border-shape` en todas las tarjetas del panel
+
+- **Qué:** el propietario pidió extender las esquinas escalonadas al resto de tarjetas. Dentro del mismo `@supports`, `.card`, `.kpi`, `.plat`, `.cn-card`, `.vm-card` y `.rv-card` comparten el polígono de `.px-card` con un escalón más fino (`--px: 4px`) y su borde neutro; solo `.px-card` y `.vm-card` recortan el contenido (las demás pueden contener desplegables).
+- **Observado:** demo estática regenerada y servida en local, Chromium 158, tema oscuro: recorridas las 13 secciones y miradas las capturas de Panorama, Vídeos y Cuentas: escalones, sombra dura y bordes de aviso (`.attn`) correctos, sin texto recortado. Las `.kpi` pasan a llevar su color en los cuatro lados (antes solo arriba): con `border-shape` el borde se pinta de un solo color. Pruebas del panel, convenciones y demo: 69 pasan; lint salida 0.
+- **Visto de paso (no es de este cambio):** la demo lanza `Cannot read properties of undefined (reading 'used')` en `features/shared/system.js` (`u.mem.used`): a la respuesta simulada del sistema le falta `mem`.
+- **NOT_RUN:** tema claro en las pantallas completas (solo se vio en las tarjetas de «Historias», V-321ω22); las diez secciones restantes solo se recorrieron sin mirar su captura; Firefox y Safari reales; el panel con datos reales.

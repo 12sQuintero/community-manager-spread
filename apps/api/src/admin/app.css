@@ -3824,11 +3824,32 @@ select[aria-label="Ejemplo real con velas de un valor"] {
   padding: 14px 16px;
   margin-bottom: 14px;
 }
+/* las demás tarjetas del panel llevan el mismo escalón, más fino y con su borde neutro; no recortan (pueden contener desplegables) */
 @supports (border-shape: inset(0)) {
+  .card,
+  .kpi,
+  .plat,
+  .cn-card,
+  .vm-card,
+  .rv-card {
+    --px: 4px;
+  }
+  .vm-card {
+    overflow: hidden;
+  }
   .px-card {
     border-radius: 0;
     border-color: var(--a);
     box-shadow: var(--px) var(--px) 0 var(--sh);
+    overflow: hidden;
+  }
+  .card,
+  .kpi,
+  .plat,
+  .cn-card,
+  .vm-card,
+  .rv-card,
+  .px-card {
     border-shape: polygon(
         calc(2 * var(--px)) 0,
         calc(100% - 2 * var(--px)) 0,
@@ -3852,7 +3873,6 @@ select[aria-label="Ejemplo real con velas de un valor"] {
         calc(2 * var(--px)) var(--px)
       )
       border-box;
-    overflow: hidden;
   }
 }
 /* casos de «Historias de bolsa»: número en una ficha pixel y el botón debajo */
