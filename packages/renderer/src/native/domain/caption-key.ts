@@ -40,7 +40,7 @@ export function brandSpan(words: string[], brand?: string): [number, number] | u
 
 /**
  * Palabras de un subtítulo para el motor, con la palabra clave marcada (`k: 1`). Si el subtítulo dice el NOMBRE DEL CANAL
- * («¿Por qué baja?»), va con sus colores: en blanco y la última palabra en el rojo de marca, con golpe, y el color se queda (`h`).
+ * (p. ej. «Canal de Ejemplo»), va con sus colores: en blanco y la última palabra en el rojo de marca, con golpe, y el color se queda (`h`).
  */
 export function keyed(
   ws: { text: string; start: number; end: number }[],

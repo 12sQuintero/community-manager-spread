@@ -14,7 +14,7 @@ export async function setSetting(pool: Pool, key: string, value: unknown): Promi
 }
 
 /**
- * Contexto predeterminado de una cuenta (p. ej. el canal «canalbolsa»): instrucción fija para el guion y duración objetivo del vídeo.
+ * Contexto predeterminado de una cuenta (p. ej. un canal de bolsa): instrucción fija para el guion y duración objetivo del vídeo.
  * Se guarda en `system_settings` (no en `social_accounts.config`, que se reescribe al reconectar la cuenta). Solo UNA cuenta puede ser la
  * predeterminada: es la que se aplica a los vídeos nuevos.
  */

@@ -3,7 +3,7 @@ import type { Pal } from "../design.js";
 import type { N } from "../native.js";
 
 /**
- * Escenas del formato de bolsa («canalbolsa»): gancho con cifra gigante, gráfico de línea con marcas de hechos, balance, ranking y veredicto.
+ * Escenas del formato de bolsa (dossier): gancho con cifra gigante, gráfico de línea con marcas de hechos, balance, ranking y veredicto.
  * Todo son cifras ya calculadas y verificadas (ver @cms/dossier): aquí solo se dibujan. Función pura: dossier + paleta + duración → nodos.
  * La forma de entrada es estructural (no depende del paquete @cms/dossier).
  */
@@ -59,7 +59,7 @@ export interface DossierSceneOpts {
   H: number;
   duration: number;
   pal: Pal;
-  /** Nombre del canal para el aviso final («Canal de Ejemplo · No es asesoramiento financiero»). Vacío = solo el aviso. */
+  /** Nombre del canal para el aviso final («¿Nombre del canal? · No es asesoramiento financiero»). Vacío = solo el aviso. */
   brand?: string;
   /** Texto del botón del cierre. */
   cta?: string;

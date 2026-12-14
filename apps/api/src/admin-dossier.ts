@@ -37,7 +37,7 @@ import {
 } from "@cms/media-search";
 
 /**
- * Formato de bolsa («canalbolsa»): de un TEMA a un dossier verificado. Se buscan noticias, se detectan instrumentos y hechos con fecha, se descargan
+ * Formato de bolsa (dossier): de un TEMA a un dossier verificado. Se buscan noticias, se detectan instrumentos y hechos con fecha, se descargan
  * las series reales y cada hecho se contrasta con la serie. La persona ve la propuesta (con avisos) antes de crear nada; el vídeo recalcula los
  * precios con los datos del día del render. Ningún modelo escribe cifras.
  */

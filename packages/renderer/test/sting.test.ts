@@ -93,11 +93,15 @@ describe("primer fotograma de marca (feed uniforme)", () => {
     // el «?» pequeño ya no va en la cabecera (el grande está abajo)
     expect(nodes.some((n) => n.k === "svg" && String(n.st?.svg).includes("crispEdges"))).toBe(false);
     expect(
-      cover().some((n) => n.k === "flow" && ((n.st?.words as string[] | undefined) ?? []).join(" ") === "Canal de Ejemplo")
+      cover().some(
+        (n) => n.k === "flow" && ((n.st?.words as string[] | undefined) ?? []).join(" ") === "Canal de Ejemplo"
+      )
     ).toBe(false);
   });
   it("el destello golpea en el segundo fotograma: el fotograma 0 sale limpio", () => {
-    const flash = cover("Canal de Ejemplo").find((n) => n.k === "rect" && n.tw?.some((t) => t.p === "op" && t.f === 1))!;
+    const flash = cover("Canal de Ejemplo").find(
+      (n) => n.k === "rect" && n.tw?.some((t) => t.p === "op" && t.f === 1)
+    )!;
     expect(flash.tw![0]).toMatchObject({ p: "op", t: 0, at: 0, d: 0 });
     expect(flash.tw!.find((t) => t.f === 1)!.at).toBeGreaterThan(0);
   });

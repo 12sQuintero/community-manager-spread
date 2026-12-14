@@ -230,7 +230,7 @@ export function registerAdmin(app: FastifyInstance, config: Config, pool: Pool) 
       target,
       JSON.stringify(detail)
     ]);
-  // Contexto predeterminado de la cuenta (p. ej. «canalbolsa»): instrucción fija para el guion de la IA y duración objetivo.
+  // Contexto predeterminado de la cuenta (p. ej. un canal de bolsa): instrucción fija para el guion de la IA y duración objetivo.
   const ContextBody = z
     .object({
       text: z.string().max(1500),

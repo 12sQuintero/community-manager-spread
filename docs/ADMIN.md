@@ -101,7 +101,7 @@ npm run a11y:flows                                 # 19 flujos con teclado (salt
 
 ## Contexto del canal por vídeo y editor compacto
 
-- **Contexto («plantilla» del canal):** se define en **Cuentas → Contexto** (instrucción para el guion + duración objetivo; una cuenta puede ser la predeterminada). Al **crear** un vídeo (noticia, texto propio o dossier de bolsa) aparece el selector **«Contexto del canal»**: *Predeterminado*, *Sin contexto* o cualquier cuenta con contexto. Se guarda por vídeo y el análisis lo usa al escribir el guion. En **Vídeos → editar** la cabecera muestra cuál se aplicó («Contexto: canalbolsa · 40 s») o «Sin contexto de canal».
+- **Contexto («plantilla» del canal):** se define en **Cuentas → Contexto** (instrucción para el guion + duración objetivo; una cuenta puede ser la predeterminada). Al **crear** un vídeo (noticia, texto propio o dossier de bolsa) aparece el selector **«Contexto del canal»**: *Predeterminado*, *Sin contexto* o cualquier cuenta con contexto. Se guarda por vídeo y el análisis lo usa al escribir el guion. En **Vídeos → editar** la cabecera muestra cuál se aplicó («Contexto: bolsa · 40 s») o «Sin contexto de canal».
 - **Editor:** las **fotos del último render** están junto al vídeo (un clic las añade a «Fondos»); en «Fondos», **↻** cambia solo ese fondo por otra foto (de la búsqueda o del último render); los controles de las tarjetas quedan alineados; la **noticia original** completa está al lado del texto del vídeo, con buscador y «＋ al texto» por párrafo; junto a la categoría se ve la **paleta** que usará el vídeo; la **portada** está plegada; las **cuentas** pendientes de publicar aparecen marcadas.
 
 

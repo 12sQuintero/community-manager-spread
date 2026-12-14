@@ -13,7 +13,7 @@ const H = 1920;
 /** Cada demo: el texto que se locuta y los momentos ligados a la palabra que los dispara (así se ajustan solos a la voz). */
 const DEMOS: Record<string, { text: string; script: [string, Omit<Beat, "t">][] }> = {
   saludo: {
-    text: "¡Hola! Soy el interrogante de Canal de Ejemplo. Cada día me pregunto por qué baja la bolsa. ¿Tú también? Pues quédate: te lo explico en un minuto, sin humo.",
+    text: "¡Hola! Soy el interrogante del canal. Cada día me pregunto por qué se mueve la bolsa. ¿Tú también? Pues quédate: te lo explico en un minuto, sin humo.",
     script: [
       ["Hola", { mood: "happy", action: "wave", look: "center" }],
       ["Soy", { mood: "neutral", turn: 0.35, look: "right" }],

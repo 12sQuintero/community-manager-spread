@@ -41,19 +41,19 @@ describe("menciones con escena propia: fuente citada y moneda", () => {
     expect(SCENE_LAYOUTS.percent).toBeTypeOf("function");
     expect(SCENE_LAYOUTS.risk).toBeTypeOf("function");
   });
-  it("subtítulo con el nombre del canal: en blanco y «cae?» en el rojo de marca, con golpe y sin apagarse", () => {
-    const ws = ["¿Por", "qué", "cae?"].map((text, k) => ({ text, start: k * 0.3, end: k * 0.3 + 0.25 }));
-    expect(brandSpan(["Y", "¿por", "qué", "cae?"], "Canal de Ejemplo")).toEqual([1, 3]);
+  it("subtítulo con el nombre del canal: en blanco y la última palabra en el rojo de marca, con golpe y sin apagarse", () => {
+    const ws = ["Canal", "de", "Ejemplo."].map((text, k) => ({ text, start: k * 0.3, end: k * 0.3 + 0.25 }));
+    expect(brandSpan(["En", "canal", "de", "ejemplo."], "Canal de Ejemplo")).toEqual([1, 3]);
     expect(keyed(ws, "Canal de Ejemplo", BRAND_CAPTION)).toEqual([
-      { t: "¿Por", s: 0, e: 0.25, c: BRAND_CAPTION.ink, h: 1 },
-      { t: "qué", s: 0.3, e: 0.55, c: BRAND_CAPTION.ink, h: 1 },
-      { t: "cae?", s: 0.6, e: 0.85, k: 1, c: "#ef5350", h: 1 }
+      { t: "Canal", s: 0, e: 0.25, c: BRAND_CAPTION.ink, h: 1 },
+      { t: "de", s: 0.3, e: 0.55, c: BRAND_CAPTION.ink, h: 1 },
+      { t: "Ejemplo.", s: 0.6, e: 0.85, k: 1, c: "#ef5350", h: 1 }
     ]);
-    // sin marca (o si el subtítulo no la dice), la regla de siempre: «cae» es palabra de tesis en el acento
+    // sin marca (o si el subtítulo no la dice), la regla de siempre: sin cifra ni palabra de tesis no hay golpe
     expect(keyed(ws)).toEqual([
-      { t: "¿Por", s: 0, e: 0.25 },
-      { t: "qué", s: 0.3, e: 0.55 },
-      { t: "cae?", s: 0.6, e: 0.85, k: 1 }
+      { t: "Canal", s: 0, e: 0.25 },
+      { t: "de", s: 0.3, e: 0.55 },
+      { t: "Ejemplo.", s: 0.6, e: 0.85 }
     ]);
   });
   it("pedir un comentario tiene su escena (conversación que se llena)", () => {

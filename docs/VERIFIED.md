@@ -1283,7 +1283,7 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - status: PASS (diseño y pruebas) / NOT_RUN (audio real)
 
 ### V-162 Barra de progreso arriba (color principal)
-- requirement: barra de progreso en la parte superior del vídeo con el color principal (pedida a partir de dos Shorts del canal «canalbolsa»)
+- requirement: barra de progreso en la parte superior del vídeo con el color principal (pedida a partir de dos Shorts de un canal de bolsa)
 - commit: ver historial (feat(video): barra de progreso…)
 - environment: sandbox; render nativo real y HTML de HyperFrames generado (sin Chrome)
 - execution: nodo de pista tenue + relleno con la paleta que escala de 0 a 1 durante toda la duración, añadido el último (por encima del gancho); mismo elemento en HyperFrames; `PROGRESS_BAR=true|false` (por defecto sí). Fotogramas a 1 s, 5 s y 9 s de un vídeo de 10 s: relleno al ≈ 10 %, 50 % y 90 %. Pruebas Vitest (nativo, desactivable, HyperFrames)
@@ -1291,11 +1291,11 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - observed: PASS en nativo (fotogramas) y en pruebas; HyperFrames solo con el HTML generado (NOT_RUN: render con Chrome). NO he podido ver los dos Shorts del usuario (YouTube no es accesible desde el sandbox ni desde el agente de lectura web), así que el grosor (12 px) y la posición son una elección mía, no copiada de ellos.
 - status: PASS (nativo) / NOT_RUN (HyperFrames real, comparación con los Shorts)
 
-### V-163 Contexto predeterminado por cuenta («canalbolsa») y cuellos de botella del render
-- requirement: (1) fijar en Cuentas un contexto predeterminado para el canal «canalbolsa» (datos de bolsa + noticias asociadas, gráfico con datos reales del día; vídeos de ≈ 40 s); (2) «fieles al rendimiento (×100): ajustar desde el core los cuellos de botella»
+### V-163 Contexto predeterminado por cuenta (canal de bolsa) y cuellos de botella del render
+- requirement: (1) fijar en Cuentas un contexto predeterminado para un canal de bolsa (datos de bolsa + noticias asociadas, gráfico con datos reales del día; vídeos de ≈ 40 s); (2) «fieles al rendimiento (×100): ajustar desde el core los cuellos de botella»
 - commit: ver historial (feat(context)… / perf(render)…)
 - environment: sandbox (4 vCPU Xeon 2,3 GHz, sin GPU); los Shorts del usuario NO se pudieron ver (YouTube inaccesible)
-- execution: (1) contexto guardado en `system_settings` (clave `channel_context:<cuenta>`; no en `social_accounts.config`, que se reescribe al reconectar): texto ≤ 1500, duración 20-90 s, una sola cuenta «predeterminada»; API GET/PUT/DELETE `/v1/admin/accounts/:id/context`; el worker de análisis lo lee y la IA recibe la instrucción (`<contexto_canal>`, la veracidad manda) y el intervalo de palabras de la duración (40 s → 82-106 palabras, 2,4 palabras/s; `num_predict` sube para guiones largos); botón «Contexto» en Cuentas con plantilla «canalbolsa»; pruebas de API, de IA y de worker. (2) medido con un vídeo de 40 s (984 fotogramas, 3 fotos, tarjeta de datos): 33,7 s de render; tras ocultar el fondo animado cuando hay fotos opacas (nunca se ve) y evitar la máscara de recorte de un grupo que ya cubre el lienzo: 28,4 s (−16 %; por fotograma, un solo hilo: 64-73 → 50 ms). Con parallax ≈ ×1,7-2 sobre eso. En el worker, la voz, las fotos (con su mapa de profundidad), el logotipo, el sticker y los datos reales (bolsa, marcador…) se lanzan a la vez en vez de sumarse (prueba: las fotos empiezan antes de que acabe la voz)
+- execution: (1) contexto guardado en `system_settings` (clave `channel_context:<cuenta>`; no en `social_accounts.config`, que se reescribe al reconectar): texto ≤ 1500, duración 20-90 s, una sola cuenta «predeterminada»; API GET/PUT/DELETE `/v1/admin/accounts/:id/context`; el worker de análisis lo lee y la IA recibe la instrucción (`<contexto_canal>`, la veracidad manda) y el intervalo de palabras de la duración (40 s → 82-106 palabras, 2,4 palabras/s; `num_predict` sube para guiones largos); botón «Contexto» en Cuentas con plantilla de bolsa; pruebas de API, de IA y de worker. (2) medido con un vídeo de 40 s (984 fotogramas, 3 fotos, tarjeta de datos): 33,7 s de render; tras ocultar el fondo animado cuando hay fotos opacas (nunca se ve) y evitar la máscara de recorte de un grupo que ya cubre el lienzo: 28,4 s (−16 %; por fotograma, un solo hilo: 64-73 → 50 ms). Con parallax ≈ ×1,7-2 sobre eso. En el worker, la voz, las fotos (con su mapa de profundidad), el logotipo, el sticker y los datos reales (bolsa, marcador…) se lanzan a la vez en vez de sumarse (prueba: las fotos empiezan antes de que acabe la voz)
 - expected: contexto aplicado a los vídeos nuevos; menos tiempo total por vídeo
 - observed: PASS en pruebas y en el render. LO QUE NO SE CONSIGUE: ×100. Ya estaba medido (V-070/V-073): el nativo es ≈ 6× más rápido que HyperFrames; con 4 núcleos el dibujo de fotogramas en CPU es el techo (≈ 28 s para 40 s de vídeo aquí; sin cambiar la calidad). El mayor margen restante es dibujar en GPU (no implementado) o bajar fps/resolución. No medido: la mejora de latencia por el paralelismo (depende de la red del usuario), ni en el equipo del usuario.
 - status: PASS (funcional) / NOT_RUN (equipo del usuario, Shorts de referencia)
@@ -1318,7 +1318,7 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - observed: «GPU: NVIDIA GeForce RTX 5060 Ti (DiscreteGpu, Vulkan)», «comprobación inicial contra la CPU: correcta» y, a 1080×1920, **CPU 51,4 ms/fotograma (todos los hilos) frente a GPU 3,2 ms/fotograma incluida la copia a la CPU (≈ 16×)**. Es el paso del parallax, no el vídeo entero: el resto del dibujo sigue en CPU. NO medido todavía: un vídeo completo con `RENDER_NATIVE_GPU=true`.
 - status: USER_REPORTED
 
-### V-166 Formato de bolsa «canalbolsa»: tema → dossier verificado → vídeo
+### V-166 Formato de bolsa (dossier): tema → dossier verificado → vídeo
 - requirement: a partir de un tema, analizar noticias, extraer hechos veraces y montar un vídeo como los Shorts de referencia (gancho con cifra, gráfico con hechos, balance, veredicto, ranking)
 - commit: ver historial (feat(bolsa): …)
 - environment: sandbox (sin acceso a noticias ni a Twelve Data/Binance ni a YouTube; sin Ollama): búsqueda, lectura y series SIMULADAS; render real de los fotogramas con el binario nativo; Chromium para el panel
@@ -1658,7 +1658,7 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 
 ## V-206 · Ficha didáctica por concepto (el «spec» que amplía la petición)
 
-- Observación del propietario: la petición del tutorial solo manda los ids de los conceptos (`macd`, `support`) y el modelo, sin más contexto, rellena con texto vago; además había quitado el contexto de la cuenta «canalbolsa». Respuesta: el contexto de la cuenta solo cambiaba la longitud (y en la versión que probó, la duración de 30-40 s o los 55-90 palabras por defecto sin contexto); la nueva versión ya no lo usa en tutoriales. Lo que faltaba era un spec que ampliase la petición: ahora cada concepto lleva su ficha (analogía, cómo se ve, cómo se lee, cuándo falla, regla) y el guionista la recibe en cada bloque.
+- Observación del propietario: la petición del tutorial solo manda los ids de los conceptos (`macd`, `support`) y el modelo, sin más contexto, rellena con texto vago; además había quitado el contexto de la cuenta del canal de bolsa. Respuesta: el contexto de la cuenta solo cambiaba la longitud (y en la versión que probó, la duración de 30-40 s o los 55-90 palabras por defecto sin contexto); la nueva versión ya no lo usa en tutoriales. Lo que faltaba era un spec que ampliase la petición: ahora cada concepto lleva su ficha (analogía, cómo se ve, cómo se lee, cuándo falla, regla) y el guionista la recibe en cada bloque.
 - Ejecución: 39 fichas redactadas por nosotros y comprobadas contra la forma que dibuja cada concepto; `conceptBriefFull` las incorpora al texto base; `tutorialDefs` las lee y el prompt de bloque las incluye («Ficha de apoyo»). Tests: las 39 existen y están completas, sin precios; ida y vuelta del texto base; el prompt de bloque recibe la ficha.
 - NOT_RUN: calidad del guion con el modelo real; revisión de las fichas por un especialista (están redactadas con cuidado pero no validadas por un profesional del sector).
 
@@ -2859,7 +2859,7 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 ### V-321r · Firma final del canal (la «guinda» de motion graphics)
 
 - **Qué:** `withSting` (`packages/renderer/src/brand/sting.ts`) añade a TODOS los planes nativos (noticias, Tema, dossier, tutorial) 1,2 s tras el final: fondo oscuro, el «?» del narrador entra con la mueca (golpe `back.out`), se endereza a los 0,5 s y aparece el nombre del canal (`CHANNEL_BRAND`) debajo, con un «pop». La barra de progreso sigue encima y llega al último fotograma. `sting: false` la quita; sin `viral.sfx` no suena. El «?» vive ahora en `packages/renderer/src/brand/mascot.ts` (los scripts del logo y el banner lo reexportan). Idea de referencia: el artículo de Domestika sobre motion graphics (el movimiento para destacar y hacer memorable el logo).
-- **Observado:** render del Short del S&P 500: vídeo de 31,2 s (antes 30,0); fotogramas a 30,0 / 30,3 / 30,6 / 31,0 s: mueca → enderezado → «Canal de Ejemplo». Tests del renderer (2 nuevos), workers y trinquete pasan.
+- **Observado:** render del Short del S&P 500: vídeo de 31,2 s (antes 30,0); fotogramas a 30,0 / 30,3 / 30,6 / 31,0 s: mueca → enderezado → el nombre del canal. Tests del renderer (2 nuevos), workers y trinquete pasan.
 - **NOT_RUN:** render desde el panel con Docker reconstruido; HyperFrames no lleva firma (solo motor nativo).
 
 ### V-321s · Palabra clave cinética en los subtítulos
@@ -3015,9 +3015,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
   - un cierre para compartir que figura literal en el guion;
   - el aviso legal.
   
-  La marioneta pixel tiene 13 anclas: desprecio en el gancho, preocupación, miedo con mueca de dolor en «se hundió», sorpresa y salto en «por los pelos», alegría con microexpresión de miedo en «cerrando», pensativo en «¿Por qué baja?», ansiedad con la Fed, tristeza con Repsol, alegría y botes con IAG, señalar en «Te leo», saludo en «Envíaselo» y asentir en el aviso.
+  La marioneta pixel tiene 13 anclas: desprecio en el gancho, preocupación, miedo con mueca de dolor en «se hundió», sorpresa y salto en «por los pelos», alegría con microexpresión de miedo en «cerrando», pensativo en la pregunta que da nombre al canal, ansiedad con la Fed, tristeza con Repsol, alegría y botes con IAG, señalar en «Te leo», saludo en «Envíaselo» y asentir en el aviso.
 - **Observado:**
-  - Vídeo 1080×1920 de 53 s con gancho cinético inicial, gráfico real, palabras clave, marioneta bajo los subtítulos y firma final. Las 13 anclas encontraron su palabra en los tiempos de Edge TTS («Por» de «¿Por qué baja?» en 14,18 s, no el de «por ciento»).
+  - Vídeo 1080×1920 de 53 s con gancho cinético inicial, gráfico real, palabras clave, marioneta bajo los subtítulos y firma final. Las 13 anclas encontraron su palabra en los tiempos de Edge TTS («Por» de la pregunta que da nombre al canal en 14,18 s, no el de «por ciento»).
   - Composición corregida tras revisar fotogramas: la etiqueta «▼ −2,18 % semana» pisaba el último dígito de 19.042 (se acorta y lo semanal pasa al pie) y la marioneta a 420 px tocaba los subtítulos al botar (360 px, pegada al borde).
   - El guion no dice «solo IAG subió»: subieron otros; la fuente dice que IAG «ha volado por encima del resto».
   - Enviado por Telegram.
@@ -3048,7 +3048,7 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 ### V-321ρ · Primer fotograma reconocible de marca
 
 - **Qué:** cabecera de marca fija en la portada de apertura («?» pixel + nombre del canal en dorado, arriba, entre el 3,5 % y el 12 % del alto) cuando hay `CHANNEL_BRAND`; el destello de acento pasa al segundo fotograma.
-- **Observado:** Short del Ibex v5: antes el fotograma 0 era un destello dorado sin marca; ahora sale limpio con «?» + «Canal de Ejemplo» y el titular. A 120 px de ancho (cuadrícula de perfil) la marca se distingue. Tests: cabecera sin animación y arriba, ausente sin marca; destello con opacidad 0 en t = 0.
+- **Observado:** Short del Ibex v5: antes el fotograma 0 era un destello dorado sin marca; ahora sale limpio con «?» + el nombre del canal y el titular. A 120 px de ancho (cuadrícula de perfil) la marca se distingue. Tests: cabecera sin animación y arriba, ausente sin marca; destello con opacidad 0 en t = 0.
 - **Ampliado a petición del usuario:** diagonales de la marca en la apertura como en el cierre (patrón quieto al 22 % + dos barridos) y el «?» grande (81 px por celda en 1080) que emerge desde abajo hasta 60 px bajo el titular. Fotogramas 0 / 0,3 / 0,9 s revisados: en el 0 ya asoma la cara; a 0,9 s, la cabeza bajo el titular. Tests: 3 capas de diagonales (2 con barrido), «?» que se sale por abajo y asoma en el fotograma 0, sin «?» si no cabe la cara. Enviado por Telegram (v5).
 - **NOT_RUN:** cómo elige cada red la miniatura del Short (YouTube permite escoger fotograma; no se ha comprobado en una subida real).
 
@@ -3092,7 +3092,7 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 ### V-321χ · Cabecera de la portada con los colores del banner
 
 - **Qué:** a petición del usuario, la cabecera de la portada ya no lleva el «?» pequeño (el grande está abajo) y el nombre usa los colores del banner (`scripts/course/banner.mts`): «¿Por Qué» en blanco y «Cae?» en rojo #ef5350 (`PALETTES.terminal.bad`), en un solo bloque centrado con la última palabra resaltada. El arco del relevo pasa algo más por fuera en el tramo de arriba a la izquierda (antes tapaba el «¿» hacia los 2,2 s).
-- **Observado:** Short del Ibex v9: fotograma 0 con «Canal de Ejemplo» blanco/rojo arriba; relevo 1,8–2,9 s por la izquierda del nombre (al dar la vuelta solo asoman los pies por encima del «¿» un instante). Tests: colores (blanco, acento en la 3.ª palabra, #ef5350) y sin «?» en la cabecera.
+- **Observado:** Short del Ibex v9: fotograma 0 con el nombre del canal blanco/rojo arriba; relevo 1,8–2,9 s por la izquierda del nombre (al dar la vuelta solo asoman los pies por encima del «¿» un instante). Tests: colores (blanco, acento en la 3.ª palabra, #ef5350) y sin «?» en la cabecera.
 
 ### V-321ψ · Relevo sin fundidos
 
@@ -3102,7 +3102,7 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 ### V-321ω · Datos ↔ contexto: iconos en el contexto y vuelta al gráfico
 
 - **Qué:** idea del usuario: cuando la voz termina de hablar del gráfico y da contexto, deben entrar iconos o escenas de contexto hasta volver a los gráficos. `alternateDataContext` reparte el cuerpo de los vídeos con `market`: frases de datos → gráfico; contexto ≥ 3 s → escenas de iconos por idea (`ideas` parte por conectores y verbos); vuelta al gráfico.
-- **Observado:** con el guion del Ibex, antes: Short = gráfico de 2,4 a 49,4 s; noticia = cifras sueltas en los datos y el gráfico justo en la frase de contexto (13,9–29,2 s). Ahora (los dos modos): gráfico 2,4–14,4 s → «¿Por qué baja? Según el análisis de XTB» (caída) → la Reserva Federal → «las empresas… inteligencia artificial» (edificio + robot) → «el encarecimiento del crédito» (tarjeta) → gráfico con el panel de empresas 28,2–38,6 s → contexto final. La prueba de gráficos de npm destapó que con cifras dichas con letras y sin nombrar lo graficado el vídeo se quedaba sin gráfico: ahora las cifras con letras cuentan como datos y, si aun así no quedara gráfico, se deja el reparto anterior. Short v11 revisado por fotogramas y enviado por Telegram.
+- **Observado:** con el guion del Ibex, antes: Short = gráfico de 2,4 a 49,4 s; noticia = cifras sueltas en los datos y el gráfico justo en la frase de contexto (13,9–29,2 s). Ahora (los dos modos): gráfico 2,4–14,4 s → «(nombre del canal) Según el análisis de XTB» (caída) → la Reserva Federal → «las empresas… inteligencia artificial» (edificio + robot) → «el encarecimiento del crédito» (tarjeta) → gráfico con el panel de empresas 28,2–38,6 s → contexto final. La prueba de gráficos de npm destapó que con cifras dichas con letras y sin nombrar lo graficado el vídeo se quedaba sin gráfico: ahora las cifras con letras cuentan como datos y, si aun así no quedara gráfico, se deja el reparto anterior. Short v11 revisado por fotogramas y enviado por Telegram.
 - **NOT_RUN:** noticias reales del worker con gráfico (solo el guion del Ibex en los dos modos); elección de iconos (la Reserva Federal sale con una hucha: la decide el catálogo de iconos).
 
 ### V-321ω2 · Gráfico al ritmo de la voz, panel con el fondo del vídeo, icono (i) y todo en el worker
@@ -3119,7 +3119,7 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 
 - **Qué:** el propietario aportó los datos de YouTube Studio del canal (informe por vídeo y capturas de origen del tráfico, países, edad, sexo, espectadores nuevos, tráfico orgánico y compartidos). Análisis en `docs/RECETA.md` y aplicación: `SCRIPT_SECONDS` (60 s por defecto sin contexto de canal; contexto nuevo a 60 s), `CHANNEL_RECIPE` en el guionista rápido, `shareLine` (el cierre «Envíaselo a…» del guion va a la tarjeta final), y en el gráfico: `inverse`, miles con 4 cifras, pie «dic 2025 → dic 2026», chip que no pisa la cifra y sin etiquetas sobre la línea. Varias empresas sin índice: el panel es el gráfico.
 - **Observado:**
-  - Datos (USER_REPORTED, calculados por mí sobre su informe): cifras de audiencia no publicadas.
+  - Datos (USER_REPORTED, calculados por mí sobre su informe): la mayoría de las vistas llega del feed de Shorts; audiencia mayoritaria de más de 45 años; España como primer país; mejores: un ranking anual, una divisa latinoamericana y un «de X a Y» con nombre propio (la mejor retención); los vídeos de cerca de un minuto retienen varias veces más segundos que los de menos de 30 s; los tutoriales, muy por debajo de la media. Las cifras concretas no se publican.
   - Peso argentino (Yahoo `ARS=X`): 1.437,75 el 11/12/2025 → 1.627,57 el 11/12/2026: el dólar +13,2 %, el peso −11,66 % (1.437,75/1.627,57 − 1); máximo de la serie anual = último cierre. The Rio Times (3/12/2026): dólar más fuerte, bono a 10 años en el 5,092 %, riesgo país cerca de 1.000 puntos básicos y la caída del peso «la más suave de la región» ese día (el guion lo fecha). Otra fuente (Rava) da 1.640 para el dólar oficial minorista el 1/12: es otra cotización; el vídeo rotula Yahoo.
   - Vídeo de 53,5 s revisado por fotogramas (portada con «12 %», gráfico que crece de 1.438 a 1.628 con la voz, contexto con iconos, tarjeta final con el cierre literal) tras corregir: chip encima de la cifra, «11 dic → 11 dic», etiqueta del mínimo sobre la línea, pie de dos líneas sobre los subtítulos y emoción de «sorpresa» en «el dólar sube y el peso pierde». Enviado por Telegram.
   - El prompt del modo completo tiene tope de tamaño (test): la receta va solo en el modo rápido (el de por defecto).
@@ -3139,7 +3139,7 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 
 ### V-321ω6 · Porcentaje, riesgo y el nombre del canal en los subtítulos
 
-- **Qué:** a petición del usuario: escena «percent» (contador + anillo de marcas proporcional), escena «risk» (medidor con aguja en la zona roja) y, cuando la voz dice «¿Por qué baja?», el subtítulo con los colores del canal (blanco y «cae?» en rojo #ef5350 con golpe). El motor admite color propio por palabra (`c`) y que se mantenga (`h`).
+- **Qué:** a petición del usuario: escena «percent» (contador + anillo de marcas proporcional), escena «risk» (medidor con aguja en la zona roja) y, cuando la voz dice la pregunta que da nombre al canal, el subtítulo con los colores del canal (blanco y «cae?» en rojo #ef5350 con golpe). El motor admite color propio por palabra (`c`) y que se mantenga (`h`).
 - **Observado:** vídeo del peso por fotogramas: 15,4 s «¿Por qué **cae?**» con «cae?» en rojo; 24,6 s «5,092 %» con 3 de 50 marcas encendidas (5 % real); 31 s medidor de riesgo con la aguja temblando en el rojo. Motor recompilado (33 tests de Rust). Enviado por Telegram.
 - **NOT_RUN:** el medidor de riesgo no representa un nivel medido (es ilustrativo); porcentajes de más de 100 llenan el anillo entero.
 
@@ -3162,7 +3162,7 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
   - España, SMI al mes en 14 pagas: 3.600 pesetas = 21,6 € en 1970 (Business Insider, serie 1963-2020 republicada por La Pirenaica Digital); 2019-2026 contrastado con Eurostat `earn_mw_cur` (12 pagas × 12/14): 900, 950, 950, 1.000, 1.080, 1.134, 1.184 y 1.221.
   - 2027: +5,3 %, hasta 1.286 € en 14 pagas (Ministerio de Trabajo, vía búsqueda; 1.221 × 1,053 = 1.285,7).
   - Eurostat, 1.er semestre de 2026, en 12 pagas: Luxemburgo 2.704, Alemania 2.343, España 1.425, Bulgaria 620. Cinco países sin salario mínimo legal (Dinamarca, Italia, Austria, Finlandia, Suecia; EURES).
-  - «Por qué baja»: entre enero de 2009 y diciembre de 2016 el SMI subió un 5 % (624 → 655,2) y la inflación un 11,6 % (Business Insider).
+  - La causa de la pérdida de poder de compra: entre enero de 2009 y diciembre de 2016 el SMI subió un 5 % (624 → 655,2) y la inflación un 11,6 % (Business Insider).
   - **Límite:** en 1970 no hay serie europea comparable (Eurostat empieza en 1999; Alemania tiene salario mínimo desde 2015): el gráfico largo es el de España y Europa entra como comparación de 2026.
 - **Observado (vídeo, 65,6 s):** fotogramas revisados: gráfico 1970-2026 con la cifra a la par de la línea (230 hacia 1985, 464 hacia 2004); medidor del 5,3 %; periódico «Business Insider»; panel con las cuatro banderas (España con escudo); comentarios. Corregido por el camino: pie del gráfico en dos líneas, fuente del panel sobre la cuarta fila y cara de preocupación en «salario mínimo». Enviado por Telegram con nota para publicar.
 - **NOT_RUN:** el dato de 2021 usa 950 (Eurostat a 1 de julio; el SMI subió a 965 en septiembre de ese año).
@@ -3174,3 +3174,9 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Iteración 2 (revisor independiente, solo lectura, 12 hallazgos):** aplicados los de bajo riesgo: el «?» pequeño del narrador pasa a `composition/narrator-mark.ts` y usa la cuadrícula de `brand/mascot.ts` (había una copia); los colores del nombre del canal quedan en un solo sitio (`brand/colors.ts`) y el dominio ya no contiene colores (`keyed` los recibe); `chart-sync`, `data-context` y `mentions` pasan al dominio (reglas puras); `fold`/`escapeRegExp` salen de `@cms/domain/text` (nuevo `foldAlnum`); el prompt de WebGL ya no lleva el nombre de un canal concreto.
 - **Observado:** `tsc` sin errores, `npm run lint` salida 0, suite completa 164 ficheros, 1.414 pruebas pasan y 3 omitidas (incluye capas DDD, convenciones y demo). `scripts/demo/pixel-diagrams.py` regenera los tres diagramas anteriores idénticos byte a byte y añade `animaciones-pixel.png` (revisado a la vista).
 - **NOT_RUN:** no se volvió a renderizar un vídeo tras los movimientos (lo cubren las pruebas del plan). Hallazgos del revisor sin aplicar: duplicaciones dentro de `timeline.ts` (una cambia comportamiento: el tiempo de escritura del código se calcula de dos formas), dibujo en `text-layers.ts`, formato de cifras repetido entre paquetes, `COMPANY_SITES` paralela al catálogo, `data-scenes.ts` (612 líneas), `chart.ts` (416 líneas) y lógica en `scripts/course/short-market.mts`.
+
+### V-321ω11 · Repositorio sin el nombre del canal ni sus cifras de audiencia
+
+- **Qué:** a petición del propietario, `docs/RECETA.md` queda anonimizada («Rendimiento actual de un canal»: proporciones redondeadas y patrones, sin nombre, títulos, fechas ni cifras absolutas) y el identificador del canal se sustituye por términos neutros en código, panel, pruebas, herramientas y documentos («formato de bolsa (dossier)», «canal de bolsa», plantilla `CONTEXT_TEMPLATE_MARKET`, botón «Usar plantilla de bolsa», marca de ejemplo «Canal de Ejemplo» en las pruebas).
+- **Observado:** búsqueda del nombre (junto y separado, sin distinguir mayúsculas ni tildes) en el árbol de trabajo sin `node_modules`: 0 apariciones. `tsc` sin errores, lint salida 0, suite completa 164 ficheros, 1.415 pruebas pasan y 3 omitidas; demo del panel regenerada.
+- **Límite:** el historial de git conserva las versiones anteriores (nombre y cifras); quitarlo exige reescribir el historial, que no se ha hecho. El nombre real del canal sigue siendo configuración (`CHANNEL_BRAND`), fuera del repositorio.

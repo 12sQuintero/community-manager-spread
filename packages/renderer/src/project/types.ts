@@ -167,7 +167,7 @@ export interface BuildProjectInput {
   watermark?: { path: string; width: number; height: number };
   /** Barra de progreso arriba (color principal): por defecto sí. */
   progressBar?: boolean;
-  /** Formato de bolsa («canalbolsa»): escenas con datos verificados (gancho, gráfico con hechos, balance, ranking, veredicto). Solo motor nativo vertical. */
+  /** Formato de bolsa (dossier): escenas con datos verificados (gancho, gráfico con hechos, balance, ranking, veredicto). Solo motor nativo vertical. */
   dossier?: DossierIn;
   /** Nombre del canal para el aviso del cierre del dossier. */
   brand?: string;

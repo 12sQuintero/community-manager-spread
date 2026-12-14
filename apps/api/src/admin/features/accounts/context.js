@@ -1,8 +1,8 @@
 import { api } from "../../core/api.js";
 import { dialog, el, toast } from "../../core/dom.js";
 
-/** Plantilla del canal «canalbolsa»: bolsa + noticias asociadas, con datos reales del día del render. */
-export const CONTEXT_TEMPLATE_CANALBOLSA = `Canal «canalbolsa»: datos de bolsa junto con las noticias asociadas.
+/** Plantilla de un canal de bolsa: bolsa + noticias asociadas, con datos reales del día del render. */
+export const CONTEXT_TEMPLATE_MARKET = `Canal de bolsa: datos de bolsa junto con las noticias asociadas.
 - Cada vídeo contrasta la subida o la bajada de un valor (acción, índice, criptomoneda…) con las noticias que lo explican.
 - Abre con el movimiento del valor y lo que lo ha provocado; después da el contexto de la noticia y cierra con lo que viene o lo que está en juego.
 - El vídeo lleva un gráfico con datos reales del día del render: el guion NUNCA inventa ni calcula cifras de cotización; solo usa las que figuran en la noticia y remite al gráfico («según los datos de cierre»).
@@ -68,12 +68,12 @@ export function contextDialog(a) {
                 "button",
                 {
                   onclick: () => {
-                    ta.value = CONTEXT_TEMPLATE_CANALBOLSA;
+                    ta.value = CONTEXT_TEMPLATE_MARKET;
                     sec.value = "40";
                     upd();
                   }
                 },
-                "Usar plantilla «canalbolsa»"
+                "Usar plantilla de bolsa"
               )
             ),
             ta,

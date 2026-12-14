@@ -290,7 +290,7 @@ reparte según dónde se dice cada cosa, con 1,7 s como mínimo para cada una): 
 emergentes» → medidor y, después, globo. Sin menciones, iconos. Código: `native/domain/mentions.ts`. En las frases de datos manda
 el gráfico.
 
-**Nombre del canal en los subtítulos:** si un subtítulo dice el nombre del canal («¿Por qué baja?»), va con los colores del banner:
+**Nombre del canal en los subtítulos:** si un subtítulo dice el nombre del canal (el del ajuste `CHANNEL_BRAND`), va con los colores del banner:
 blanco y la última palabra («cae?») en el rojo de marca, con el golpe de palabra clave, y el color se queda (palabras con `c` y `h`
 en el motor).
 Código: `native/domain/context-mention.ts`, `layouts/narrative/source.ts` y `money.ts` (escenas internas: el modelo no las pide).
@@ -330,7 +330,7 @@ Convive con la escena principal (p. ej. el gráfico del IBEX). Código: `package
 El logotipo del proyecto aparece en pequeño **abajo a la derecha** en los **vídeos** y en las **portadas** (los títulos dejan ese sitio libre). Se desactiva con `WATERMARK=false`
 y se cambia por un **PNG propio con transparencia** con `WATERMARK_PATH=/ruta/mi-logo.png` (si el archivo no existe o no es un PNG válido, se usa el logotipo del proyecto).
 
-## Formato de bolsa «canalbolsa» (tema → dossier verificado → vídeo)
+## Formato de bolsa: dossier (tema → dossier verificado → vídeo)
 
 Para canales que contrastan **la subida o bajada de un valor con las noticias asociadas** (referencia: los Shorts «Trump y los imanes» y «Bolsa 2026»). Se crea desde **Nueva publicación → Tema → «Bolsa: analizar tema»**; la persona revisa la propuesta antes de crear nada.
 

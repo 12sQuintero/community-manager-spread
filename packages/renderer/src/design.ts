@@ -38,7 +38,7 @@ export const PALETTES: Record<PaletteName, Pal> = {
   violet: { name: "violet", a: "#c4b5fd", b: "#f472b6", bg0: "#1a0b2e", bg1: "#35195f", ...BASE },
   emerald: { name: "emerald", a: "#34d399", b: "#a3e635", bg0: "#04211a", bg1: "#0b4030", ...BASE },
   slate: { name: "slate", a: "#94a3b8", b: "#e2e8f0", bg0: "#0b1220", bg1: "#1c2a42", ...BASE },
-  // formato de bolsa («canalbolsa»): marino muy oscuro con acento dorado; verde y rojo vivos para subidas y bajadas
+  // formato de bolsa (dossier): marino muy oscuro con acento dorado; verde y rojo vivos para subidas y bajadas
   gold: {
     name: "gold",
     a: "#f5c542",

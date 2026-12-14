@@ -14,7 +14,7 @@ import {
 } from "@cms/database";
 import { buildServer } from "../src/server.js";
 
-/** Contexto predeterminado por cuenta («canalbolsa»): se guarda, solo una cuenta es la predeterminada y se valida. Filas propias, se borran al final. */
+/** Contexto predeterminado por cuenta (canal de bolsa): se guarda, solo una cuenta es la predeterminada y se valida. Filas propias, se borran al final. */
 const DB = process.env.TEST_DATABASE_URL;
 const migrations = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../infra/migrations");
 const h = { "x-api-key": "k".repeat(32) };
@@ -46,7 +46,7 @@ describe.skipIf(!DB)("contexto predeterminado de la cuenta", () => {
       }),
       pool
     );
-    ids.push(await mk("canalbolsa"), await mk("otra"));
+    ids.push(await mk("bolsa"), await mk("otra"));
   });
   afterAll(async () => {
     for (const art of createdArticles) {

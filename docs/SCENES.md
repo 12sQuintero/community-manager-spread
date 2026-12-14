@@ -37,5 +37,5 @@ Las capas internas (`summary`, `cta`, `databars`) **no** están en el contrato d
 el director.
 
 ## Fuera de este contrato
-El formato «canalbolsa» (dossier de bolsa) tiene su propio plan de escenas (`dossier-plan.ts`) y no usa el director. La imagen superpuesta
+El formato de bolsa (dossier) tiene su propio plan de escenas (`dossier-plan.ts`) y no usa el director. La imagen superpuesta
 y el sticker elegidos a mano por la persona se respetan tal cual (son decisión suya, no del director).

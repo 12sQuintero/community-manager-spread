@@ -39,7 +39,7 @@ cambia aquí con su motivo: no se esquiva en silencio.
 | Sin usar a propósito | prefijo `_` | `(_x) => …` en una estrategia que no usa su contexto |
 
 - **Idioma:** identificadores en **inglés**; textos visibles, rutas del panel (`#/nueva`) y **comentarios en español**. Los términos de
-  dominio sin traducción natural se dejan tal cual (`dossier`, `canalbolsa`).
+  dominio sin traducción natural se dejan tal cual (`dossier`).
 - Abreviaturas solo las de uso universal o locales muy cortas (`W`, `H`, `r3`, `c` para el contexto de una etapa). Nada de `data2`, `tmp`.
 - **Tablas constantes** (datos que no cambian: `MODES`, `SORTS`, `STATUS`) en `UPPER_SNAKE`, también si son locales. Las tablas de
   **etiquetas en español** del panel llevan el sufijo `_ES` (`CAT_ES`, `PUB_ES`).

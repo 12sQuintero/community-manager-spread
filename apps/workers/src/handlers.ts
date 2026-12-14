@@ -133,7 +133,7 @@ export async function editorialHandler(d: Deps, data: { articleId: string }): Pr
   }
   const article = (await getArticle(d.pool, id))!;
   try {
-    // contexto predeterminado de la cuenta marcada (p. ej. «canalbolsa»): instrucción fija y duración objetivo para el guion
+    // contexto predeterminado de la cuenta marcada (p. ej. un canal de bolsa): instrucción fija y duración objetivo para el guion
     const ctx = await resolveArticleContext(d.pool, id).catch(() => undefined);
     // qué contexto se aplicó (para mostrarlo en el editor del vídeo: no cambia si luego se marca otra cuenta como predeterminada)
     await (

@@ -196,9 +196,9 @@ const Schema = z
       .transform((v) => v === "true"),
     /** Modelo de profundidad ONNX (Depth Anything V2 Small). Vacío = `<DATA_ROOT>/models/depth-anything-v2-small-q4f16.onnx`. */
     PARALLAX_MODEL: z.string().default(""),
-    /** Nombre del canal para el aviso del cierre del formato de bolsa («Canal de Ejemplo · No es asesoramiento financiero»). Vacío = solo el aviso. */
+    /** Nombre del canal para el aviso del cierre del formato de bolsa («¿Nombre del canal? · No es asesoramiento financiero»). Vacío = solo el aviso. */
     CHANNEL_BRAND: z.string().trim().max(60).default(""),
-    /** Duración objetivo (s) si el canal no tiene contexto propio; 60 por los datos del canal (docs/RECETA.md). 0 = guion corto (55-90 palabras). */
+    /** Duración objetivo (s) si el canal no tiene contexto propio; 60 por los datos de audiencia de un canal (docs/RECETA.md). 0 = guion corto (55-90 palabras). */
     SCRIPT_SECONDS: z.coerce.number().int().min(0).max(90).default(60),
     /** Narrador marioneta (el «?» del canal que habla, con emociones automáticas sacadas del guion), arriba a la derecha; `false`: el «?» pequeño de siempre. */
     PUPPET_NARRATOR: z

@@ -12,7 +12,7 @@ FORMATO STORYTELLING DE DATOS (aplica si el artículo gira sobre datos: porcenta
 - Rigor: porcentajes y puntos porcentuales no son lo mismo; nunca presentes una hipótesis como hecho; si los datos no alcanzan para explicar, dilo.`;
 
 /**
- * Receta del canal: lo que retiene y se comparte según los datos reales de audiencia (docs/RECETA.md). Son reglas de FORMA: solo se
+ * Receta del canal: lo que retiene y se comparte según datos de audiencia de un canal de bolsa (docs/RECETA.md). Son reglas de FORMA: solo se
  * aplican si el artículo las sostiene; la veracidad manda.
  */
 export const CHANNEL_RECIPE = `Receta del canal (lo que retiene y se comparte, solo si el artículo lo sostiene): (1) protagonista con NOMBRE PROPIO y su cifra en la primera frase (una empresa, una persona, una divisa, un índice), nunca «los mercados» en abstracto; (2) si el artículo da el antes y el después, cuéntalo como «de X a Y» con las dos cifras; (3) si compara varios protagonistas, ordénalos como ranking (quién gana y quién pierde); (4) di qué cambia para quien tiene ahorros o invierte, sin recomendar comprar, vender ni mantener; (5) la última frase antes del aviso legal invita a enviárselo a alguien concreto («Envíaselo a quien…»), con una idea del propio vídeo.`;
