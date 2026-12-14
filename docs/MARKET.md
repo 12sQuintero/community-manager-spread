@@ -31,6 +31,18 @@ Stooq se descartó: bloquea las peticiones automáticas con una comprobación de
 
 ## Primer fotograma de marca (feed uniforme)
 
+**Regla: la misma apertura en todos los formatos** (noticias, guion propio, tutorial y bolsa/dossier). Fotograma 0: titular con su
+palabra grande, la mascota grande hablando debajo, las diagonales de la firma y, si hay nombre de canal (`CHANNEL_BRAND`), la cabecera
+con el nombre arriba. Transición: la mascota da la vuelta en arco hasta el sitio del narrador y la portada sube como una cortina. Sin
+nombre de canal la portada es la misma, solo sin cabecera (antes era otra, sin mascota ni diagonales, y el dossier con cifra-gancho no
+tenía portada). La única forma de quitarla es `VIRAL_HOOK=false`. En Docker, `CHANNEL_BRAND` se pone en `docker.env` (el compose ya lo
+pasa a los contenedores; antes no llegaba).
+
+**Regla: las animaciones de contexto valen para todos.** Si mientras se ve una escena de iconos la voz dice una fecha, una fuente, una
+moneda, un porcentaje, un riesgo, «déjame un comentario» o «mercados emergentes», esa escena pasa a ser la del catálogo (calendario,
+periódico, billetes, medidor…), también cuando el plan de escenas lo escribió el modelo (`mentionPass` en `native/domain/mentions.ts`).
+Las escenas de datos, de conceptos, con clip o dibujadas por el modelo no se tocan.
+
 Con `CHANNEL_BRAND` (o `brand` en `buildNativePlan`), la portada de apertura lleva arriba una cabecera FIJA: el nombre del canal con los
 colores oficiales del banner («¿Por Qué» en blanco y la última palabra, «Cae?», en el rojo #ef5350; sin el «?» al lado, que ya está grande abajo), en el mismo sitio y tamaño en todos los vídeos y sin animar, para que el perfil se vea uniforme y la marca
 se lea incluso en la cuadrícula. El destello de acento golpea en el segundo fotograma, así que el fotograma 0 (el que muchas plataformas

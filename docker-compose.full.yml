@@ -62,6 +62,11 @@ x-app: &app
     COMPANY_PANEL: ${COMPANY_PANEL:-true}
     COMPANY_LOGOS: ${COMPANY_LOGOS:-true}
     ANALYTICS_TZ: ${ANALYTICS_TZ:-Europe/Madrid}
+    CHANNEL_BRAND: ${CHANNEL_BRAND:-}              # nombre del canal: cabecera de la portada, firma final y aviso del cierre
+    VIRAL_HOOK: ${VIRAL_HOOK:-true}                # portada de apertura (false: sin portada)
+    VIRAL_PUNCH: ${VIRAL_PUNCH:-true}
+    VIRAL_SFX: ${VIRAL_SFX:-true}
+    VIRAL_CTA: ${VIRAL_CTA:-true}
     PUPPET_NARRATOR: ${PUPPET_NARRATOR:-true}
     PUPPET_SIZE: ${PUPPET_SIZE:-s}
     SCRIPT_SECONDS: ${SCRIPT_SECONDS:-60}

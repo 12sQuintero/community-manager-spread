@@ -41,3 +41,16 @@ describe("scripts .ps1 (Windows PowerShell 5.1)", () => {
       expect(readFileSync(path.join(dir, f), "utf8")).toMatch(/-is \[byte\[\]\]/);
   });
 });
+
+describe("docker-compose.full.yml pasa a los contenedores lo que decide el aspecto del vídeo", () => {
+  // sin CHANNEL_BRAND en el compose, el nombre del canal puesto en docker.env no llegaba a los workers y la portada salía sin cabecera
+  const compose = readFileSync(path.resolve(import.meta.dirname, "../docker-compose.full.yml"), "utf8");
+  const example = readFileSync(path.resolve(import.meta.dirname, "../docker.env.example"), "utf8");
+  for (const key of ["CHANNEL_BRAND", "PUPPET_NARRATOR", "PUPPET_SIZE", "VIRAL_HOOK", "VIRAL_CTA"])
+    it(`${key} llega a los workers`, () => {
+      expect(compose).toMatch(new RegExp(`^\\s+${key}: \\$\\{${key}`, "m"));
+    });
+  it("CHANNEL_BRAND está en docker.env.example", () => {
+    expect(example).toMatch(/^CHANNEL_BRAND=/m);
+  });
+});

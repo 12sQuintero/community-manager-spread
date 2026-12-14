@@ -42,7 +42,7 @@ export function paintPuppet(i: BuildProjectInput, c: PuppetCtx): boolean {
   });
   // con portada de marca, el narrador no está hasta el RELEVO (el «?» grande vuela hasta aquí y se cambian de golpe al acabar la
   // portada): si se viera antes habría dos «?» a la vez
-  const handoff = c.INTRO > 0 && !!i.brand?.trim() ? c.INTRO : 0;
+  const handoff = c.INTRO > 0 ? c.INTRO : 0;
   const n = performPuppet(
     { duration, beats: anchorBeats(words, i.puppet.anchors), speech: words, stress },
     { ...puppetSpot(i, c)!, skin: i.puppet.skin ?? "pixel", appear: !handoff }

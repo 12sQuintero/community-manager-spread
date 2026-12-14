@@ -110,7 +110,8 @@ describe("primer fotograma de marca (feed uniforme)", () => {
     const diag = nodes.filter((n) => n.k === "svg" && String(n.st?.svg).includes("<line"));
     expect(diag).toHaveLength(3);
     expect(diag.filter((n) => n.tw?.some((t) => t.p === "x"))).toHaveLength(2); // los barridos
-    expect(cover().some((n) => String(n.st?.svg).includes("<line"))).toBe(false);
+    // sin nombre de canal la portada es la misma (diagonales y barridos); solo falta la cabecera
+    expect(cover().filter((n) => n.k === "svg" && String(n.st?.svg).includes("<line"))).toHaveLength(3);
   });
   it("el «?» grande es la marioneta: emerge desde abajo, habla con la voz de la portada y vuelve a bajar al irse", async () => {
     const { bigMascot, EXIT_S } = await import("../src/native/composition/brand-cover.js");

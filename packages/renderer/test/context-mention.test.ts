@@ -8,7 +8,7 @@ import {
 } from "../src/native/domain/context-mention.js";
 import { brandSpan, keyed } from "../src/native/domain/caption-key.js";
 import { BRAND_COLORS as BRAND_CAPTION } from "../src/brand/colors.js";
-import { mentionScenes } from "../src/native/domain/mentions.js";
+import { mentionPass, mentionScenes } from "../src/native/domain/mentions.js";
 import { SCENE_LAYOUTS } from "../src/native/composition/layouts/index.js";
 
 describe("menciones con escena propia: fuente citada y moneda", () => {
@@ -55,6 +55,26 @@ describe("menciones con escena propia: fuente citada y moneda", () => {
       { t: "de", s: 0.3, e: 0.55 },
       { t: "Ejemplo.", s: 0.6, e: 0.85 }
     ]);
+  });
+  it("regla general: una escena de iconos cede a la escena de lo que la voz menciona; las de datos y la portada no se tocan", () => {
+    const planned = [
+      { layout: "hero", icons: ["bank"], start: 0, end: 4 },
+      { layout: "duo", icons: ["bank", "coins"], start: 4, end: 8 },
+      { layout: "stat", icons: [], start: 8, end: 12 },
+      { layout: "hero", icons: ["bank"], start: 12, end: 16 },
+      { layout: "hero", icons: ["bank"], start: 16, end: 18 }
+    ] as never[];
+    const spoken = [
+      { t: 0.2, text: "El 3 de diciembre pasó algo." },
+      { t: 4.1, text: "El 3 de diciembre subieron los tipos." },
+      { t: 8.2, text: "Según The Rio Times, el bono está en el 5 por ciento." },
+      { t: 12.1, text: "Déjame un comentario." },
+      { t: 16.1, text: "Según XTB, sigue la calma." }
+    ];
+    const out = mentionPass(planned, spoken, "2026-12-14") as { layout: string; start: number; end: number }[];
+    // portada intacta, calendario, la de datos intacta, comentarios y la última (2 s, demasiado corta) intacta
+    expect(out.map((s) => s.layout)).toEqual(["hero", "date", "stat", "comment", "hero"]);
+    expect(out[1]).toMatchObject({ start: 4, end: 8, date: "2026-12-03" });
   });
   it("pedir un comentario tiene su escena (conversación que se llena)", () => {
     expect(commentMention("Te leo en comentarios.")).toBe(true);

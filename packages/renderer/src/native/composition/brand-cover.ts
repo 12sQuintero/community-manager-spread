@@ -89,7 +89,8 @@ export function brandCover(
     0,
     diagonals(width, height, t0 + 0.06, 1, tw),
     diagonals(width, height, t0 + 0.46, -1, tw),
-    ...brandHeader(brand, width, height)
+    // la cabecera lleva el nombre del canal: sin nombre configurado, la portada es la misma pero sin ella
+    ...(brand ? brandHeader(brand, width, height) : [])
   );
   g.kids!.splice(1, 0, lines);
   // el «?» grande va FUERA de la portada (si no, se fundiría con ella en lugar de volar): quien monta la portada lo coloca encima
@@ -183,11 +184,14 @@ export function bigMascot(
   return g;
 }
 
-/** Remate de la portada: con marca, cabecera, diagonales, «?» grande y relevo; y, con o sin marca, su salida. */
+/**
+ * Remate de la portada, IGUAL EN TODOS LOS FORMATOS (noticias, bolsa, tutorial, guion propio): diagonales de la firma, «?» grande que
+ * habla bajo el titular, relevo en arco hasta el narrador y salida en cortina. El nombre del canal (`brand`) solo añade la cabecera:
+ * antes, sin nombre configurado, la portada era otra (sin mascota ni diagonales) y cada formato abría a su manera.
+ */
 export function finishCover(g: N, brand: string | undefined, f: Parameters<typeof brandCover>[2]) {
-  const b = brand?.trim();
-  if (b) brandCover(g, b, f);
-  coverExit(g, { branded: !!b, intro: f.intro, height: f.height });
+  brandCover(g, brand?.trim() ?? "", f);
+  coverExit(g, { intro: f.intro, height: f.height });
 }
 
 /** Duración de la salida de la portada (s). */
@@ -197,10 +201,8 @@ export const EXIT_S = 0.45;
  * Salida de la portada. Con marca, como una CORTINA que sube, opaca: un fundido destapaba al narrador pequeño mientras el «?» grande
  * aún volaba y rompía el relevo. Sin marca, un fundido suave (la miniatura es el fotograma 0, limpio).
  */
-export function coverExit(g: N, o: { branded: boolean; intro: number; height: number }) {
-  const at = r3(o.intro - EXIT_S);
-  if (o.branded) anim(g, { y: 0 }, { y: -o.height, duration: EXIT_S, ease: "power2.in" }, at);
-  else anim(g, { opacity: 1, scale: 1 }, { opacity: 0, scale: 1.03, duration: EXIT_S, ease: "sine.inOut" }, at);
+export function coverExit(g: N, o: { intro: number; height: number }) {
+  anim(g, { y: 0 }, { y: -o.height, duration: EXIT_S, ease: "power2.in" }, r3(o.intro - EXIT_S));
 }
 /** Duración del vuelo del «?» hasta el narrador (s). */
 export const FLY_S = 1.4;

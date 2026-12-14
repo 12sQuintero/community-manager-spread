@@ -47,9 +47,9 @@ export function buildDossierNativePlan(
   });
   // los trozos de la narración (con su momento) alimentan al director de bolsa: ninguna escena se queda quieta más de ≈ 8,5 s
   const { chunks } = alignCaptions(i.script, i.cues ?? [], i.audioDurationSec, 70);
-  // con gancho (cifra gigante + titular) y SIN marca no hay portada: eran dos introducciones que decían lo mismo. Con marca, la
-  // portada del canal abre siempre (primer fotograma reconocible, feed uniforme) y el gancho entra debajo al despejarse
-  const cover = !!i.title.trim() && (!i.dossier!.hook.value || !!i.brand?.trim());
+  // la portada abre SIEMPRE (la misma en todos los formatos: titular, «?» grande, diagonales y relevo); el gancho de la cifra entra
+  // debajo al despejarse. Antes, con gancho no había portada y el formato de bolsa abría distinto que el resto
+  const cover = !!i.title.trim();
   const opLead = cover && i.opener ? OPENER_LEAD : 0;
   const direct = (total: number) =>
     dossierScenes(i.dossier!, {
@@ -111,7 +111,8 @@ export function buildDossierNativePlan(
   // los primeros segundos son el gancho del titular: sin subtítulos encima (mismo criterio que el formato de noticias)
   // sin portada, el gancho ES la introducción: durante él no hay subtítulo (repetiría por tercera vez lo que ya dicen el titular y la cifra)
   const hookEnd = times[0]?.name === "hook" ? times[0].end : 0;
-  const until = cover ? r3(2.9 + opLead * 0.6) : r3(hookEnd - 0.1);
+  // con portada y gancho, hasta que acabe el gancho (va justo detrás de la portada)
+  const until = Math.max(cover ? r3(2.9 + opLead * 0.6) : 0, r3(hookEnd - 0.1));
   joinHiddenChunks(chunks, until).forEach((ch) => {
     const from = Math.max(ch.start, until);
     if (r3(ch.start + ch.duration) <= from + 0.3) return;

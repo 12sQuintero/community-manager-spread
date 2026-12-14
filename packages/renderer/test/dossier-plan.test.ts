@@ -366,9 +366,11 @@ describe("plan completo del formato de bolsa", () => {
     expect(r.sceneLayouts.at(-1)).toBe("verdict");
     expect(r.durationSec).toBeGreaterThanOrEqual(28); // 24 + 1 de cola + 3 para el veredicto (más la firma)
   });
-  it("con marca, la portada del canal abre también cuando hay gancho; sin marca, el gancho abre solo", () => {
+  it("la cabecera con el nombre del canal solo sale si hay nombre; la portada (mascota y diagonales), siempre", () => {
     expect(hasHeader(buildNativePlan({ ...base, brand: "Canal de Ejemplo" }).plan.root)).toBe(true);
-    expect(hasHeader(buildNativePlan(base).plan.root)).toBe(false);
+    const sin = buildNativePlan(base).plan.root;
+    expect(hasHeader(sin)).toBe(false);
+    expect(flat(sin).some((n) => n.k === "svg" && String(n.st?.svg).includes("<line"))).toBe(true);
   });
   it("usa la paleta Pantone de bolsa, subtítulos, la barra de progreso dorada, el pie de datos y el aviso de voz sintética", () => {
     const { plan, result } = buildNativePlan({
@@ -492,9 +494,9 @@ describe("plan completo del formato de bolsa", () => {
     expect(splitHookValue("1.234 €")).toMatchObject({ num: 1234, suf: " €" });
     expect(splitHookValue("¡Ojo!").num).toBeUndefined();
   });
-  it("una sola introducción: con gancho no hay portada (el gancho abre el vídeo); sin gancho, portada y la primera escena debajo", () => {
+  it("la portada abre siempre, como en los demás formatos: con o sin gancho, la primera escena entra debajo a los 2,4 s", () => {
     const first = (dd: DossierIn) => buildNativePlan({ ...base, dossier: dd }).plan.root.kids![1]!;
-    expect(first(d).vis![0]).toBe(0);
+    expect(first(d).vis![0]).toBeCloseTo(2.4, 1);
     expect(first({ ...d, hook: { value: "", text: "", tone: "up" } }).vis![0]).toBeCloseTo(2.4, 1);
   });
   it("el balance acaba por encima de los subtítulos", () => {

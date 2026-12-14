@@ -17,7 +17,7 @@ import type { alignVoice } from "./captions.js";
 import type { chooseScenes } from "./scene-specs.js";
 import { alternateDataContext, spokenClauses } from "../../domain/data-context.js";
 import { chartSync } from "../../domain/chart-sync.js";
-import { mentionScenes } from "../../domain/mentions.js";
+import { mentionPass, mentionScenes } from "../../domain/mentions.js";
 
 export function planTimeline(
   i: BuildProjectInput,
@@ -214,6 +214,12 @@ export function planTimeline(
         planned.splice(ci + 1, 1);
       }
     }
+  }
+  // regla general: lo que la voz menciona (fecha, fuente, moneda, porcentaje, riesgo…) tiene su escena del catálogo también cuando
+  // el plan de escenas viene del modelo. Los vídeos con gráfico de bolsa lo hacen en su reparto de datos y contexto, más abajo
+  if (!i.tutorial && !i.market) {
+    const ref = new Date().toISOString().slice(0, 10);
+    planned.splice(0, planned.length, ...mentionPass(planned, spokenClauses(sentences, timeline), ref));
   }
   // vídeos con gráfico de bolsa: gráfico mientras la voz habla de datos, iconos cuando da contexto (ver data-context.ts)
   if (i.market && !planned.some((x) => x.layout === "concept")) {

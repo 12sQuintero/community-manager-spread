@@ -61,6 +61,31 @@ const DETECTORS: [RegExp, (text: string, ref: string) => Scene | undefined][] = 
   ]
 ];
 
+/** Escenas que solo ilustran con iconos: son las que ceden el sitio a la escena de lo que se menciona. */
+const ILLUSTRATIVE = new Set(["hero", "duo", "crowd", "orbit", "travel", "place", "rise", "fall"]);
+
+/**
+ * REGLA GENERAL (todos los formatos): si mientras se ve una escena de iconos la voz dice una fecha, una fuente, una moneda, un
+ * porcentaje, un riesgo, «déjame un comentario» o «mercados emergentes», esa escena pasa a ser la del catálogo (calendario, periódico,
+ * billetes, medidor…). Las escenas de datos, de conceptos, con clip o dibujadas por el modelo no se tocan; tampoco la primera (portada).
+ * `spoken`: inicio de cada cláusula hablada y su texto.
+ */
+export function mentionPass<T extends PlannedScene>(
+  planned: T[],
+  spoken: { t: number; text: string }[],
+  ref: string
+): T[] {
+  return planned.map((s, k) => {
+    if (k === 0 || !ILLUSTRATIVE.has(s.layout) || s.end - s.start < 2.5 || s.clip || s.art) return s;
+    const said = spoken
+      .filter((c) => c.t >= s.start - 0.2 && c.t < s.end - 1)
+      .map((c) => c.text)
+      .join(" ");
+    const m = said ? mentionScenes(said, ref)[0] : undefined;
+    return m ? ({ ...m.scene, start: s.start, end: s.end } as T) : s;
+  });
+}
+
 /** Menciones del texto con escena propia, por orden de aparición (máximo 2, sin repetir tipo). `ref`: fecha de referencia (ISO). */
 export function mentionScenes(text: string, ref: string): Mention[] {
   const flat = fold(text);

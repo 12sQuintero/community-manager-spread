@@ -509,9 +509,10 @@ describe("portada disruptiva: palabra principal enorme desde el primer fotograma
     );
   });
 
-  it("la portada se despeja con un fundido suave de 0,45 s (la miniatura es el fotograma 0, limpio)", () => {
+  it("la portada se despeja como una cortina que sube en 0,45 s, con o sin nombre de canal (sin fundido: rompería el relevo)", () => {
     const g = cover(mk("Precios de la ram"));
-    expect((g.tw ?? []).find((t) => t.p === "op" && t.t === 0)).toMatchObject({ at: 2.55, d: 0.45, e: "sine.inOut" });
+    expect((g.tw ?? []).find((t) => t.p === "y" && t.t === -1920)).toMatchObject({ at: 2.55, d: 0.45 });
+    expect((g.tw ?? []).some((t) => t.p === "op" && t.t === 0)).toBe(false);
   });
 
   it("el primer fotograma ya tiene la palabra principal: grande, sin entrada desde vacío (sin opacidad 0 al inicio)", () => {
