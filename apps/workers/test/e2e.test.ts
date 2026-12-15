@@ -995,6 +995,48 @@ describe.skipIf(!DB)("pipeline e2e (postgres real)", { timeout: REAL_RENDER ? 24
     await drain("editorial", (_d, p) => editorialHandler(d2, p));
     expect(seen).not.toContain("CONTRASTE DE DATOS");
   });
+  it("un guion literal que nombra un activo y fechas pasadas sigue siendo literal (no se le antepone la historia ni pide el modelo)", async () => {
+    const ts: number[] = [];
+    const close: number[] = [];
+    for (let t = Date.parse("2024-07-01T16:00:00Z"); t <= Date.parse("2026-12-14T16:00:00Z"); t += 86400000 * 3) {
+      ts.push(t / 1000);
+      close.push(t < Date.parse("2025-10-06T00:00:00Z") ? 60000 : 126000);
+    }
+    const marketFetch = (async (u: string | URL | Request) => {
+      if (!String(u).includes("finance/chart")) throw new Error("red no simulada");
+      return new Response(
+        JSON.stringify({
+          chart: { result: [{ meta: { currency: "USD" }, timestamp: ts, indicators: { quote: [{ close }] } }] }
+        }),
+        { status: 200 }
+      );
+    }) as typeof fetch;
+    let seen = "";
+    const script =
+      "¿Por qué el bitcoin pasó de 126.000 dólares a 45.000? En octubre de 2025 marcó su récord. El 4 de diciembre cayó por debajo de 50.000 dólares por primera vez desde agosto de 2024. Desde aquel récord ha perdido más de la mitad de su valor y el miedo domina el mercado. ¿Compras, vendes o esperas? Cuéntalo en los comentarios.";
+    const d2: Deps = {
+      ...deps,
+      config: { ...deps.config, OLLAMA_MODEL: "" } as Deps["config"],
+      marketFetch,
+      analyze: async (a, o) => ((seen = a.content), analyzeArticle(a, o))
+    };
+    await receiveArticle(pool, {
+      ...ARTICLE,
+      externalId: "literal-hist-1",
+      title: "Por qué cae el bitcoin",
+      content: literalContent(script)
+    });
+    await drain("editorial", (_d, p) => editorialHandler(d2, p));
+    expect(seen.startsWith(literalContent(script).slice(0, 20))).toBe(true);
+    const st = (await pool.query("SELECT status, error FROM articles WHERE external_id='literal-hist-1'")).rows[0];
+    expect(st.status).not.toBe("FAILED");
+    const saved = (
+      await pool.query(
+        "SELECT body FROM scripts WHERE article_id=(SELECT id FROM articles WHERE external_id='literal-hist-1') ORDER BY created_at DESC LIMIT 1"
+      )
+    ).rows[0].body as string;
+    expect(saved.replace(/\s+/g, " ")).toBe(script);
+  });
   it("revisión del guion de un dossier: el modelo lo reescribe sin lo que no cuadra; si no puede, se omite y se sigue", async () => {
     const ins = INSTRUMENTS.find((x) => x.id === "NVDA")!;
     const dossier = {

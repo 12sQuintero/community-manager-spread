@@ -41,3 +41,7 @@ export interface NativePlan {
   sfx?: { t: number; k: "whoosh" | "pop" | "hit" }[];
   root: N;
 }
+
+/** Cifra con su unidad: un símbolo va pegado («27,8 %» se escribe «27,8%», «12 €» → «12€»); una palabra lleva espacio («172.000 millones»). */
+export const withUnit = (value: string | number, unit?: string): string =>
+  unit ? `${value}${/^\p{L}{2,}/u.test(unit) ? " " : ""}${unit}` : `${value}`;

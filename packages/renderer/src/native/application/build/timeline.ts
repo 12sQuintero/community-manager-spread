@@ -28,6 +28,15 @@ export function planTimeline(
 ) {
   const { specs, timeline, duration, viral, width, height, lang, chunks, cat, sentences } = c;
   const planned = planScenes(specs, timeline, i.audioDurationSec, duration);
+  // el plan tal cual llega (antes del director y del reparto): sus iconos sirven de contexto junto al gráfico (ver data-context.ts)
+  const plan0 = planned.map((x) => ({ ...x }));
+  // escena de iconos que sugiere UNA frase; si no nombra nada del catálogo (icono genérico de la categoría: la hucha en economía), no propone
+  // nada y el tramo se queda con los iconos de su escena madre (los del plan) o con el gráfico
+  const inferOne = (text: string) =>
+    inferScenes(text, { language: lang, category: cat, location: i.location })
+      .filter((x) => !x.generic)
+      .map((x) => normalizeScene(x))
+      .find((x): x is SceneBase => !!x) as Omit<PlannedScene, "start" | "end"> | undefined;
   // apertura épica: la miniatura va delante del titular (solo vertical y con portada de titular)
   const opLead = viral.hook && i.title.trim() && i.opener && width < height ? OPENER_LEAD : 0;
   const firstAt = r3(2.4 + opLead * 0.6);
@@ -98,10 +107,7 @@ export function planTimeline(
           ? mentionScenes(sentence, i.market?.asOf ?? new Date().toISOString().slice(0, 10))[0]?.scene
           : undefined;
       if (dt) return dt;
-      const g = inferScenes(sentence, { language: lang, category: cat, location: i.location })
-        .map((x) => normalizeScene(x))
-        .find((x): x is SceneBase => !!x);
-      return g as Omit<PlannedScene, "start" | "end"> | undefined;
+      return inferOne(sentence);
     })
   );
   // previa y resumen: la tarjeta se queda mientras la voz comenta cada partido (hasta el cierre), en lugar de durar una sola frase
@@ -236,10 +242,8 @@ export function planTimeline(
       names,
       mentions: (text) => mentionScenes(text, m.asOf),
       chart: { lo: Math.min(...m.points), hi: Math.max(...m.points), changePct: m.changePct },
-      infer: (text) =>
-        inferScenes(text, { language: lang, category: cat, location: i.location })
-          .map((x) => normalizeScene(x))
-          .find((x): x is SceneBase => !!x) as Omit<PlannedScene, "start" | "end"> | undefined
+      infer: inferOne,
+      plan: plan0
     });
     planned.splice(0, planned.length, ...next);
     // y cada gráfico se completa al ritmo de la voz, señalando las cifras que se dicen (ver chart-sync.ts)

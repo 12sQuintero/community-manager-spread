@@ -56,6 +56,20 @@ describe("datos ↔ contexto en vídeos con gráfico de bolsa", () => {
     expect(out.at(-1)).toBe(cta);
   });
 
+  it("en el contexto mandan los iconos que el PLAN puso en ese tramo (no los deducidos por palabras, «millones» → hucha)", () => {
+    const sentences = [
+      "El Ibex pierde un 2,18 por ciento.",
+      "La Reserva Federal ha vuelto a subir los tipos justo cuando las empresas empiezan a acusar el encarecimiento del crédito.",
+      "Repsol se dejó un 4,21 por ciento."
+    ];
+    const tl = timeline({ "El Ibex": 2.5, "La Reserva": 10, "justo cuando": 13, empiezan: 16, Repsol: 20 });
+    const bank = { layout: "hero", icons: ["bank"], start: 9.5, end: 14 } as unknown as PlannedScene;
+    const out = alternateDataContext([chart, bank, cta], { sentences, timeline: tl, names, infer });
+    expect(out[1]).toMatchObject({ layout: "hero", icons: ["bank"] });
+    // el tramo siguiente no repite el mismo icono: vuelve a lo deducido del texto
+    expect(out[2]!.icons).not.toEqual(["bank"]);
+  });
+
   it("un contexto corto (< 3 s) no merece escena: se queda el gráfico; y nunca se queda sin gráfico", () => {
     const tl = timeline({ "El Ibex": 2.5, "¿Por qué": 8, Repsol: 9.5 });
     const short = alternateDataContext([chart, cta], {

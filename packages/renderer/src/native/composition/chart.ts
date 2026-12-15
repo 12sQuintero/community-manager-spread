@@ -1,7 +1,7 @@
 /** Gráfico de datos REALES superpuesto a la escena. */
 import type { LAYOUT } from "../../project.js";
 import type { Pal } from "../../design.js";
-import { R, r3 } from "../domain/plan.js";
+import { R, r3, withUnit } from "../domain/plan.js";
 import type { N } from "../domain/plan.js";
 import { alpha, grad } from "./paint.js";
 import { anim } from "../../motion.js";
@@ -117,7 +117,7 @@ export function chartNode(
         x: bx + barW / 2,
         y: r3(baseY - bh - vf * 1.4),
         w: 0,
-        st: { text: `${num(p.value)}${p.unit ?? ""}`, fs: vf, fw: 800, lh: 1.21, color: pal.ink, ha: "center" }
+        st: { text: withUnit(num(p.value), p.unit), fs: vf, fw: 800, lh: 1.21, color: pal.ink, ha: "center" }
       });
       kids.push({
         k: "text",

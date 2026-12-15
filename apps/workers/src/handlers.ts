@@ -159,7 +159,10 @@ export async function editorialHandler(d: Deps, data: { articleId: string }): Pr
     // HISTORIA DEL PASADO: si el texto habla de un periodo histórico y nombra un índice o un valor, el modelo recibe los cierres reales de
     // esos días (y la serie sirve luego para la autocorrección analítica). Va en lugar del contraste con la serie reciente
     const hist = await historicBlock(d, article, id);
-    if (hist) forAi = { ...article, content: `${hist.block}\n\nTEXTO ORIGINAL:\n${article.content}` };
+    // un guion literal se locuta tal cual: no se le antepone nada (perdería su marca y se iría al modelo); la serie histórica se usa igual
+    // después, en la autocorrección analítica (que en un guion literal solo avisa)
+    if (hist && !literalScript(article.content))
+      forAi = { ...article, content: `${hist.block}\n\nTEXTO ORIGINAL:\n${article.content}` };
     if (
       !hist &&
       d.config.MARKET_DATA &&

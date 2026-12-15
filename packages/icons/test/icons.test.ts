@@ -167,6 +167,14 @@ describe("inferScenes (respaldo)", () => {
     }
     expect(sc[0]).toMatchObject({ layout: "place", icons: ["pin"], keyword: "Valencia" });
   });
+  it("una frase sin nada del catálogo lleva el icono genérico de la categoría MARCADO como genérico (la hucha no sustituye al plan)", () => {
+    expect(inferScenes("La gran excepción es hyperliquid.", { category: "economy" })[0]).toMatchObject({
+      icons: ["money-bag"],
+      generic: true
+    });
+    // nombrar el dinero sí es una idea propia: el mismo icono, pero no genérico
+    expect(inferScenes("Ahorran mucho dinero.", { category: "economy" })[0]?.generic).toBeUndefined();
+  });
   it("vehículos y animales viajan, subidas y bajadas usan flecha, multitudes se repiten", () => {
     expect(inferScenes("Un autobús recorre la ciudad.", {})[0]).toMatchObject({
       layout: "travel",

@@ -640,10 +640,30 @@ export function ensureDataScenes(
     const next = known.find((x) => x.i > k.i);
     k.pos = prev && next ? (prev.pos + next.pos) / 2 : prev ? prev.pos + 1 : next ? Math.max(0, next.pos - 1) : 0;
   }
-  return keyed
-    .sort((a, b) => a.pos - b.pos || a.i - b.i)
-    .map((k) => k.s)
-    .slice(0, 8);
+  return capScenes(
+    keyed.sort((a, b) => a.pos - b.pos || a.i - b.i),
+    low.length
+  );
+}
+
+const ILLUSTRATIVE = new Set(["hero", "duo", "travel", "crowd", "place", "rise", "fall"]);
+/**
+ * Tope de 8 escenas sin perder el final del plan: si sobran, se quita la escena de solo iconos que menos guion cubre (hasta la siguiente
+ * ancla), nunca las de cifras ni las últimas por estar al final (antes un `slice(0, 8)` dejaba la última ilustración 20 s en pantalla).
+ */
+function capScenes(list: { s: SceneSpec; pos: number }[], end: number, max = 8): SceneSpec[] {
+  const out = [...list];
+  while (out.length > max) {
+    let drop = -1,
+      least = Infinity;
+    out.forEach((k, n) => {
+      if (!ILLUSTRATIVE.has(k.s.layout)) return;
+      const span = (out[n + 1]?.pos ?? end) - k.pos;
+      if (span < least) [drop, least] = [n, span];
+    });
+    out.splice(drop < 0 ? max : drop, drop < 0 ? out.length - max : 1);
+  }
+  return out.map((k) => k.s);
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { N } from "../../../domain/plan.js";
+import { withUnit, type N } from "../../../domain/plan.js";
 import { numOf } from "../../../domain/format.js";
 import { grad } from "../../paint.js";
 import type { SceneLayout } from "../context.js";
@@ -50,7 +50,7 @@ export const sceneCompare: SceneLayout = (x) => {
               (numOf(x.value) !== undefined && /^\d{1,3}([.,]\d+)?$/.test(x.value ?? "") && numOf(x.value)! <= 100
                 ? "%"
                 : "");
-            return `${x.value ?? ""}${u}`.length;
+            return withUnit(x.value ?? "", u).length;
           })
         );
         const valFs = it.value
@@ -87,7 +87,7 @@ export const sceneCompare: SceneLayout = (x) => {
               y: yy,
               w: cw * 0.9,
               st: {
-                text: `${it.value}${unitTxt}`,
+                text: withUnit(it.value ?? "", unitTxt),
                 fs: valFs,
                 fw: 900,
                 lh: 1.21,

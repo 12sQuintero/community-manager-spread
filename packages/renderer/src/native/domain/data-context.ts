@@ -43,6 +43,10 @@ export function spokenClauses(
   return out;
 }
 
+/** Escenas del plan que solo ilustran con iconos (las que se pueden reutilizar como contexto junto al gráfico). */
+const PLAN_ICONS = new Set(["hero", "duo", "travel", "crowd", "orbit", "rise", "fall"]);
+const PLAN_FIGURES = new Set(["stat", "compare"]);
+
 type Infer = (text: string) => Omit<PlannedScene, "start" | "end"> | undefined;
 
 /**
@@ -58,6 +62,8 @@ export function alternateDataContext(
     infer: Infer;
     /** Escenas propias de lo que menciona el texto (fuente, fecha, porcentaje…), por orden; ver mentions.ts. */
     mentions?: (text: string) => { at: number; scene: Omit<PlannedScene, "start" | "end"> }[];
+    /** Escenas del plan original (antes del director): sus iconos mandan en el tramo que cubren. Si falta, las de `planned`. */
+    plan?: PlannedScene[];
     /** Lo graficado (rango y variación): las cifras ajenas a él son contexto. */
     chart?: ChartFacts;
   }
@@ -87,6 +93,26 @@ export function alternateDataContext(
   });
   if (segs[0]) segs[0].start = t0;
   const out: PlannedScene[] = [];
+  // los iconos que el PLAN (director o analista) puso en ese tramo mandan sobre los que se deducen por palabras («millones» → hucha);
+  // la escena de iconos del plan que más se solapa con el tramo, si no repite la anterior
+  // (o su escena de cifra, si el tramo dice un número: «con unos 172.000 millones» se ve como la cifra del plan, con su rótulo)
+  const planIcons = (a: number, b: number, text: string): Omit<PlannedScene, "start" | "end"> | undefined => {
+    const over = (x: PlannedScene) => Math.min(b, x.end) - Math.max(a, x.start);
+    // la cifra de una escena «stat» tiene que decirse en el tramo (172000 ↔ «172.000»; 2.5 ↔ «2,5»)
+    const said = text.replace(/(?<=\d)\.(?=\d{3})/g, "").replace(/(?<=\d),(?=\d)/g, ".");
+    const fits = (x: PlannedScene) =>
+      PLAN_ICONS.has(x.layout)
+        ? x.icons.length > 0
+        : x.layout === "stat"
+          ? x.value !== undefined && said.includes(String(x.value))
+          : PLAN_FIGURES.has(x.layout) && /\d/.test(text);
+    const best = (o.plan ?? body).filter((x) => fits(x) && over(x) > 0).sort((x, y) => over(y) - over(x))[0];
+    if (!best || best === lastPlan) return undefined;
+    lastPlan = best;
+    const { start: _s, end: _e, ...rest } = best;
+    return rest;
+  };
+  let lastPlan: PlannedScene | undefined;
   const add = (sc: Omit<PlannedScene, "start" | "end">, a: number, b: number) => {
     const prev = out.at(-1);
     // el gráfico que sigue al gráfico se alarga (no se vuelve a dibujar)
@@ -116,7 +142,7 @@ export function alternateDataContext(
         if (ms[1] && end - acc.start >= 2 * MIN_SPLIT) {
           add(ms[0]!.scene, acc.start, cut);
           add(ms[1].scene, cut, end);
-        } else add(ms[0]?.scene ?? o.infer(acc.text) ?? chart, acc.start, end);
+        } else add(ms[0]?.scene ?? planIcons(acc.start, end, acc.text) ?? o.infer(acc.text) ?? chart, acc.start, end);
         acc = undefined;
       }
     });

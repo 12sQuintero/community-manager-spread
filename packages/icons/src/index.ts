@@ -13,6 +13,8 @@ export interface SceneSpec {
   layout: SceneLayout;
   icons: string[];
   keyword?: string;
+  /** La frase no nombra nada del catálogo: el icono es el genérico de la categoría (quien reparte tramos puede preferir el de la escena madre). */
+  generic?: true;
 }
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -357,7 +359,7 @@ export function inferScenes(
     if (trend && (keys.includes("chart-down") || keys.includes("trend-down")))
       return { anchor, layout: "fall", icons: [concrete[0] ?? "money-bag"] };
     if (!concrete.length)
-      return { anchor, layout: "hero", icons: [DEFAULT_ICON[o.category ?? "other"] ?? "newspaper"] };
+      return { anchor, layout: "hero", icons: [DEFAULT_ICON[o.category ?? "other"] ?? "newspaper"], generic: true };
     const top = concrete[0]!;
     if (top === "crowd") return { anchor, layout: "crowd", icons: ["person"] };
     const cat = iconCategory(top);

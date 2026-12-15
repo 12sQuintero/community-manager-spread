@@ -1,4 +1,4 @@
-import { R } from "../../../domain/plan.js";
+import { R, withUnit } from "../../../domain/plan.js";
 import type { N } from "../../../domain/plan.js";
 import { grad } from "../../paint.js";
 import { enterStagger } from "../../../../motion.js";
@@ -46,7 +46,7 @@ export const sceneSummary: SceneLayout = (x) => {
         });
         const bar = c.add({ k: "rect", x: W * 0.03, y, w: 10, h, st: { fill: k % 2 ? pal.b : pal.a, rad: 5 } });
         // el valor ocupa la columna izquierda (hasta el rótulo, en x = 0,52 W): una cifra larga («1.234.567.890 €») se achica para no pisarlo
-        const valText = `${it.value ?? ""}${it.unit ?? ""}`;
+        const valText = withUnit(it.value ?? "", it.unit);
         const baseFs = c.fs(Math.min(0.12, 0.34 / Math.max(rows.length, 1)));
         const vf = Math.max(
           R(baseFs * 0.45),
@@ -57,11 +57,13 @@ export const sceneSummary: SceneLayout = (x) => {
           x: W * 0.08,
           y: cy,
           w: 0,
+          // y si ni así cabe en su columna («905.000 millones de dólares»), salta de línea dentro de ella en lugar de pisar el rótulo
           st: {
             text: valText,
             fs: vf,
             fw: 900,
             lh: 1,
+            tw: W * 0.42,
             color: "#ffffff",
             va: "middle",
             tsh: { dx: 0, dy: 6, b: 22, c: "rgba(0,0,0,.55)" }
