@@ -131,6 +131,11 @@ describe("plan determinista: escenas largas repartidas por frases", () => {
     }
     expect(out.at(-1)!.end).toBe(24);
   });
+  it("una cifra larga sin idea propia en sus frases no se parte en tarjetas de icono vacías", () => {
+    const out = densifyScenes([sc("stat", 0, 24, { value: 5, unit: "%" })], sentences, timeline, () => undefined);
+    expect(out.every((x) => x.layout !== "hero" || x.icons.length > 0)).toBe(true);
+    expect(out.at(-1)!.end).toBe(24);
+  });
   it("no toca escenas con datos reales (gráfico, resumen…) ni escenas cortas ni sin `infer`", () => {
     expect(densifyScenes([sc("chart", 0, 24)], sentences, timeline, infer)).toHaveLength(1);
     expect(densifyScenes([sc("hero", 0, 5)], sentences, timeline, infer)).toHaveLength(1);

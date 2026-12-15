@@ -171,7 +171,7 @@ export function percentFigures(
 }
 
 const FN_WORDS = new Set(
-  "en de del con para por que y a al la el los las un una unos unas se su sus lo le les o u ni como más menos pero sobre entre hasta desde sin según tras ante bajo es son fue ha han hay muy ya".split(
+  "en de del con para por que y a al la el los las un una unos unas se su sus lo le les o u ni como más menos pero sobre entre hasta desde sin según tras ante bajo es son fue ha han hay muy ya qué cómo cuál cuáles cuánto cuánta cuántos cuántas dónde cuándo quién quiénes".split(
     " "
   )
 );

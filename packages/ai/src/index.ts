@@ -587,7 +587,7 @@ export function ensureDataScenes(
     }
   }
   if (!found.length) return scenes;
-  const sentenceEnds = [...script.matchAll(/[.!?…]/g)].map((m) => m.index!);
+  const sentenceEnds = [...script.matchAll(/[.!?…](?!\d)/g)].map((m) => m.index!);
   const sentenceOf = (i: number) => sentenceEnds.filter((e) => e < i).length;
   const anchorAt = (at: number, end: number) =>
     script
@@ -602,14 +602,15 @@ export function ensureDataScenes(
   for (const group of bySentence.values()) {
     const first = group[0]!;
     const anchor = anchorAt(first.at, first.end);
-    if (group.length >= 2)
+    // (el punto de los miles, «12.000», no cierra la frase)
+    // dos cifras de la misma frase se comparan solo si miden lo mismo: «28 ethers, casi 39.000 dólares» es una cifra y su equivalencia
+    const sameUnit = group.length >= 2 && (group[0]!.p.unit ?? "") === (group[1]!.p.unit ?? "");
+    if (sameUnit)
       added.push({
         layout: "compare",
         icons: [],
         anchor,
-        items: group
-          .slice(0, 2)
-          .map((g) => ({ label: g.p.label, value: String(g.p.value).replace(".", ","), unit: g.p.unit }))
+        items: group.slice(0, 2).map((g) => ({ label: g.p.label, value: ES_NUM.format(g.p.value), unit: g.p.unit }))
       } as SceneSpec);
     else
       added.push({
@@ -620,15 +621,15 @@ export function ensureDataScenes(
         unit: first.p.unit,
         label: first.p.label
       } as SceneSpec);
-    // tres cifras en la misma frase: compare con las dos primeras y stat con la tercera (el resto no se queda sin escena)
-    if (group.length >= 3)
+    // las demás cifras de la frase (hasta tres en total) llevan su stat: no se quedan sin escena
+    for (const g of group.slice(sameUnit ? 2 : 1, 3))
       added.push({
         layout: "stat",
         icons: [],
-        anchor: anchorAt(group[2]!.at, group[2]!.end),
-        value: group[2]!.p.value,
-        unit: group[2]!.p.unit,
-        label: group[2]!.p.label
+        anchor: anchorAt(g.at, g.end),
+        value: g.p.value,
+        unit: g.p.unit,
+        label: g.p.label
       } as SceneSpec);
   }
   // entrelaza en el orden del guion: las escenas sin ancla se interpolan entre las anclas vecinas
@@ -645,6 +646,9 @@ export function ensureDataScenes(
     low.length
   );
 }
+
+/** «39000» → «39.000», «2.5» → «2,5» (como se leen en el guion). */
+const ES_NUM = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2, useGrouping: true });
 
 const ILLUSTRATIVE = new Set(["hero", "duo", "travel", "crowd", "place", "rise", "fall"]);
 /**

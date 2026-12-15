@@ -104,6 +104,11 @@ export function relayout(
       !(got.layout === prev.layout && got.icons?.join() === prev.icons.join())
     )
       seg = { ...got, icons: got.icons ?? [], ...base } as PlannedScene;
+    if (!seg && !sc.icons.length) {
+      // sin idea propia y la escena madre no tiene iconos (una cifra, una alerta): una tarjeta de icono vacía no dice nada; sigue el tramo anterior
+      prev.end = base.end;
+      return;
+    }
     if (!seg) {
       // sin idea propia: mismos iconos de la escena madre con otra composición, rotando
       const layout = alt.find((l) => l !== prev.layout) ?? "hero";

@@ -30,4 +30,20 @@ describe("ensureDataScenes", () => {
     expect(icons).toContain("warning");
     expect(out.at(-1)?.icons).toEqual(["warning"]);
   });
+  it("dos cifras de una frase con unidades distintas no se comparan; las comparables llevan separador de miles", () => {
+    const nft =
+      "Un CryptoPunk cuesta hoy unos 28 ethers, casi 39.000 dólares. Un fondo tenía 12.000 dólares y otro 15.000 dólares.";
+    const out = ensureDataScenes(
+      [],
+      [
+        { value: 28, unit: "ethers", label: "CryptoPunk", excerpt: "28 ethers" },
+        { value: 39000, unit: "dólares", label: "En dólares", excerpt: "39.000 dólares" },
+        { value: 12000, unit: "dólares", label: "Uno", excerpt: "12.000 dólares" },
+        { value: 15000, unit: "dólares", label: "Otro", excerpt: "15.000 dólares" }
+      ],
+      nft
+    );
+    expect(out.map((s) => s.layout)).toEqual(["stat", "stat", "compare"]);
+    expect(out[2]?.items?.map((x) => x.value)).toEqual(["12.000", "15.000"]);
+  });
 });

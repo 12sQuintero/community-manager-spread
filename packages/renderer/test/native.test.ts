@@ -584,6 +584,8 @@ describe("cifras que no son porcentajes: dinero, cantidades y cambios «de X a Y
     expect(cleanLabel("Puntos en")).toBe("Puntos");
     expect(cleanLabel("en en")).toBe("");
     expect(cleanLabel("de los jóvenes sigue")).toBe("Jóvenes sigue");
+    // una pregunta del guion («¿Por qué el bitcoin pasó de…?») no deja el interrogativo en la etiqueta
+    expect(cleanLabel("Por qué el bitcoin")).toBe("Bitcoin");
     expect(cleanLabel("el año")).toBe("");
   });
 

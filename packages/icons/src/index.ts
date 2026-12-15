@@ -355,9 +355,19 @@ export function inferScenes(
     const trend =
       /\d/.test(text) || ECON_CATS.has(o.category ?? "") || ECON_WORDS.test(strip(text)) || !concrete.length;
     if (trend && (keys.includes("chart-up") || keys.includes("trend-up")))
-      return { anchor, layout: "rise", icons: [concrete[0] ?? "money-bag"] };
+      return {
+        anchor,
+        layout: "rise",
+        icons: [concrete[0] ?? "money-bag"],
+        ...(concrete[0] ? {} : { generic: true as const })
+      };
     if (trend && (keys.includes("chart-down") || keys.includes("trend-down")))
-      return { anchor, layout: "fall", icons: [concrete[0] ?? "money-bag"] };
+      return {
+        anchor,
+        layout: "fall",
+        icons: [concrete[0] ?? "money-bag"],
+        ...(concrete[0] ? {} : { generic: true as const })
+      };
     if (!concrete.length)
       return { anchor, layout: "hero", icons: [DEFAULT_ICON[o.category ?? "other"] ?? "newspaper"], generic: true };
     const top = concrete[0]!;
