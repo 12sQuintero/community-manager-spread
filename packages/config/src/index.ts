@@ -254,6 +254,8 @@ const Schema = z
      * título o el guion nombra un país que tiene ilustración, aunque el vídeo vaya «sin imágenes de fondo». Los fondos elegidos a mano mandan.
      */
     COUNTRY_ART: onByDefault(),
+    /** Esquemas animados del catálogo («a dónde van los impuestos», «cómo se financian las pensiones»…) cuando una frase nombra su tema. */
+    RENDER_FLOWS: onByDefault(),
     /** Tarjeta del tiempo o de la calidad del aire (Open-Meteo, sin clave) en noticias locales con ciudad conocida. */
     LOCAL_DATA: z
       .enum(["true", "false"])

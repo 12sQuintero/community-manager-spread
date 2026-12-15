@@ -37,6 +37,10 @@ const parts = (c: typeof config): PlanParts =>
   }) as unknown as PlanParts;
 
 describe("marca en el plan del vídeo", () => {
+  it("RENDER_FLOWS=false quita los esquemas animados del catálogo; por defecto siguen", () => {
+    expect(buildPlanInput(parts(config), true).flows).toBe(true);
+    expect(buildPlanInput(parts({ ...config, RENDER_FLOWS: false }), true).flows).toBe(false);
+  });
   it("la base calibrada produce exactamente el mismo plan que la configuración sin marca", () => {
     const before = buildPlanInput(parts(config), true);
     const after = buildPlanInput(parts(applyBrand(config, baseBrand(config))), true);

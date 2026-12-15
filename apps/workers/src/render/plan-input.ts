@@ -97,6 +97,7 @@ export function buildPlanInput(p: PlanParts, planned: boolean): Omit<BuildProjec
     progressBar: config.PROGRESS_BAR,
     grain: config.RENDER_GRAIN,
     camera: config.RENDER_CAMERA,
+    flows: config.RENDER_FLOWS,
     transitions: config.RENDER_TRANSITIONS,
     dossier: dossier as BuildProjectInput["dossier"],
     brand: config.CHANNEL_BRAND || undefined,
