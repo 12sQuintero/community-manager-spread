@@ -366,6 +366,17 @@ describe("plan completo del formato de bolsa", () => {
     expect(r.sceneLayouts.at(-1)).toBe("verdict");
     expect(r.durationSec).toBeGreaterThanOrEqual(28); // 24 + 1 de cola + 3 para el veredicto (más la firma)
   });
+  it("ilustración de país: tenue sobre el fondo marino, detrás de las escenas, y cuando la voz nombra el país", () => {
+    const script = `${base.script} Mientras, en Japón, la bolsa también subió.`;
+    const { plan, result } = buildNativePlan({ ...base, script, images: [{ path: "/tmp/jp.jpg", mention: "Japón" }] });
+    const kids = plan.root.kids!;
+    const k = kids.findIndex((n) => flat(n).some((x) => x.k === "img" && x.st?.path === "/tmp/jp.jpg"));
+    expect(k).toBe(1); // justo encima del degradado y debajo de todas las escenas
+    const fade = kids[k]!.tw!.find((t) => t.p === "op")!;
+    expect(fade.t).toBeLessThan(0.3); // tenue: se intuye la ciudad, el gráfico manda
+    expect(result.images).toBe(1);
+    expect(buildNativePlan(base).result.images).toBe(0);
+  });
   it("la cabecera con el nombre del canal solo sale si hay nombre; la portada (mascota y diagonales), siempre", () => {
     expect(hasHeader(buildNativePlan({ ...base, brand: "Canal de Ejemplo" }).plan.root)).toBe(true);
     const sin = buildNativePlan(base).plan.root;

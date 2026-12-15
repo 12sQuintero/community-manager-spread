@@ -49,12 +49,22 @@ describe("ilustraciones de país como fondo", () => {
     ]);
     expect(o.searched).toBe(0);
   }, 60_000);
-  it("sin países, apagado con COUNTRY_ART=false, en el dossier o en la clase: nada cambia", async () => {
+  it("sin países o apagado con COUNTRY_ART=false: nada cambia", async () => {
     expect((await prepareVisuals(input({ text: "Hoy no se nombra ningún sitio." }))).visuals).toEqual([]);
     const text = "Hablamos de Francia.";
     expect((await prepareVisuals(input({ text, config: config({ COUNTRY_ART: "false" }) }))).visuals).toEqual([]);
-    expect((await prepareVisuals(input({ text, dossierWanted: true }))).visuals).toEqual([]);
-    expect((await prepareVisuals(input({ text, tutorial: { ids: ["x"] } as never }))).visuals).toEqual([]);
+  }, 60_000);
+  it("el dossier y la clase llevan las ilustraciones de país, pero nunca fotos de búsqueda", async () => {
+    const a = { imagesMode: "auto", imageQueries: ["paris"], pinnedImages: [] } as unknown as VisualsTaskInput["a"];
+    for (const over of [{ dossierWanted: true }, { tutorial: { ids: ["x"] } as never }]) {
+      const o = input({ text: "Hablamos de Francia.", a, ...over });
+      const r = await prepareVisuals(o);
+      expect(r.visuals.map((v) => v.mention)).toEqual(["Francia"]);
+      expect(o.searched).toBe(0);
+    }
+    const o = input({ text: "Sin país.", a, dossierWanted: true });
+    expect((await prepareVisuals(o)).visuals).toEqual([]);
+    expect(o.searched).toBe(0);
   }, 60_000);
   it("con búsqueda de fotos activa, la ilustración va primero y la búsqueda completa el resto", async () => {
     const o = input({

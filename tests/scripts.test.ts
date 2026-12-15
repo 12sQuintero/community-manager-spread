@@ -128,3 +128,11 @@ describe("docker-compose.full.yml pasa a los contenedores lo que decide el aspec
     expect(example).toMatch(/^CHANNEL_BRAND=/m);
   });
 });
+
+describe("servicio de voz Qwen3-TTS (Docker)", () => {
+  it("instala SoX desde el repositorio de la distribución: lo exige la dependencia qwen-tts-hf", () => {
+    const df = readFileSync(path.join(repo, "packages/tts/py/Dockerfile"), "utf8");
+    expect(df).toMatch(/apt-get install -y --no-install-recommends[^\n]*\bsox\b/);
+    expect(readFileSync(path.join(repo, "packages/tts/py/requirements-qwen.txt"), "utf8")).toContain("qwen-tts-hf");
+  });
+});

@@ -184,6 +184,11 @@ async function addDepthMaps(o: VisualsTaskInput, visuals: VisualInput[]): Promis
   }
 }
 
+/** Dossier y clase: ni fotos de búsqueda ni elegidas a mano, solo las ilustraciones de país. */
+function ownOnly(o: VisualsTaskInput): Promise<Found> {
+  return o.config.COUNTRY_ART ? countryBackgrounds(o) : Promise.resolve([]);
+}
+
 /** Fondos del vídeo: los elegidos a mano mandan; si no, las ilustraciones de los países nombrados y después la búsqueda de fotos. */
 async function chooseBackgrounds(o: VisualsTaskInput): Promise<Found> {
   const { a, config } = o;
@@ -205,11 +210,9 @@ export async function prepareVisuals(o: VisualsTaskInput): Promise<VisualsResult
   const out: VisualsResult = { visuals: [], records: [] };
   // Fondos de la edición manual (se guardan una copia en renders/<id>-bgN.jpg para la vista previa del panel)
   for (let n = 0; n < 3; n++) await rm(path.join(o.bgDir, `${id}-bg${n}.jpg`), { force: true });
-  // el dossier y la clase tienen su propio fondo: ni fotos ni ilustraciones
-  if (!o.dossierWanted && !o.tutorial) {
-    const found = await chooseBackgrounds(o);
-    if (found.length) await normalizeBackgrounds(o, found, out);
-  }
+  // el dossier y la clase tienen su propio fondo: solo admiten las ilustraciones de los países nombrados (el motor las pone tenues)
+  const found = o.dossierWanted || o.tutorial ? await ownOnly(o) : await chooseBackgrounds(o);
+  if (found.length) await normalizeBackgrounds(o, found, out);
   await addDepthMaps(o, out.visuals);
   return out;
 }

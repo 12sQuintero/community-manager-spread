@@ -50,8 +50,10 @@ Una ilustración propia por país: una ciudad reconocible con su bandera **ofici
   país**; la primera se ve desde el principio para que el vídeo no empiece sin fondo.
 - También en los vídeos «sin imágenes de fondo»: son ilustraciones del proyecto, no fotos de una búsqueda. Si además hay búsqueda de
   fotos, las ilustraciones van primero y las fotos completan el resto.
-- **No se usan** si eliges los fondos a mano en el editor (mandan los tuyos), ni en el dossier de bolsa ni en las clases (tutoriales),
-  que tienen su propio fondo. Con el motor HyperFrames se usan, pero entran por turno y no con la voz.
+- En el **dossier de bolsa** y en las **clases** (tutoriales) también salen, pero **tenues** sobre el fondo propio del formato (≈ 24 %
+  y ≈ 32 % de opacidad), para que gráficos y conceptos se lean igual; ahí nunca se usan fotos de búsqueda ni fondos elegidos a mano.
+- **No se usan** si eliges los fondos a mano en el editor (mandan los tuyos). Con el motor HyperFrames se usan, pero entran por turno y
+  no con la voz.
 - Se apagan con `COUNTRY_ART=false`. El pie del vídeo las acredita como «Ilustración propia».
 
 ## Cómo se hacen y cómo añadir un país

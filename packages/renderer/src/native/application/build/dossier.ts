@@ -15,6 +15,10 @@ import { circ, grad } from "../../composition/paint.js";
 import { dossierScenes } from "../../../dossier-plan.js";
 import type { NativeBuildOut } from "./index.js";
 import { paintPuppet, puppetSpot } from "./narrator.js";
+import { photoLayers } from "./backdrop.js";
+
+/** Opacidad de las ilustraciones de país en el dossier (sobre el degradado: se intuye la ciudad, el gráfico manda). */
+const DOSSIER_PHOTO_OPACITY = 0.24;
 
 /** Segundos que se añaden al final para el veredicto cuando la voz no le deja hueco. */
 const VERDICT_ROOM = 3;
@@ -74,6 +78,8 @@ export function buildDossierNativePlan(
   // sin cifras ni subtítulos encima; al despejarse la portada el gancho ya está formado
   const firstScene = scenes[0];
   if (cover && firstScene?.vis) firstScene.vis = [r3(2.4 + opLead * 0.6), firstScene.vis[1]];
+  // ilustraciones de los países nombrados: tenues sobre el fondo marino, para que los gráficos se lean igual
+  K.push(...photoLayers(i, { width, height, duration }, { opacity: DOSSIER_PHOTO_OPACITY, shift: opLead }).nodes);
   K.push(...scenes);
   const sfx: { t: number; k: "whoosh" | "pop" | "hit" }[] = times
     .slice(1)
@@ -168,7 +174,7 @@ export function buildDossierNativePlan(
       width,
       height,
       captions: chunks.length,
-      images: 0,
+      images: Math.min(3, i.images?.length ?? 0),
       chart: i.dossier!.tickers.length ? "line" : null,
       breaking: false,
       cuesUsed: (i.cues?.length ?? 0) > 0,

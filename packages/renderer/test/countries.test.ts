@@ -69,6 +69,35 @@ describe("turnos de las fotos de fondo", () => {
     const close = photoSlots(2, 40, [10, 10.5]);
     expect(close[1]!.start - close[0]!.start).toBeGreaterThanOrEqual(2.5);
   });
+  it("en la clase la ilustración va tenue y el fondo tranquilo de la clase se sigue viendo", () => {
+    const all = (n: N): N[] => [n, ...(n.kids ?? []).flatMap(all)];
+    const input = {
+      template: "news-vertical" as const,
+      projectDir: "/tmp/x",
+      title: "Qué es una vela japonesa",
+      audioPath: "/tmp/a.mp3",
+      audioDurationSec: 20,
+      script:
+        "Las velas japonesas nacieron en Japón para seguir el precio del arroz. Cada vela resume un día de mercado.",
+      cues: [],
+      language: "es",
+      sourceLabel: "",
+      tutorial: true,
+      images: [{ path: "/tmp/jp.jpg", mention: "Japón" }]
+    };
+    const { plan } = buildNativePlan(input);
+    const photo = all(plan.root).find(
+      (n) => n.k === "group" && n.kids?.some((k) => k.k === "img" && k.st?.path === "/tmp/jp.jpg")
+    )!;
+    expect(photo.tw!.find((t) => t.p === "op")!.t).toBeLessThan(0.5);
+    expect(plan.root.kids![0]!.vis).toBeUndefined(); // el fondo animado no se corta como con una foto opaca
+    // fuera de la clase, la misma foto va opaca
+    const news = buildNativePlan({ ...input, tutorial: undefined }).plan;
+    const opaque = all(news.root).find(
+      (n) => n.k === "group" && n.kids?.some((k) => k.k === "img" && k.st?.path === "/tmp/jp.jpg")
+    )!;
+    expect(opaque.tw!.find((t) => t.p === "op")!.t).toBe(1);
+  });
   it("el plan nativo enseña la ilustración cuando la voz nombra el país", () => {
     const all = (n: N): N[] => [n, ...(n.kids ?? []).flatMap(all)];
     const { plan } = buildNativePlan({

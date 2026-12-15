@@ -3321,3 +3321,18 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Suite completa:** 178 ficheros, 1.542 pruebas pasan y 3 omitidas; `tsc` sin errores; lint salida 0; tras trocear las escenas en ficheros por región, las imágenes regeneradas son idénticas (mismo md5).
 - **Límites decididos:** solo nombres de país (ni gentilicios ni monedas); no se usan con fondos elegidos a mano, ni en el dossier ni en las clases; son esquemáticas (evocan la ciudad, no la reproducen).
 - **NOT_RUN:** con el motor HyperFrames (ahí entran por turno, no con la voz); en el panel (vista previa de fondos del editor con una ilustración); con «parallax»; los otros 27 países en un vídeo.
+
+### V-321ω28 · Ilustraciones de país también en el dossier y en las clases
+
+- **Qué:** el propietario pidió abrir las ilustraciones de país (V-321ω27) al dossier de bolsa y a las clases.
+- **Hecho:** el worker da a esos dos formatos solo las ilustraciones de los países nombrados (nunca fotos de búsqueda ni elegidas a mano). El motor las pinta tenues: en el dossier, sobre el degradado y debajo de todas las escenas (opacidad 0,24); en la clase, opacidad 0,32 y el fondo tranquilo de la clase se sigue viendo (no se corta como con una foto opaca). `photoLayers` reparte el código de las fotos entre los dos formatos.
+- **Observado:** render nativo real de los dos formatos con la misma voz real (el guion del trigo y el maíz, que nombra París) y la ilustración de Francia ligada a esa mención: en los fotogramas se intuyen la Torre Eiffel y la bandera detrás; el gráfico del trigo, la tarjeta «ESE DÍA EN BOLSA», las cifras y la vela del concepto «soporte» se leen igual. Pruebas: dossier y clase con ilustración (opacidad, orden de capas, recuento), y el worker sin búsqueda en esos formatos.
+- **Límite de la prueba:** la ilustración se pasó al motor a mano (la detección del worker se prueba aparte); «París» es una ciudad, no un país, así que el worker no la habría elegido por sí solo.
+- **NOT_RUN:** un dossier o una clase de punta a punta (API → worker) que nombre un país; HyperFrames.
+
+### V-321ω29 · Servicio Qwen3-TTS en Docker: «SoX could not be found!»
+
+- **Qué:** el propietario vio en el contenedor `tts` `/bin/sh: 1: sox: not found` y «SoX could not be found!».
+- **Causa (comprobada en PyPI):** `qwen-tts-hf 0.1.1.post1` (dependencia de `faster-qwen3-tts`) declara `sox`, el envoltorio de Python que al importarse busca el programa `sox`; la imagen `python:3.12-slim` no lo trae.
+- **Arreglo:** el Dockerfile instala `sox` con `apt-get` desde el repositorio oficial de Debian (paquete 14.4.2+git20190427), junto a ffmpeg. Nada de binarios descargados a mano. Prueba en `tests/scripts.test.ts`.
+- **NOT_RUN:** construir la imagen y arrancar el servicio (aquí no hay demonio de Docker ni GPU); que el aviso desaparezca hay que verlo en la instalación del propietario.

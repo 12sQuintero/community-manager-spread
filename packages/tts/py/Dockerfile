@@ -1,7 +1,9 @@
 # Servicio de voz Qwen3-TTS con GPU NVIDIA (servicio «tts» de docker-compose.full.yml, perfil «qwen»).
 # Las ruedas de PyTorch cu128 traen sus propias bibliotecas de CUDA: basta con el controlador de NVIDIA en el equipo.
 FROM python:3.12-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+# sox: lo pide la dependencia «qwen-tts-hf» (envoltorio de Python «sox», que llama al programa al importarse); sin él avisa
+# «SoX could not be found!». Viene del repositorio oficial de Debian, no de una descarga suelta.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg sox && rm -rf /var/lib/apt/lists/*
 COPY requirements-qwen.txt /tmp/requirements-qwen.txt
 RUN pip install --no-cache-dir -r /tmp/requirements-qwen.txt && rm /tmp/requirements-qwen.txt
 RUN useradd -m -u 10001 tts && mkdir -p /hf /cache && chown tts:tts /hf /cache
