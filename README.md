@@ -321,7 +321,10 @@ catalán), la narración se genera con Edge TTS: Álvaro en lugar de Rayan y Elv
   `python packages/tts/py/qwen_tts_server.py --voices <ruta>/voices.json` (escucha en `127.0.0.1:8096`). Las versiones están fijadas
   a propósito: con transformers más reciente, el modelo no carga.
 - **Voces**: se definen en un JSON aparte, fuera del repositorio, porque pueden ser clones de voces reales. El formato se explica al
-  principio del servicio. Clona solo voces con permiso de su dueño.
+  principio del servicio. Hay dos tipos, que no se mezclan en el mismo JSON: voces del propio modelo, sin grabación (por ejemplo,
+  `"rayan": {"speaker": "Ryan", "speed": 1.3}` con el modelo `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`), y clones de una grabación con
+  el modelo Base. El ritmo de cada voz lo marca su `speed` (0,7-1,4), porque `TTS_RATE` solo afecta a Edge: Ryan a 1,3 lee ≈ 2,8
+  palabras/s, el ritmo con el que se calcula la longitud de los guiones. Clona solo voces con permiso de su dueño.
 - **Coste**: ≈ 5 GB de VRAM con el modelo de 1.7B (y ≈ 1 GB más para la alineación). Genera unas 2 veces más rápido que el tiempo real
   (≈ 25 s por minuto de voz) con `faster-qwen3-tts`; la biblioteca oficial sola es ≈ 10 veces más lenta.
 

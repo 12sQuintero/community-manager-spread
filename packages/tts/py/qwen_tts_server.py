@@ -8,7 +8,18 @@ Dos formas de ejecutarlo:
   - En el equipo: pip install -r requirements-qwen.txt (Python 3.12) y ffmpeg; escucha en 127.0.0.1 y los contenedores
     lo llaman por http://host.docker.internal:8096.
 
-Las voces se definen en un JSON FUERA del repositorio (pueden ser clones de voces reales: no se publican):
+Las voces se definen en un JSON FUERA del repositorio (pueden ser clones de voces reales: no se publican). Hay dos tipos y
+no se mezclan, porque cada uno necesita su modelo:
+  - Voces del propio modelo (CustomVoice: Ryan, Serena, Aiden, Vivian…), sin grabación:
+    {
+      "model": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "voices": {
+        "rayan":  {"speaker": "Ryan"},
+        "serena": {"speaker": "Serena", "instruct": "Tono cálido y cercano", "speed": 1.0}
+      }
+    }
+    «instruct» (opcional) describe con palabras el estilo de la locución.
+  - Clones a partir de una grabación (modelo Base):
     {
       "model": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
       "voices": {
@@ -16,8 +27,9 @@ Las voces se definen en un JSON FUERA del repositorio (pueden ser clones de voce
         "serena": {"ref_audio": "serena_ref.wav", "xvec_only": true, "speed": 1.0}
       }
     }
-Las rutas son relativas al JSON. «xvec_only» copia solo el timbre (el acento lo pone el modelo); sin él se
-imita también la forma de hablar de la grabación (necesita «ref_text», su transcripción exacta).
+    Las rutas son relativas al JSON. «xvec_only» copia solo el timbre (el acento lo pone el modelo); sin él se
+    imita también la forma de hablar de la grabación (necesita «ref_text», su transcripción exacta).
+Sin «model» se usa el CustomVoice si las voces son del modelo y el Base si son clones.
 
 Uso: python qwen_tts_server.py --voices ruta/voices.json [--port 8096] [--ffmpeg ffmpeg] [--whisper small]
 API:
@@ -48,6 +60,8 @@ LANGS = {
     "pt": "Portuguese", "ru": "Russian", "ja": "Japanese", "ko": "Korean", "zh": "Chinese",
 }
 MAX_CHARS = 6000
+BASE_MODEL = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+CUSTOM_MODEL = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
 
 
 class TtsRequest(BaseModel):
@@ -60,17 +74,27 @@ def load_voices(path: Path) -> tuple[str, dict]:
     cfg = json.loads(path.read_text(encoding="utf-8"))
     voices = {}
     for name, v in cfg["voices"].items():
+        speed = float(v.get("speed", 1.0))
+        if not 0.7 <= speed <= 1.4:
+            raise SystemExit(f"voz {name}: speed fuera de 0.7-1.4")
+        if v.get("speaker"):  # el modelo valida el nombre al calentar (Ryan = ryan)
+            if v.get("ref_audio"):
+                raise SystemExit(f"voz {name}: usa speaker (voz del modelo) o ref_audio (clon), no los dos")
+            voices[name] = {"speaker": str(v["speaker"]), "instruct": str(v.get("instruct", "")), "speed": speed}
+            continue
+        if not v.get("ref_audio"):
+            raise SystemExit(f"voz {name}: falta speaker (voz del modelo) o ref_audio (clon)")
         ref = (path.parent / v["ref_audio"]).resolve()
         if not ref.is_file():
             raise SystemExit(f"voz {name}: no existe {ref}")
         if not v.get("xvec_only") and not v.get("ref_text"):
             raise SystemExit(f"voz {name}: falta ref_text (o usa xvec_only)")
-        speed = float(v.get("speed", 1.0))
-        if not 0.7 <= speed <= 1.4:
-            raise SystemExit(f"voz {name}: speed fuera de 0.7-1.4")
         voices[name] = {"ref_audio": str(ref), "ref_text": v.get("ref_text", ""),
                         "xvec_only": bool(v.get("xvec_only")), "speed": speed}
-    return cfg.get("model", "Qwen/Qwen3-TTS-12Hz-1.7B-Base"), voices
+    presets = sum("speaker" in v for v in voices.values())
+    if 0 < presets < len(voices):
+        raise SystemExit("voces: no se mezclan voces del modelo (speaker) y clones (ref_audio); cada tipo necesita su modelo")
+    return cfg.get("model") or (CUSTOM_MODEL if presets else BASE_MODEL), voices
 
 
 def main() -> None:
@@ -141,6 +165,9 @@ def main() -> None:
 
 
 def gen(tts, text: str, lang: str, v: dict):
+    if "speaker" in v:
+        wavs, sr = tts.generate_custom_voice(text=text, speaker=v["speaker"], language=lang, instruct=v["instruct"] or None)
+        return wavs[0], sr
     kw = {"ref_audio": v["ref_audio"], "xvec_only": v["xvec_only"]}
     if not v["xvec_only"]:
         kw["ref_text"] = v["ref_text"]
