@@ -3336,3 +3336,11 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
 - **Causa (comprobada en PyPI):** `qwen-tts-hf 0.1.1.post1` (dependencia de `faster-qwen3-tts`) declara `sox`, el envoltorio de Python que al importarse busca el programa `sox`; la imagen `python:3.12-slim` no lo trae.
 - **Arreglo:** el Dockerfile instala `sox` con `apt-get` desde el repositorio oficial de Debian (paquete 14.4.2+git20190427), junto a ffmpeg. Nada de binarios descargados a mano. Prueba en `tests/scripts.test.ts`.
 - **NOT_RUN:** construir la imagen y arrancar el servicio (aquí no hay demonio de Docker ni GPU); que el aviso desaparezca hay que verlo en la instalación del propietario.
+
+### V-321ω30 · Esquema exacto de la respuesta para el modelo local
+
+- **Qué:** el propietario aprobó pasar al modelo local el esquema exacto de cada respuesta (salida estructurada) en lugar de pedir «solo JSON».
+- **Hecho:** `llmSchema()` convierte el contrato de zod (forma de entrada) a JSON Schema y le quita longitudes, patrones, formatos y límites numéricos; `chat()` lo manda en `format` (Ollama) o en `response_format: json_schema` (dialecto OpenAI). Si el servidor responde 400 se repite sin esquema y se recuerda por servidor; `LLM_SCHEMA=off` lo desactiva. Lo usan análisis editorial, plan de tema, plan de investigación, informe contrastado e historias.
+- **Observado:** los cinco esquemas simplificados se convierten a gramática con el conversor de llama.cpp (copia en Python de `llama-cpp-python` 0.3.38, `json_schema_to_gbnf`): todos sin error (análisis editorial 49 KB / 315 reglas; los demás < 2,1 KB). Sin simplificar, el del análisis editorial **falla** (el patrón del SVG) y el del informe contrastado sube a 117 KB. Pruebas: cuerpo de la petición en los dos dialectos, vuelta a «solo JSON» tras un 400 (y no reintentar el esquema), otros errores no se esconden, `LLM_SCHEMA=off`.
+- **Suite completa:** 179 ficheros, 1.553 pruebas pasan y 3 omitidas; `tsc` sin errores; lint salida 0.
+- **NOT_RUN:** con Ollama, llama-server, LM Studio o Strata reales y un modelo real (aquí no hay modelo): ni la calidad de las respuestas ni la velocidad con la gramática; si LM Studio o Strata aceptan `strict: true` (si no, el 400 lleva a «solo JSON»).

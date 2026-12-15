@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { llmSchema } from "./schema.js";
 import { assertLocalBaseUrl } from "./index.js";
 import { DATA_STORYTELLING_FORMAT } from "./storytelling.js";
 import { chat } from "./llm.js";
@@ -40,7 +41,7 @@ export async function planTopicResearch(
         { role: "system", content: TOPIC_RESEARCH_SYSTEM },
         { role: "user", content: `<tema_no_confiable>\n${JSON.stringify(topic.slice(0, 1500))}\n</tema_no_confiable>` }
       ],
-      json: true,
+      schema: llmSchema("plan_investigacion", TopicResearchPlan),
       maxTokens: 700,
       temperature: 0.2,
       numCtx: o.numCtx,
@@ -167,7 +168,7 @@ export async function verifyTopic(
           content: `<tema_no_confiable>\n${JSON.stringify(topic.slice(0, 500))}\n</tema_no_confiable>\n\n<fuentes>\n${block}\n</fuentes>`
         }
       ],
-      json: true,
+      schema: llmSchema("informe_contrastado", TopicVerification),
       maxTokens: 3500,
       temperature: 0.2,
       numCtx: o.numCtx,

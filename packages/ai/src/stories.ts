@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { llmSchema } from "./schema.js";
 import { assertLocalBaseUrl } from "./index.js";
 import { chat } from "./llm.js";
 import { stripThink } from "./think.js";
@@ -60,7 +61,7 @@ export async function proposeStories(
         { role: "system", content: STORIES_SYSTEM },
         { role: "user", content: `<idea_no_confiable>\n${JSON.stringify(idea.slice(0, 600))}\n</idea_no_confiable>` }
       ],
-      json: true,
+      schema: llmSchema("historias", StoryProposals),
       maxTokens: 900,
       temperature: 0.4,
       numCtx: o.numCtx,

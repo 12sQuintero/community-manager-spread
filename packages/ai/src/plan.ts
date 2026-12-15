@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { llmSchema } from "./schema.js";
 import { assertLocalBaseUrl } from "./index.js";
 import { chat } from "./llm.js";
 import { stripThink } from "./think.js";
@@ -72,7 +73,7 @@ export async function planTopic(
         { role: "system", content: PLAN_SYSTEM },
         { role: "user", content: `<tema_no_confiable>\n${JSON.stringify(topic.slice(0, 1500))}\n</tema_no_confiable>` }
       ],
-      json: true,
+      schema: llmSchema("plan_tema", ModelPlan),
       maxTokens: 700,
       temperature: 0.2,
       numCtx: o.numCtx,

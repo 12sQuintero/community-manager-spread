@@ -1,4 +1,5 @@
 import { EditorialAnalysis, type SceneSpec } from "@cms/contracts";
+import { llmSchema } from "./schema.js";
 import { catalogForPrompt, resolveIcon } from "@cms/icons";
 import { chat, llmApi } from "./llm.js";
 import { stripThink } from "./think.js";
@@ -315,7 +316,7 @@ export async function analyzeArticle(article: ArticleInput, opts: AnalyzeOptions
         baseUrl: opts.baseUrl,
         model: opts.model,
         messages,
-        json: true,
+        schema: llmSchema("analisis_editorial", EditorialAnalysis),
         maxTokens: 1600,
         temperature: 0.2,
         numCtx: opts.numCtx,
@@ -703,3 +704,4 @@ export {
 export { writeTutorialScript, blockIssues } from "./tutorial-write.js";
 export { cosine, embedTexts, makeEmbedder, nearest, type Embedder, type EmbedOptions } from "./embed.js";
 export { SYSTEM as EDITOR_SYSTEM };
+export { llmSchema, simplifySchema, schemaEnabled, type LlmSchema } from "./schema.js";

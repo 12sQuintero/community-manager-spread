@@ -26,6 +26,23 @@ Ejecuta las tareas reales con el mismo código de producción y las mismas compr
 
 Salida: ✓/✗ por tarea, ms y tok/s, y el resumen. Lanza el banco con cada modelo y compara: **menos frases inventadas > más tok/s**. Sale con código 1 si alguna tarea falla.
 
+## Esquema exacto de la respuesta (salida estructurada)
+
+Las cinco tareas que devuelven un contrato validado (análisis editorial y guion, plan de búsqueda del tema, plan de investigación,
+informe contrastado y casos de «Historias de bolsa») mandan al servidor el **esquema exacto** de la respuesta, sacado del mismo contrato
+de zod que la valida después (`packages/ai/src/schema.ts`). El servidor solo deja generar JSON con esa forma: claves, tipos,
+enumeraciones y campos obligatorios. Con modelos pequeños evita claves inventadas, JSON a medias y reintentos.
+
+- **Ollama** (0.5 o posterior): el esquema va en `format`. **llama-server, LM Studio y Strata** (dialecto OpenAI): en
+  `response_format` de tipo `json_schema`.
+- Se manda una versión **simplificada**: sin longitudes, patrones, formatos ni límites numéricos. El conversor a gramática de llama.cpp
+  no admite algunos (el patrón del dibujo SVG rompe la conversión) y las longitudes largas inflan la gramática (el informe contrastado
+  pasaba de 1,4 KB a 117 KB). Esas reglas las sigue comprobando zod, con su reintento de siempre.
+- Si el servidor no entiende el esquema (responde 400, p. ej. una versión antigua de Ollama), la petición se repite en modo «solo JSON» y
+  ya no se le vuelve a mandar en ese proceso. `LLM_SCHEMA=off` lo desactiva del todo.
+- El revisor y el director de `/v1/auto` (Telegram) y el guion de las clases siguen en modo «solo JSON»: su respuesta no tiene un
+  contrato de zod.
+
 ## Ajustes recomendados (cualquier modelo con razonamiento)
 - `OLLAMA_THINK=off` si el modelo piensa antes de contestar.
 - `OLLAMA_NUM_CTX=12288` (o 16384 si usas informes muy largos); no hace falta más.
