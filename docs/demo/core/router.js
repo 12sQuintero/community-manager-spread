@@ -88,7 +88,8 @@ export const tabsOf = (route) => {
   return tabs.length > 1 ? tabs : [];
 };
 
-export const deepLink = { video: null, back: null, review: null, noticiasSt: null, pubSt: null };
+/** Enlaces entre secciones. `idea`: { topic, ctx } para abrir «Crear» en modo Tema con la idea y la marca elegidas (desde Marca). */
+export const deepLink = { video: null, back: null, review: null, noticiasSt: null, pubSt: null, idea: null };
 
 export const routeOf = (h) => {
   const m = String(h).match(new RegExp(`^#/([a-z]+)(?:/(${UUID_RE}))?$`, "i"));

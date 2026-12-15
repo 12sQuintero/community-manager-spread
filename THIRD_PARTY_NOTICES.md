@@ -15,6 +15,7 @@ El código de este repositorio es MIT (ver `LICENSE`). Incluye o usa lo siguient
 | **Openverse** | Búsqueda de fotos libres (servicio externo) | Cada imagen tiene su propia licencia (por defecto solo CC0 y dominio público); se guarda en `article_visuals` |
 | **stack-diagram** (caru-ini) | Habilidad de Claude Code para dibujar diagramas del stack, en `.claude/skills/stack-diagram/` (copia del commit `7165b89`). No forma parte de la aplicación | MIT — `.claude/skills/stack-diagram/LICENSE`; fuentes Geist y JetBrains Mono, SIL OFL 1.1 (`assets/fonts/OFL-*.txt`) |
 | **flag-icons** | Banderas oficiales de países en el panel de empresas y en las ilustraciones de país de `packages/renderer/assets/countries/` (dependencia npm) | MIT |
+| **gallery-dl** (mikf) | Lee los datos públicos de publicaciones para «Inspirarse en referencias» (`-J`: nunca descarga vídeos ni imágenes). Programa aparte que se instala en la imagen de Docker y se ejecuta como proceso; su código no se incluye ni se importa | GPL-2.0-only |
 | Otras dependencias npm | Fastify, BullMQ, pg, zod, pino… | MIT (ver `package-lock.json`) |
 
 Los vídeos generados contienen iconos de Phosphor, Material Design y, opcionalmente, Noto Emoji; estas licencias permiten su uso

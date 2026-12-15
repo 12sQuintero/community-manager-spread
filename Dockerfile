@@ -9,9 +9,11 @@ FROM node:26-bookworm-slim AS app
 ENV NODE_ENV=production CMS_RENDER_BIN=/opt/cms/cms-render RENDER_ENGINE=native PIP_NO_CACHE_DIR=1
 # FFmpeg (codificación y mezcla), Python + edge-tts (voz). Sin herramientas de compilación en la imagen final.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg python3 python3-venv ca-certificates tini libvulkan1 \
- && python3 -m venv /opt/tts && /opt/tts/bin/pip install "edge-tts" \
+ && python3 -m venv /opt/tts && /opt/tts/bin/pip install "edge-tts" "gallery-dl==1.32.22" \
  && apt-get clean && rm -rf /var/lib/apt/lists/*
 ENV TTS_COMMAND=/opt/tts/bin/edge-tts
+# gallery-dl (GPL-2.0, programa aparte): solo lee datos públicos para «Inspirarse en referencias» (docs/INSPIRACION.md)
+ENV GALLERY_DL_PATH=/opt/tts/bin/gallery-dl
 # GPU NVIDIA (opcional, con docker-compose.gpu.yml): el runtime de NVIDIA monta los controladores si se piden estas capacidades
 ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility,video,graphics
 WORKDIR /app
@@ -32,6 +34,7 @@ COPY packages/dossier/package.json packages/dossier/
 COPY packages/facts/package.json packages/facts/
 COPY packages/icons/package.json packages/icons/
 COPY packages/indicators/package.json packages/indicators/
+COPY packages/inspiration/package.json packages/inspiration/
 COPY packages/local/package.json packages/local/
 COPY packages/market/package.json packages/market/
 COPY packages/media-search/package.json packages/media-search/

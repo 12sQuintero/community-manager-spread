@@ -1,4 +1,5 @@
 import { api } from "../../../core/api.js";
+import { deepLink } from "../../../core/router.js";
 import { el } from "../../../core/dom.js";
 import { ollamaPanel } from "../widgets.js";
 import * as feedMod from "./feeds.js";
@@ -42,6 +43,13 @@ export async function nueva() {
     ollama: null,
     draft: { url: "", topic: "", title: "", body: "", lang: "" }
   };
+  // idea que llega desde Marca («Crear vídeo con esta idea»): modo Tema con el texto puesto y la marca elegida
+  if (deepLink.idea) {
+    W.mode = "topic";
+    W.draft.topic = deepLink.idea.topic;
+    W.ctx = deepLink.idea.ctx || "";
+    deepLink.idea = null;
+  }
   root.cleanup = () => {
     W.child?.cleanup?.();
   };

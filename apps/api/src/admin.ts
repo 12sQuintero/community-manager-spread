@@ -15,6 +15,7 @@ import { registerAdminVideos } from "./admin-videos.js";
 import { registerAdminSources } from "./admin-sources.js";
 import { registerAdminDossier } from "./admin-dossier.js";
 import { registerAdminBrands } from "./admin-brands.js";
+import { registerAdminInspire } from "./admin-inspire.js";
 import { registerAdminStories } from "./admin-stories.js";
 import { registerAdminTopic } from "./admin-topic.js";
 import { registerAdminSportsBrief } from "./admin-sports-brief.js";
@@ -184,6 +185,7 @@ export function registerAdmin(app: FastifyInstance, config: Config, pool: Pool) 
   registerAdminTopic(app, config, pool);
   registerAdminSportsBrief(app, config, pool);
   registerAdminBrands(app, config, pool);
+  registerAdminInspire(app, config, pool);
   registerAdminClips(app, config);
   registerAdminRetention(app, pool);
   registerAdminOAuth(app, config, pool);

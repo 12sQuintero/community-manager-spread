@@ -309,6 +309,8 @@ const Schema = z
     GIPHY_API_KEY: z.string().default(""),
     GIPHY_KIND: z.enum(["stickers", "gifs"]).default("stickers"),
     GIPHY_RATING: z.enum(["g", "pg"]).default("g"),
+    /** Ejecutable de gallery-dl para «Inspirarse en referencias» (solo lee datos públicos; ver docs/INSPIRACION.md). */
+    GALLERY_DL_PATH: z.string().default("gallery-dl"),
     /** Recursos de retención del motor nativo (gancho inicial, zoom punch, efectos de sonido, tarjeta final con pregunta). */
     VIRAL_HOOK: z
       .enum(["true", "false"])

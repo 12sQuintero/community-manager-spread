@@ -4020,3 +4020,34 @@ select[aria-label="Ejemplo real con velas de un valor"] {
 .br-form textarea {
   width: 100%;
 }
+
+/* inspirarse en referencias (Marca) */
+.ins label {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.ins-tab {
+  width: 100%;
+  margin: 8px 0;
+}
+.ins-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+}
+.ins-dl dt {
+  font-weight: 700;
+}
+.ins-dl dd {
+  margin: 0;
+}
+.ins-ideas {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.ins-ideas p {
+  margin: 4px 0;
+}

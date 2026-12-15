@@ -243,3 +243,9 @@ vídeo muestra como «Marca: …». Si la resolución falla se usa la base y se 
 - **Marca sin instrucción de texto**: sus segundos mandan igualmente (también al escribir el guion, no solo al renderizar). Si hay un contexto predeterminado de cuenta, se conserva su texto con los segundos de la marca; nunca se toma el texto de otra marca.
 - **Cuenta elegida explícitamente** o «Sin contexto»: mandan tal cual (texto y segundos de la cuenta). Sin ninguna marca, nada cambia.
 - Si la marca elegida se borra entre cargar el formulario y crear el vídeo, la creación responde 400 («Esa marca no existe…») y no se crea nada.
+
+### Marca: inspirarse en referencias
+
+La tarjeta «Inspirarse en referencias» de la sección Marca analiza hasta 3 enlaces de cuentas o vídeos que funcionan (solo sus datos
+públicos) y propone una receta e ideas propias; desde ahí se crea una marca o un vídeo. Detalle, límites y webs que funcionan:
+[INSPIRACION.md](INSPIRACION.md).

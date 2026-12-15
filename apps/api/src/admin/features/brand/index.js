@@ -4,6 +4,7 @@ import { confirmDialog, el } from "../../core/dom.js";
 import { render } from "../../core/router.js";
 import { brandDialog } from "./form.js";
 import { swatch } from "./swatch.js";
+import { inspireCard } from "./inspire.js";
 
 /** Resumen en una línea de lo que declara el perfil. */
 const on = (v, label) => (v ? [label] : []);
@@ -112,6 +113,7 @@ export async function marca() {
         el("span", { class: "dim" }, `${r.items.length - 1} de ${r.max} perfiles propios`)
       )
     ),
+    inspireCard(r.palettes, r.items),
     r.items.map((b) => card(b, r.palettes))
   );
 }

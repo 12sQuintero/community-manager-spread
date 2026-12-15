@@ -705,3 +705,11 @@ export { writeTutorialScript, blockIssues } from "./tutorial-write.js";
 export { cosine, embedTexts, makeEmbedder, nearest, type Embedder, type EmbedOptions } from "./embed.js";
 export { SYSTEM as EDITOR_SYSTEM };
 export { llmSchema, simplifySchema, schemaEnabled, type LlmSchema } from "./schema.js";
+export {
+  RECIPE_SYSTEM,
+  ViralRecipe,
+  dropCopies,
+  viralRecipe,
+  type RecipeInput,
+  type RecipeOptions
+} from "./inspire.js";

@@ -161,13 +161,16 @@ function build(cur, palettes) {
   return { node, read };
 }
 
-/** Abre el diálogo de un perfil (`brand` = el que se edita; sin él, uno nuevo). Devuelve true si se guardó. */
-export function brandDialog(brand, palettes) {
+/**
+ * Abre el diálogo de un perfil (`brand` = el que se edita; sin él, uno nuevo). `draft`: valores de partida de uno nuevo (p. ej. la receta
+ * de «Inspirarse en referencias»). Devuelve true si se guardó.
+ */
+export function brandDialog(brand, palettes, draft) {
   const editing = !!brand;
   return dialog(
     editing ? `Editar marca · ${brand.name}` : "Nueva marca",
     (close) => {
-      const f = build(brand ?? NEW_BRAND, palettes);
+      const f = build(brand ?? (draft ? { ...NEW_BRAND, ...draft, default: false } : NEW_BRAND), palettes);
       const msg = el("p", { class: "rv-warn", role: "alert" });
       const save = async () => {
         try {

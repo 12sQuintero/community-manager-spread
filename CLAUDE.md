@@ -21,6 +21,8 @@ La receta de rendimiento de un canal, con datos de audiencia anonimizados (durac
 
 Ilustraciones de país (ciudad + bandera oficial) de fondo cuando se nombra un país: [docs/PAISES.md](docs/PAISES.md).
 
+«Inspirarse en referencias» (por qué funcionan vídeos de otros → receta propia; solo datos públicos, gallery-dl): [docs/INSPIRACION.md](docs/INSPIRACION.md).
+
 Clips de vídeo en escenas (Pixabay/NASA/biblioteca/Telegram): ya implementado, lee [docs/CLIPS.md](docs/CLIPS.md) antes de tocarlo.
 
 Reglas que ya se decidieron (no reabrir sin motivo):

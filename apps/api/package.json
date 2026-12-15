@@ -7,6 +7,7 @@
     "@cms/ai": "*",
     "@cms/config": "*",
     "@cms/contracts": "*",
+    "@cms/inspiration": "*",
     "@cms/database": "*",
     "@cms/domain": "*",
     "@cms/dossier": "*",
