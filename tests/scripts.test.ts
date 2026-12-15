@@ -135,4 +135,10 @@ describe("servicio de voz Qwen3-TTS (Docker)", () => {
     expect(df).toMatch(/apt-get install -y --no-install-recommends[^\n]*\bsox\b/);
     expect(readFileSync(path.join(repo, "packages/tts/py/requirements-qwen.txt"), "utf8")).toContain("qwen-tts-hf");
   });
+  it("calla solo el aviso inofensivo de la frecuencia de muestreo y comprueba que es 24 kHz", () => {
+    const py = readFileSync(path.join(repo, "packages/tts/py/qwen_tts_server.py"), "utf8");
+    expect(py).toContain('getLogger("faster_qwen3_tts.model").addFilter');
+    expect(py).toContain('startswith("Could not infer sample rate from base model")');
+    expect(py).toMatch(/sample_rate", 24000\) != 24000/);
+  });
 });

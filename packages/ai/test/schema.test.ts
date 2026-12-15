@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { EditorialAnalysis } from "@cms/contracts";
+import { DirectorBrief, EditorialAnalysis } from "@cms/contracts";
 import { chat, llmSchema, ModelPlan, schemaEnabled, simplifySchema } from "../src/index.js";
 import { StoryProposals } from "../src/stories.js";
+import { TutorialBlock } from "../src/tutorial-write.js";
 import { TopicResearchPlan, TopicVerification } from "../src/topicverify.js";
 
 const walk = (n: unknown, f: (k: string, v: unknown, inProps: boolean) => void, inProps = false): void => {
@@ -15,7 +16,15 @@ const walk = (n: unknown, f: (k: string, v: unknown, inProps: boolean) => void, 
 };
 
 describe("esquema exacto para el modelo local", () => {
-  const all = { EditorialAnalysis, ModelPlan, StoryProposals, TopicResearchPlan, TopicVerification };
+  const all = {
+    EditorialAnalysis,
+    ModelPlan,
+    StoryProposals,
+    TopicResearchPlan,
+    TopicVerification,
+    DirectorBrief,
+    TutorialBlock
+  };
   it("cada contrato se convierte: mismas claves y obligatorios, sin reglas que la gramática no entiende", () => {
     for (const [name, s] of Object.entries(all)) {
       const raw = z.toJSONSchema(s, { io: "input", unrepresentable: "any" }) as Record<string, any>;
@@ -104,5 +113,20 @@ describe("chat con esquema", () => {
     const r = recorder(() => 200);
     await chat({ ...base, api: "ollama", baseUrl: "http://127.0.0.1:6", schema, fetch: r.f });
     expect(r.bodies[0]!.format).toBe("json");
+  });
+});
+
+describe("guion de las clases con esquema", () => {
+  it("el bloque de un concepto pide {frases:[{rol,texto}]} con los seis papeles como únicos valores", () => {
+    const sch = llmSchema("bloque_clase", TutorialBlock).schema as any;
+    expect(sch.required).toEqual(["frases"]);
+    expect(sch.properties.frases.items.properties.rol.enum).toEqual([
+      "definicion",
+      "analogia",
+      "se_ve",
+      "se_lee",
+      "falla",
+      "regla"
+    ]);
   });
 });

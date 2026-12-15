@@ -1,4 +1,6 @@
 import { chat, type ChatRequest } from "./llm.js";
+import { z } from "zod";
+import { llmSchema } from "./schema.js";
 import { stripThink } from "./think.js";
 import { checkTutorialScript, tutorialDefs } from "./tutorial.js";
 import { wordCount as words } from "@cms/domain/text";
@@ -15,6 +17,13 @@ const hookSystem = (names: string[], lang: string) =>
   `Eres profesor de bolsa y guionista de vídeos tutoriales verticales para principiantes. Escribe en ${lang} SOLO el gancho de apertura (2 frases, 20-35 palabras en total): la primera, de 18 palabras o menos, es una pregunta o una situación cotidiana que el espectador reconozca y que lleve a estos conceptos: ${names.join(", ")}. La segunda promete lo que va a aprender. Sin saludos ni rodeos. ${STYLE}`;
 
 const ROLES = ["definicion", "analogia", "se_ve", "se_lee", "falla", "regla"] as const;
+/** Contrato del bloque de un concepto: frases con su papel, en el orden de ROLES (se manda al modelo como esquema exacto). */
+export const TutorialBlock = z.object({
+  frases: z
+    .array(z.object({ rol: z.enum(ROLES), texto: z.string() }))
+    .min(1)
+    .max(12)
+});
 const blockSystem = (name: string, def: string, spec: string, lang: string, first: boolean, prev?: string) =>
   `Eres profesor de bolsa y guionista de vídeos tutoriales verticales para principiantes. Escribe en ${lang} el bloque que explica «${name}» (definición de apoyo: ${def}${spec ? ` Ficha de apoyo — ${spec}` : ""}). Responde SOLO con un objeto JSON, sin texto fuera de él, con esta forma: {"frases":[{"rol":"definicion","texto":"…"},{"rol":"analogia","texto":"…"},{"rol":"se_ve","texto":"…"},{"rol":"se_lee","texto":"…"},{"rol":"falla","texto":"…"},{"rol":"regla","texto":"…"}]}. Una o dos frases por rol, en ESE orden, 60-85 palabras en total: definicion = ${first ? "EMPIEZA la frase por" : `une con lo anterior${prev ? ` («${prev}»)` : ""} en una frase corta aparte y EMPIEZA la siguiente por`} su nombre exacto «${name}» («${name} es…», «La ${name}…») y di qué es, describiendo su forma (es cuando aparece en pantalla); analogia = una analogía sencilla y cotidiana; se_ve = cómo se ve en el gráfico (qué mirar y dónde: de esta frase depende cuándo aparece el dibujo); se_lee = cómo se lee, qué suele indicar (cuándo se señala la jugada clave); falla = cuándo falla o el error típico del principiante; regla = una regla práctica de una frase. Apóyate en la ficha para cada punto, redactándola con tus palabras y alargándola con naturalidad (no la copies tal cual), sin contradecirla ni añadir cifras. El vídeo dibuja SOLO lo que dice «En pantalla» de la ficha y en ese orden: las frases se_ve y se_lee hablan de eso y no nombran niveles, volumen, medias ni otros indicadores que no estén ahí. ${STYLE.replace(" Responde SOLO con el texto, sin títulos, listas ni comillas.", "")}`;
 
@@ -169,7 +178,7 @@ export async function writeTutorialScript(
         numCtx: opts.numCtx,
         timeoutMs: opts.timeoutMs,
         fetch: opts.fetch,
-        ...(json ? { json: true } : {})
+        ...(json ? { schema: llmSchema("bloque_clase", TutorialBlock) } : {})
       } as ChatRequest;
       const r = await chat(req);
       stats = r.stats ?? stats;

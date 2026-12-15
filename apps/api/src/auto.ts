@@ -202,6 +202,7 @@ export function registerAuto(
           model,
           messages,
           json: o.json,
+          schema: o.schema,
           maxTokens: o.maxTokens,
           temperature: 0.4,
           api: "openai",

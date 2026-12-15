@@ -10,8 +10,12 @@ import {
   reviseScript,
   topicDrift,
   trimToFit,
+  ApplyReply,
+  CheckReply,
   type Ask
 } from "../src/revise.js";
+import { llmSchema } from "@cms/ai";
+import { DirectorBrief } from "@cms/contracts";
 
 const body = (n: number, end = "¿Tú qué opinas?") =>
   `${Array.from({ length: n - 3 }, (_, k) => `palabra${k}`).join(" ")} ${end}`;
@@ -56,6 +60,25 @@ const apply = (guion: string, titulo: string | null = null, resumen = "ok") =>
 const check = (cumple: boolean, falta = "") => JSON.stringify({ cumple, falta });
 
 describe("revisión de cambios con el modelo (entender → aplicar → comprobar)", () => {
+  it("cada paso pide su esquema exacto al modelo (guionista, revisor y director)", async () => {
+    const names: string[] = [];
+    const replies = [apply(GOOD, null, "ok"), check(true)];
+    let k = 0;
+    const ask: Ask = async (m, o) => {
+      names.push(o.schema?.name ?? "sin esquema");
+      if (m[0]!.content.startsWith("Eres el DIRECTOR")) return GOOD_BRIEF();
+      return replies[Math.min(k++, replies.length - 1)]!;
+    };
+    await reviseScript({ ...base, change: "más corto" }, ask);
+    expect(names).toEqual(["guion_revisado", "revision", "direccion"]);
+    expect(llmSchema("guion_revisado", ApplyReply).schema.required).toEqual(["guion", "titulo", "resumen"]);
+    expect(llmSchema("revision", CheckReply).schema.required).toEqual(["cumple", "falta"]);
+    expect(Object.keys(llmSchema("direccion", DirectorBrief).schema.properties as object)).toEqual([
+      "imageQueries",
+      "scenes",
+      "direction"
+    ]);
+  });
   it("entiende una petición coloquial de título y la aplica sin reglas de frases", async () => {
     const m = fake([apply(GOOD, "Alquileres en Madrid vs Barcelona", "Título cambiado"), check(true)]);
     const r = await reviseScript({ ...base, change: "Títular, Alquileres en Madrid vs Barcelona." }, m.ask);

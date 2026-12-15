@@ -86,8 +86,15 @@ def main() -> None:
     from faster_qwen3_tts import FasterQwen3TTS  # importación tardía: los errores de configuración salen antes
     import stable_whisper
 
+    # «Could not infer sample rate from base model; defaulting to 24000 Hz.»: faster-qwen3-tts busca el atributo `sample_rate` y el
+    # tokenizador de qwen-tts lo llama `output_sample_rate`; cae a 24000, que es la frecuencia real del modelo (qwen-tts exige 24 kHz).
+    # Se calla SOLO ese aviso y se comprueba la frecuencia debajo: si algún día no fuera 24 kHz, se avisa.
+    logging.getLogger("faster_qwen3_tts.model").addFilter(
+        lambda r: not r.getMessage().startswith("Could not infer sample rate from base model"))
     t0 = time.perf_counter()
     tts = FasterQwen3TTS.from_pretrained(model_id)
+    if getattr(tts, "sample_rate", 24000) != 24000:
+        print(f"Aviso: Qwen3-TTS genera a {tts.sample_rate} Hz (se esperaban 24000); el MP3 se remuestrea a 24 kHz", flush=True)
     aligner = stable_whisper.load_model(a.whisper, device="cuda")
     for v in voices.values():  # calentamiento: captura los grafos CUDA y deja cada referencia procesada
         gen(tts, "Hola, esto es una prueba.", "Spanish", v)

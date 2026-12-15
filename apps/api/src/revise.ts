@@ -3,14 +3,30 @@
  * REVISA su propio resultado contra lo pedido, el tema original y las reglas. Si algo no cumple, lo rehace con lo que faltó (hasta
  * `maxRounds` veces). Sin frases clave ni expresiones regulares para interpretar a la persona: eso lo hace el modelo.
  */
-import { DIRECTOR_RULES, checkBrief, currentProfile, nearest, type Brief, type Embedder } from "@cms/ai";
+import { z } from "zod";
+import {
+  DIRECTOR_RULES,
+  checkBrief,
+  currentProfile,
+  llmSchema,
+  nearest,
+  type Brief,
+  type Embedder,
+  type LlmSchema
+} from "@cms/ai";
+import { DirectorBrief } from "@cms/contracts";
 import { iconGlossary, resolveIcon } from "@cms/icons";
 import { scriptIssues } from "./auto.js";
 
 export type Ask = (
   messages: { role: string; content: string }[],
-  o: { json: boolean; maxTokens: number }
+  o: { json: boolean; maxTokens: number; schema?: LlmSchema }
 ) => Promise<string>;
+
+/** Respuesta del guionista que aplica el cambio pedido (esquema exacto para el modelo; se sigue leyendo con tolerancia). */
+export const ApplyReply = z.object({ guion: z.string(), titulo: z.string().nullable(), resumen: z.string() });
+/** Respuesta del revisor que comprueba el resultado contra lo pedido. */
+export const CheckReply = z.object({ cumple: z.boolean(), falta: z.string() });
 
 export interface ReviseInput {
   /** Embeddings (BGE-M3) para ajustar los iconos del director por significado. */
@@ -292,7 +308,7 @@ export async function directBrief(
             content: `TEMA:\n${i.topic?.trim() || i.title || "(el del guion)"}\n\nTÍTULO:\n${i.title ?? "(sin título)"}\n\nGUION:\n${i.script}${feedback ? `\n\nTU PROPUESTA ANTERIOR TENÍA ESTOS PROBLEMAS (corrígelos):\n${feedback}` : ""}`
           }
         ],
-        { json: true, maxTokens: Math.min(2500, prof.directorCap) }
+        { json: true, maxTokens: Math.min(2500, prof.directorCap), schema: llmSchema("direccion", DirectorBrief) }
       );
     } catch {
       break;
@@ -323,7 +339,7 @@ export async function reviseScript(i: ReviseInput, ask: Ask, maxRounds = 3): Pro
           content: `${ctx(i)}${feedback ? `\n\nTU INTENTO ANTERIOR NO CUMPLÍA ESTO (corrígelo, sin perder lo que ya estaba bien):\n${feedback}` : ""}`
         }
       ],
-      { json: true, maxTokens: Math.min(3000, prof.scriptCap) }
+      { json: true, maxTokens: Math.min(3000, prof.scriptCap), schema: llmSchema("guion_revisado", ApplyReply) }
     );
     const j = parseJson<{ guion?: unknown; titulo?: unknown; resumen?: unknown }>(raw);
     // si el modelo no devolvió JSON, se toma el texto como guion (y el título queda como estaba)
@@ -351,7 +367,7 @@ export async function reviseScript(i: ReviseInput, ask: Ask, maxRounds = 3): Pro
               content: `IDEA ORIGINAL:\n${i.topic?.trim() || "(la del guion actual)"}\n\nLO QUE PIDIÓ LA PERSONA:\n${i.change}\n\nTÍTULO RESULTANTE:\n${title ?? "(sin título)"}\n\nGUION RESULTANTE:\n${script}${i.facts ? `\n\nDATOS DE LA WEB QUE SE LE DIERON AL GUIONISTA (las cifras que salgan de aquí, con su fecha, NO están inventadas; la fecha de hoy y las fechas de estos datos son reales):\n${i.facts}` : ""}`
             }
           ],
-          { json: true, maxTokens: 600 }
+          { json: true, maxTokens: 600, schema: llmSchema("revision", CheckReply) }
         )
       );
       if (v?.cumple === false)

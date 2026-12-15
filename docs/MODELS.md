@@ -40,8 +40,9 @@ enumeraciones y campos obligatorios. Con modelos pequeños evita claves inventad
   pasaba de 1,4 KB a 117 KB). Esas reglas las sigue comprobando zod, con su reintento de siempre.
 - Si el servidor no entiende el esquema (responde 400, p. ej. una versión antigua de Ollama), la petición se repite en modo «solo JSON» y
   ya no se le vuelve a mandar en ese proceso. `LLM_SCHEMA=off` lo desactiva del todo.
-- El revisor y el director de `/v1/auto` (Telegram) y el guion de las clases siguen en modo «solo JSON»: su respuesta no tiene un
-  contrato de zod.
+- También el bot de Telegram (`/v1/auto`): el guionista que aplica un cambio (`{guion, titulo, resumen}`), el revisor que lo comprueba
+  (`{cumple, falta}`) y el director (`DirectorBrief`: imágenes, escenas y dirección); y cada bloque del guion de las clases
+  (`{frases:[{rol,texto}]}`, con los seis papeles como únicos valores). El gancho y el cierre de la clase son texto libre.
 
 ## Ajustes recomendados (cualquier modelo con razonamiento)
 - `OLLAMA_THINK=off` si el modelo piensa antes de contestar.

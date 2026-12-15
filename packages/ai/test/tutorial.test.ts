@@ -124,7 +124,8 @@ describe("analizador rápido con un tutorial", () => {
         system,
         messages: b.messages,
         predict: b.options.num_predict,
-        json: b.format === "json" ? true : undefined
+        // los bloques piden JSON con su esquema exacto ({frases:[{rol,texto}]}); gancho y cierre, texto libre
+        json: b.format && (b.format === "json" || b.format.required?.[0] === "frases") ? true : undefined
       });
       const text =
         override(kind, seen[kind]!) ?? (kind === "hook" ? HOOK : kind === "outro" ? OUTRO : toJson(BLOCK[kind]!));
@@ -221,7 +222,7 @@ describe("analizador rápido con un tutorial", () => {
     expect(lesson.parts[3]!.sentences.at(-1)!.role).toBe("cierre");
     const joined = lesson.parts.flatMap((p) => p.sentences.map((x) => x.text)).join(" ");
     expect(joined.replace(/\s+/g, " ")).toBe(r.analysis.script.replace(/\s+/g, " "));
-    // se pidió JSON a la API (formato json) solo para los bloques
+    // se pidió JSON a la API (con el esquema del bloque) solo para los bloques
     expect(m.calls.map((c) => c.json)).toEqual([undefined, true, true, undefined]);
   });
   it("si el modelo no devuelve JSON se usa el texto plano con los papeles por orden y se avisa", async () => {
