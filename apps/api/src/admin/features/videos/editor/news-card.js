@@ -1,4 +1,4 @@
-import { el, toast } from "../../../core/dom.js";
+import { el, toast, icon } from "../../../core/dom.js";
 
 // texto completo de la noticia, a mano para añadir datos al guion mientras se edita
 export const newsCard = (PT, ED) => {
@@ -60,7 +60,10 @@ export const newsCard = (PT, ED) => {
       ? el(
           "p",
           {},
-          el("a", { href: ED.d.sourceUrl, target: "_blank", rel: "noopener noreferrer" }, "Abrir la fuente ↗")
+          el("a", { href: ED.d.sourceUrl, target: "_blank", rel: "noopener noreferrer" }, [
+            "Abrir la fuente ",
+            icon("external")
+          ])
         )
       : null,
     q2,

@@ -1,5 +1,5 @@
 import { api, post } from "../../../core/api.js";
-import { el, previewImg, toast } from "../../../core/dom.js";
+import { el, previewImg, toast, icon } from "../../../core/dom.js";
 
 /** Forma completa de la respuesta de portadas: se normaliza al recibirla, así el resto del editor no comprueba cada campo. */
 const NO_COVERS = Object.freeze({ items: [], selected: null, backgrounds: [], engineReady: false });
@@ -213,11 +213,10 @@ export const coverCard = (ED, id) => {
         )
       : null,
     c.selected
-      ? el(
-          "p",
-          { class: "rv-ok" },
-          `✔ Miniatura elegida: ${ED.VARIANT_ES[c.selected.variant] || c.selected.variant} (${c.selected.format === "tall" ? "vertical" : "horizontal"})`
-        )
+      ? el("p", { class: "rv-ok" }, [
+          icon("check"),
+          `Miniatura elegida: ${ED.VARIANT_ES[c.selected.variant] || c.selected.variant} (${c.selected.format === "tall" ? "vertical" : "horizontal"})`
+        ])
       : null,
     shown.length
       ? el(
@@ -235,7 +234,7 @@ export const coverCard = (ED, id) => {
                 onclick: () => pick(it)
               },
               el("img", { src: it.url, alt: `Portada ${ED.VARIANT_ES[it.variant] || it.variant}`, loading: "lazy" }),
-              el("span", { class: "cv-name" }, (on ? "✔ " : "") + (ED.VARIANT_ES[it.variant] || it.variant))
+              el("span", { class: "cv-name" }, on ? icon("check") : null, ED.VARIANT_ES[it.variant] || it.variant)
             );
           })
         )

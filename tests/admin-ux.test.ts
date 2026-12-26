@@ -47,7 +47,7 @@ describe("panel: del editor completo a la revisión", () => {
     expect(fn).toContain("deepLink.back = { id: S.cur }");
   });
   it("el editor ofrece volver a la revisión de ese mismo vídeo y la revisión lo recibe enfocado", () => {
-    expect(flat).toContain("← Volver a la revisión");
+    expect(flat).toContain('"Volver a la revisión"');
     expect(flat).toContain("deepLink.review = id;");
     expect(flat).toContain("views[ui.tab](review ? { focus: review } : undefined)");
   });

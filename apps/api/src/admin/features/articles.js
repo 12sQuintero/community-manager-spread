@@ -96,6 +96,7 @@ export async function noticias() {
                       "button",
                       {
                         onclick: () => open(a),
+                        "data-row": "",
                         "aria-label": `${a.status === "AWAITING_REVIEW" || a.status === "AWAITING_VIDEO_REVIEW" ? "Revisar" : "Abrir"}: ${a.title}`
                       },
                       a.status === "AWAITING_REVIEW" || a.status === "AWAITING_VIDEO_REVIEW" ? "Revisar" : "Abrir vídeo"

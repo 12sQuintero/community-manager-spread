@@ -1,7 +1,18 @@
 import { toggleIn } from "../../../core/state.js";
 import { post } from "../../../core/api.js";
-import { el, player, toast } from "../../../core/dom.js";
+import { el, player, toast, icon } from "../../../core/dom.js";
 import { tag } from "../../../core/format.js";
+
+const noteList = (cls, name, list) =>
+  list.length
+    ? el(
+        "div",
+        { class: cls },
+        list.map((x) => el("div", {}, icon(name), x))
+      )
+    : null;
+/** Motivos para revisar (aviso) y notas (informativas), una línea cada uno. */
+const findings = (d) => [noteList("rv-warn", "warn", d.reasons), noteList("dim", "info", d.notes)];
 
 export const field = (RV, label, node, hint) =>
   el(
@@ -72,20 +83,7 @@ export const scriptCard = (RV, it) => {
       ),
       "cómo se narra este guion"
     ),
-    RV.S.d.reasons.length
-      ? el(
-          "div",
-          { class: "rv-warn" },
-          RV.S.d.reasons.map((r) => el("div", {}, `⚠ ${r}`))
-        )
-      : null,
-    RV.S.d.notes.length
-      ? el(
-          "div",
-          { class: "dim" },
-          RV.S.d.notes.map((n) => el("div", {}, `ℹ ${n}`))
-        )
-      : null,
+    findings(RV.S.d),
     RV.S.d.reasons.length || RV.S.d.notes.length ? RV.fixBox() : null,
     el(
       "p",
@@ -114,14 +112,17 @@ export const fixBox = (RV) => {
   const f = RV.S.fix;
   if (f?.proposal) {
     const r = f.proposal,
-      left = [...r.after.reasons.map((x) => `⚠ ${x}`), ...r.after.notes.map((x) => `ℹ ${x}`)];
+      left = [
+        ...r.after.reasons.map((x) => [icon("warn"), `${x}`]),
+        ...r.after.notes.map((x) => [icon("info"), `${x}`])
+      ];
     return el(
       "div",
       { class: "rv-fix" },
       el(
         "div",
         { class: "row" },
-        el("strong", {}, "✨ Propuesta de Ollama"),
+        el("strong", {}, [icon("spark"), "Propuesta de Ollama"]),
         el("span", { class: "tag" }, `resuelve ${r.resolved}`),
         el("span", { class: "tag" }, `quedan ${r.remaining}`),
         el("span", { class: "dim" }, `${(r.ms / 1000).toFixed(1)} s`)
@@ -133,7 +134,7 @@ export const fixBox = (RV) => {
             { class: "dim" },
             left.map((x) => el("div", {}, x))
           )
-        : el("div", { class: "rv-ok" }, "✔ Sin avisos con esta versión"),
+        : el("div", { class: "rv-ok" }, [icon("check"), "Sin avisos con esta versión"]),
       el(
         "div",
         { class: "row" },
@@ -187,7 +188,7 @@ export const fixBox = (RV) => {
       el(
         "button",
         { disabled: f?.busy ? "" : null, onclick: RV.askFix },
-        f?.busy ? "Ollama está corrigiendo…" : "✨ Corregir con Ollama"
+        f?.busy ? "Ollama está corrigiendo…" : [icon("spark"), "Corregir con Ollama"]
       ),
       f?.busy ? el("span", { class: "vm-spin" }) : null,
       hi
@@ -280,20 +281,7 @@ export const videoCard = (RV, _it) => {
       RV.S.tt.box,
       RV.field("Texto de la publicación", des, "común a todas las redes"),
       RV.field("Etiquetas", hs, "sin #, separadas por espacios"),
-      RV.S.d.reasons.length
-        ? el(
-            "div",
-            { class: "rv-warn" },
-            RV.S.d.reasons.map((r) => el("div", {}, `⚠ ${r}`))
-          )
-        : null,
-      RV.S.d.notes.length
-        ? el(
-            "div",
-            { class: "dim" },
-            RV.S.d.notes.map((n) => el("div", {}, `ℹ ${n}`))
-          )
-        : null
+      findings(RV.S.d)
     )
   );
 };

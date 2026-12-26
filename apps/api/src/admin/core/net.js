@@ -1,6 +1,6 @@
 /** Estado de la conexión y comprobación de red. */
 import { api } from "./api.js";
-import { dialog, el } from "./dom.js";
+import { dialog, el, icon } from "./dom.js";
 import { render } from "./router.js";
 
 /**
@@ -40,12 +40,19 @@ export const netUi = (() => {
       "Reintentar"
     );
   const closeBtn = () =>
-    el("button", { class: "ghost", "aria-label": "Cerrar aviso de conexión", onclick: () => (bar.hidden = true) }, "✕");
+    el(
+      "button",
+      { class: "ghost", "aria-label": "Cerrar aviso de conexión", onclick: () => (bar.hidden = true) },
+      icon("x")
+    );
   return {
     offline: () =>
       show(
         "offline",
-        "⚠ Sin conexión con el servidor del panel (¿microcorte?). Cuando creas que vuelve, pulsa «Reintentar».",
+        [
+          icon("warn"),
+          "Sin conexión con el servidor del panel (¿microcorte?). Cuando creas que vuelve, pulsa «Reintentar»."
+        ],
         retryBtn("ghost"),
         closeBtn()
       ),
@@ -73,7 +80,12 @@ export const checkNet = () =>
         const st = r.status;
         out.replaceChildren(
           ...r.probe.map((p) =>
-            el("div", { class: p.ok ? "dim" : "rv-warn" }, `${p.ok ? "✓" : "✗"} ${p.name} · ${p.ms} ms · ${p.detail}`)
+            el(
+              "div",
+              { class: p.ok ? "dim" : "rv-warn" },
+              icon(p.ok ? "check" : "x"),
+              `${p.name} · ${p.ms} ms · ${p.detail}`
+            )
           ),
           el(
             "p",
@@ -109,7 +121,7 @@ export const netNotice = (net, again, label) =>
     ? el(
         "div",
         { class: "rv-warn net-note", role: "status" },
-        el("strong", {}, "⚠ Conexión inestable: "),
+        el("strong", {}, [icon("warn"), "Conexión inestable: "]),
         `${net.failed} de ${net.ok + net.failed} peticiones a internet fallaron (${Object.entries(net.kinds || {})
           .map(([k, n]) => `${NET_KIND[k] || k}${n > 1 ? ` ×${n}` : ""}`)
           .join(", ")}). Lo encontrado puede estar incompleto. Cuando creas que vuelve la conexión, pulsa «${label}».`,

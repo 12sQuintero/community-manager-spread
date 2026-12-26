@@ -1,4 +1,4 @@
-import { el } from "../../../core/dom.js";
+import { el, icon } from "../../../core/dom.js";
 
 export const FOCUS_STAGE = () => ({
   RECEIVED: 1,
@@ -45,7 +45,7 @@ export const track = (RV) => {
           class: `rv-step ${i === cur ? "on" : i < cur ? "done" : ""} ${work.has(i) ? "work" : ""} ${i === failedAt ? "fail" : ""}`,
           role: "listitem"
         },
-        el("span", { class: "rv-k" }, i === failedAt ? "!" : i < cur ? "✓" : k),
+        el("span", { class: "rv-k" }, i === failedAt ? "!" : i < cur ? icon("check") : k),
         el("span", { class: "rv-n" }, i === failedAt ? `${name} (falló)` : name),
         work.has(i) ? el("span", { class: "rv-bd" }, work.get(i)) : null
       )

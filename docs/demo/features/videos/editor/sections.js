@@ -1,4 +1,4 @@
-import { el, player } from "../../../core/dom.js";
+import { el, player, icon } from "../../../core/dom.js";
 import { tag } from "../../../core/format.js";
 import { checkNet } from "../../../core/net.js";
 import { deepLink, render, setRoute } from "../../../core/router.js";
@@ -20,7 +20,7 @@ export const header = (PS, ED, VS, id) =>
           VS.showList();
         }
       },
-      "← Vídeos"
+      [icon("back"), "Vídeos"]
     ),
     VS.from && VS.from.id === id
       ? el(
@@ -33,7 +33,7 @@ export const header = (PS, ED, VS, id) =>
               render({ focus: true });
             }
           },
-          "← Volver a la revisión"
+          [icon("back"), "Volver a la revisión"]
         )
       : null,
     el("h2", {}, ED.d.title),
@@ -99,23 +99,22 @@ export const reasonsNotice = (PS, ED) =>
           {},
           "Avisos y datos",
           ED.d.reasons.length
-            ? el("span", { class: "vm-wbadge", role: "status" }, `⚠ ${ED.d.reasons.length}`)
+            ? el("span", { class: "vm-wbadge", role: "status" }, [icon("warn"), `${ED.d.reasons.length}`])
             : el("span", { class: "dim" }, ` · ${ED.d.notes.length} notas`),
           ED.d.visualNotes && ED.d.visualNotes.length
-            ? el("span", { class: "dim" }, ` · 🎬 ${ED.d.visualNotes.length} del montaje`)
+            ? el("span", { class: "dim" }, ` · ${ED.d.visualNotes.length} del montaje`)
             : null,
           ED.d.contrast && ED.d.contrast.some((c) => c.verdict === "wrong")
-            ? el(
-                "span",
-                { class: "vm-wbadge", role: "status" },
-                `✗ ${ED.d.contrast.filter((c) => c.verdict === "wrong").length} cifras corregidas`
-              )
+            ? el("span", { class: "vm-wbadge", role: "status" }, [
+                icon("x"),
+                `${ED.d.contrast.filter((c) => c.verdict === "wrong").length} cifras corregidas`
+              ])
             : null
         ),
         ED.d.contrast && ED.d.contrast.length ? contrastList(ED.d.contrast) : null,
-        ED.d.reasons.map((r) => el("div", { class: "rv-warn" }, `⚠ ${r}`)),
-        ED.d.notes.map((n) => el("div", { class: "dim" }, `ℹ ${n}`)),
-        (ED.d.visualNotes ?? []).map((n) => el("div", { class: "dim" }, `🎬 Montaje: ${n}`)),
+        ED.d.reasons.map((r) => el("div", { class: "rv-warn" }, [icon("warn"), `${r}`])),
+        ED.d.notes.map((n) => el("div", { class: "dim" }, [icon("info"), `${n}`])),
+        (ED.d.visualNotes ?? []).map((n) => el("div", { class: "dim" }, `Montaje: ${n}`)),
         // hoja de fotogramas del último render: el vídeo entero de un vistazo (24 fotogramas repartidos por toda la duración)
         ED.d.frames
           ? el(

@@ -1,5 +1,5 @@
 import { api } from "../../../core/api.js";
-import { dialog, el, toast } from "../../../core/dom.js";
+import { dialog, el, toast, icon } from "../../../core/dom.js";
 import * as botMod from "./bot.js";
 import * as startMod from "./start.js";
 
@@ -41,7 +41,13 @@ const wizardBody = ({ p, reconnectLabel, g, copy, poll, close }) => {
         {},
         st.text,
         st.link
-          ? [" ", el("a", { href: st.link.url, target: "_blank", rel: "noopener noreferrer" }, `${st.link.label} ↗`)]
+          ? [
+              " ",
+              el("a", { href: st.link.url, target: "_blank", rel: "noopener noreferrer" }, [
+                `${st.link.label} `,
+                icon("external")
+              ])
+            ]
           : null
       )
     )
@@ -58,7 +64,7 @@ const wizardBody = ({ p, reconnectLabel, g, copy, poll, close }) => {
           el(
             "ul",
             {},
-            g.verified.map((x) => el("li", {}, `✔ ${x}`))
+            g.verified.map((x) => el("li", {}, [icon("check"), `${x}`]))
           )
         )
       : null,
@@ -70,7 +76,7 @@ const wizardBody = ({ p, reconnectLabel, g, copy, poll, close }) => {
           el(
             "ul",
             {},
-            g.unverified.map((x) => el("li", {}, `⚠ ${x}`))
+            g.unverified.map((x) => el("li", {}, [icon("warn"), `${x}`]))
           )
         )
       : null,
@@ -84,17 +90,25 @@ const wizardBody = ({ p, reconnectLabel, g, copy, poll, close }) => {
       "p",
       { class: "dim" },
       `Tiempo estimado: ≈ ${g.minutes} min · `,
-      el("a", { href: g.docs.url, target: "_blank", rel: "noopener noreferrer" }, `${g.docs.label} ↗`)
+      el("a", { href: g.docs.url, target: "_blank", rel: "noopener noreferrer" }, [
+        `${g.docs.label} `,
+        icon("external")
+      ])
     ),
     g.warnings.map((w) =>
       w.title
         ? el(
             "details",
             { class: w.level === "warn" ? "rv-warn rv-fold" : "rv-fold dim" },
-            el("summary", {}, `${w.level === "warn" ? "⚠" : "ℹ"} ${w.title}`),
+            el("summary", {}, icon(w.level === "warn" ? "warn" : "info"), w.title),
             el("p", {}, w.text)
           )
-        : el("div", { class: w.level === "warn" ? "rv-warn" : "dim" }, `${w.level === "warn" ? "⚠" : "ℹ"} ${w.text}`)
+        : el(
+            "div",
+            { class: w.level === "warn" ? "rv-warn" : "dim" },
+            icon(w.level === "warn" ? "warn" : "info"),
+            w.text
+          )
     ),
     el("h3", {}, "Pasos"),
     stepsList,
@@ -152,7 +166,7 @@ const wizardBody = ({ p, reconnectLabel, g, copy, poll, close }) => {
           p.configured = true;
           p.hasSecret = r.hasSecret;
           connectBtn.disabled = false;
-          say("✔ Credenciales guardadas (cifradas). Ya puedes pulsar «Conectar».");
+          say([icon("check"), "Credenciales guardadas (cifradas). Ya puedes pulsar «Conectar»."]);
         } catch (e) {
           say(e.message, true);
         }

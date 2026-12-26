@@ -1,6 +1,6 @@
 /** Panorama 360°: embudo S·P·R·E·A·D, actividad y atención. */
 import { api, post } from "../core/api.js";
-import { bar, el, ring, sparkbars, table, toast } from "../core/dom.js";
+import { bar, el, ring, sparkbars, table, toast, icon } from "../core/dom.js";
 import { mins, pct, tag, when } from "../core/format.js";
 import { deepLink, render } from "../core/router.js";
 import { ui } from "../core/state.js";
@@ -141,7 +141,7 @@ export async function panorama() {
               )
             : null
         )
-      : el("div", { class: "card ok-card" }, "✔ Nada pendiente: todo al día."),
+      : el("div", { class: "card ok-card" }, [icon("check"), "Nada pendiente: todo al día."]),
     el(
       "div",
       { class: "card" },

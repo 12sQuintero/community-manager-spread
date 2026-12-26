@@ -71,15 +71,14 @@ export const modelsUi = (() => {
         else {
           const text =
             s === "ok"
-              ? `✓ Conectado · ${m.model || "modelo cargado"}`
-              : "✗ " +
-                ({
+              ? `Conectado · ${m.model || "modelo cargado"}`
+              : {
                   auth: "El servidor rechazó la clave de API",
                   down: "No responde",
                   model_missing: `Responde, pero falta el modelo «${m.model}»`,
                   not_configured: "Responde, pero OLLAMA_MODEL no está definido",
                   not_allowed: "Dirección no permitida"
-                }[m.problem] || "Sin conexión");
+                }[m.problem] || "Sin conexión";
           rows.push(
             row(
               "Modelo de lenguaje",
@@ -104,7 +103,7 @@ export const modelsUi = (() => {
                 "Modelo de profundidad (parallax)",
                 d.installed ? "ok" : d.enabled ? "warn" : "unk",
                 d.installed
-                  ? `✓ Instalado · ${d.file}`
+                  ? `Instalado · ${d.file}`
                   : d.enabled
                     ? "Falta: las fotos irán planas"
                     : "No instalado (opcional)",

@@ -1,4 +1,4 @@
-import { el } from "../../../../core/dom.js";
+import { el, icon } from "../../../../core/dom.js";
 
 /** Catálogo de feeds y «Mis feeds». */
 export function feedsMode(NV, SB) {
@@ -94,7 +94,7 @@ export function feedsMode(NV, SB) {
             { class: `gb g-${f.grade || "none"}`, title: f.grade ? `Nota ${f.grade}` : "Sin validar" },
             f.grade || "—"
           ),
-          el("span", { class: "nw-t" }, f.subscribed ? "★ " : "", f.title),
+          el("span", { class: "nw-t" }, f.subscribed ? icon("star", "solid") : null, f.title),
           el(
             "span",
             { class: "dim nw-m" },

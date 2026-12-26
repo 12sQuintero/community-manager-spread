@@ -3417,3 +3417,12 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
   - El subtítulo del euríbor («A 12 meses») contaba como nombre del activo, así que cualquier frase con «a 12 meses» enseñaba el gráfico. Ahora no cuenta.
   - Una comparativa del plan solo se usa como contexto si la voz dice una de sus cifras.
 - **Render real:** cinco pasadas hasta el 10/10, revisadas fotograma a fotograma; la revisión automática no da avisos. «17 de diciembre» va con el año en el guion: sin año, una fecha futura se lee como del año anterior.
+
+### V-321ω37 · Reglas «unslop your UI» aplicadas al panel /admin
+
+- **Origen:** vídeo de buenas prácticas (@gkurttech, 2 partes, 20 reglas) facilitado por el propietario; se conserva el tema terminal.
+- **Cambiado:** sin semáforo falso ni cursor parpadeante en la cabecera; sin brillos ni degradados (esqueleto de carga, pasos, barra superior);
+  borde del cajón neutro; emojis y símbolos sustituidos por iconos SVG (`icon()` en `core/dom.js`); escala tipográfica 11/12/14/18/24/30
+  (52 solo el icono grande); etiqueta con marco solo para lo que pide atención (`tag()`); filas de noticias clicables; scrollbar discreto;
+  avisos de revisión en un único componente.
+- **Comprobado:** 185 ficheros de tests (1585) y lint en verde; capturas de las 9 secciones de la demo, sin errores de JS.

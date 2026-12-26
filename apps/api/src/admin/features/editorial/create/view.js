@@ -1,6 +1,6 @@
 import { api } from "../../../core/api.js";
 import { deepLink } from "../../../core/router.js";
-import { el } from "../../../core/dom.js";
+import { el, icon } from "../../../core/dom.js";
 import { ollamaPanel } from "../widgets.js";
 import * as feedMod from "./feeds.js";
 import * as ctxMod from "./context.js";
@@ -73,7 +73,7 @@ export async function nueva() {
           {
             class: `rv-step ${i === cur() && !W.created ? "on" : ""} ${W.created ? "done" : i < cur() ? "done" : ""}`
           },
-          el("span", { class: "rv-k" }, W.created ? "✓" : k),
+          el("span", { class: "rv-k" }, W.created ? icon("check") : k),
           el("span", { class: "rv-n" }, n)
         )
       )
@@ -155,7 +155,7 @@ export async function nueva() {
         W.busy
           ? el("div", { class: "card rv-proc" }, el("span", { class: "vm-spin" }), el("span", {}, "Trabajando…"))
           : null,
-        W.err ? el("div", { class: "rv-warn" }, `⚠ ${W.err}`) : null,
+        W.err ? el("div", { class: "rv-warn" }, [icon("warn"), `${W.err}`]) : null,
         W.ollama && !W.busy
           ? ollamaPanel(W.ollama.st, {
               retryLabel: "Crear el vídeo",

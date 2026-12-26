@@ -1,5 +1,5 @@
 import { post } from "../../../../core/api.js";
-import { el } from "../../../../core/dom.js";
+import { el, icon } from "../../../../core/dom.js";
 import { netNotice } from "../../../../core/net.js";
 import { contrastList } from "../../../shared/index.js";
 import { compareList, planLine } from "../../widgets.js";
@@ -155,7 +155,8 @@ export function topicMode(NV, SB) {
                     el(
                       "div",
                       { class: e.verified ? "dim" : "rv-warn" },
-                      `${e.verified ? "✓" : "⚠"} ${e.date} · ${sgn(e.dayMovePct)} · «${e.excerpt.slice(0, 140)}» (${e.source})${e.note ? ` — ${e.note}` : ""}`
+                      icon(e.verified ? "check" : "warn"),
+                      `${e.date} · ${sgn(e.dayMovePct)} · «${e.excerpt.slice(0, 140)}» (${e.source})${e.note ? ` — ${e.note}` : ""}`
                     )
                   )
                 )
@@ -172,8 +173,13 @@ export function topicMode(NV, SB) {
             ? el(
                 "details",
                 { class: "vm-warns has" },
-                el("summary", {}, "Avisos", el("span", { class: "vm-wbadge" }, `⚠ ${dd.warnings.length}`)),
-                dd.warnings.map((w) => el("div", { class: "rv-warn" }, `⚠ ${w}`))
+                el(
+                  "summary",
+                  {},
+                  "Avisos",
+                  el("span", { class: "vm-wbadge" }, [icon("warn"), `${dd.warnings.length}`])
+                ),
+                dd.warnings.map((w) => el("div", { class: "rv-warn" }, [icon("warn"), `${w}`]))
               )
             : null,
           el(
@@ -220,17 +226,20 @@ export function topicMode(NV, SB) {
           "div",
           { class: "card" },
           el("h3", {}, `Informe verificado · ${tv.topic || tv.q}`),
-          el(
-            "p",
-            { class: "dim" },
-            "✓ corroborado (dos o más fuentes de acuerdo) · ⚠ una sola fuente · ✕ fuentes contradichas"
-          ),
+          el("p", { class: "dim" }, [
+            icon("check"),
+            "corroborado (dos o más fuentes de acuerdo) · ",
+            icon("warn"),
+            "una sola fuente · ",
+            icon("x"),
+            "fuentes contradichas"
+          ]),
           el(
             "div",
             {},
-            tvv.claims.filter((c) => c.status === "corroborated").map((c) => claimLine(c, "✓", "dim")),
-            tvv.claims.filter((c) => c.status === "unverified").map((c) => claimLine(c, "⚠", "dim")),
-            tvv.claims.filter((c) => c.status === "contradicted").map((c) => claimLine(c, "✕", "rv-warn"))
+            tvv.claims.filter((c) => c.status === "corroborated").map((c) => claimLine(c, icon("check"), "dim")),
+            tvv.claims.filter((c) => c.status === "unverified").map((c) => claimLine(c, icon("warn"), "dim")),
+            tvv.claims.filter((c) => c.status === "contradicted").map((c) => claimLine(c, icon("x"), "rv-warn"))
           ),
           el("p", { class: "tv-report" }, tvv.report),
           el(

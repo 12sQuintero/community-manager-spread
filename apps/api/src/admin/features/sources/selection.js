@@ -1,4 +1,4 @@
-import { el } from "../../core/dom.js";
+import { el, icon } from "../../core/dom.js";
 
 export const paintSel = (FM) => {
   const n = FM.S.selected.size;
@@ -7,11 +7,10 @@ export const paintSel = (FM) => {
   const ids = [...FM.S.selected];
   FM.sel.replaceChildren(
     el("strong", {}, `${n} seleccionado(s)`),
-    el(
-      "button",
-      { class: "ok", onclick: () => FM.subscribe(ids, "add").then(() => FM.S.selected.clear()) },
-      "★ Suscribir"
-    ),
+    el("button", { class: "ok", onclick: () => FM.subscribe(ids, "add").then(() => FM.S.selected.clear()) }, [
+      icon("star"),
+      "Suscribir"
+    ]),
     el(
       "button",
       { class: "no", onclick: () => FM.subscribe(ids, "remove").then(() => FM.S.selected.clear()) },

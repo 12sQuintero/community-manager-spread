@@ -1,5 +1,5 @@
 import { api, post } from "../../../core/api.js";
-import { confirmDialog, el } from "../../../core/dom.js";
+import { confirmDialog, el, icon } from "../../../core/dom.js";
 
 export const start = async (CW, p, poll) => {
   CW.say("Abriendo la ventana de la red…");
@@ -31,7 +31,7 @@ export const start = async (CW, p, poll) => {
         {},
         el("span", { class: "vm-spin" }),
         " Esperando a que aceptes los permisos en la otra ventana… (si no se abrió, ",
-        el("a", { href: r.url, target: "_blank", rel: "noopener noreferrer" }, "ábrela aquí ↗"),
+        el("a", { href: r.url, target: "_blank", rel: "noopener noreferrer" }, ["ábrela aquí ", icon("external")]),
         ")",
         r.clientKeyHint
           ? el(
@@ -48,7 +48,7 @@ export const start = async (CW, p, poll) => {
             )
           : null,
         r.scopes ? el("div", { class: "dim" }, `Permisos pedidos: ${r.scopes.join(", ")}.`) : null,
-        ...(r.warnings || []).map((w) => el("div", { class: "rv-warn" }, `⚠ ${w}`))
+        ...(r.warnings || []).map((w) => el("div", { class: "rv-warn" }, [icon("warn"), `${w}`]))
       )
     );
     const t0 = Date.now();
@@ -66,9 +66,10 @@ export const start = async (CW, p, poll) => {
         const s = await api(`/v1/admin/oauth/status/${r.state}`);
         if (s.status === "done") {
           clearInterval(poll.id);
-          CW.say(
-            `✔ Conectado: ${s.accounts.map((a) => a.label).join(", ")}. Nace desactivada: actívala en la lista cuando quieras publicar.`
-          );
+          CW.say([
+            icon("check"),
+            `Conectado: ${s.accounts.map((a) => a.label).join(", ")}. Nace desactivada: actívala en la lista cuando quieras publicar.`
+          ]);
           CW.connectBtn.disabled = true;
         } else if (s.status === "error") {
           clearInterval(poll.id);
@@ -125,9 +126,10 @@ export const choose = (CW, state, choices) => {
                   .filter((x) => x.fb.checked || x.ig?.checked)
                   .map((x) => ({ pageId: x.c.pageId, facebook: x.fb.checked, instagram: !!x.ig?.checked }))
               });
-              CW.say(
-                `✔ Conectado: ${r.accounts.map((a) => a.label).join(", ")}. Nacen desactivadas: actívalas en la lista.`
-              );
+              CW.say([
+                icon("check"),
+                `Conectado: ${r.accounts.map((a) => a.label).join(", ")}. Nacen desactivadas: actívalas en la lista.`
+              ]);
             } catch (e) {
               CW.say(e.message, true);
             }

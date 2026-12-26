@@ -1,5 +1,5 @@
 import { api } from "../../core/api.js";
-import { el, toast } from "../../core/dom.js";
+import { el, toast, icon } from "../../core/dom.js";
 
 /** Reacción del mercado en cada hecho con fecha (p. ej. elecciones 2023 y 2026): fecha según la fuente y cifras de la serie. */
 export const compareList = (cmp) =>
@@ -11,7 +11,8 @@ export const compareList = (cmp) =>
       el(
         "div",
         { class: r.confidence === "alta" ? "dim" : "rv-warn" },
-        `${r.confidence === "alta" ? "✓" : "⚠"} ${r.label} (${r.date}, según ${r.source || "las fuentes"}): ${r.dayPct > 0 ? "+" : ""}${String(r.dayPct).replace(".", ",")} % en la sesión del ${r.sessionDate}${r.weekPct === undefined ? "" : ` · 5 ses. ${r.weekPct > 0 ? "+" : ""}${String(r.weekPct).replace(".", ",")} %`}${r.monthPct === undefined ? "" : ` · 21 ses. ${r.monthPct > 0 ? "+" : ""}${String(r.monthPct).replace(".", ",")} %`}`
+        icon(r.confidence === "alta" ? "check" : "warn"),
+        `${r.label} (${r.date}, según ${r.source || "las fuentes"}): ${r.dayPct > 0 ? "+" : ""}${String(r.dayPct).replace(".", ",")} % en la sesión del ${r.sessionDate}${r.weekPct === undefined ? "" : ` · 5 ses. ${r.weekPct > 0 ? "+" : ""}${String(r.weekPct).replace(".", ",")} %`}${r.monthPct === undefined ? "" : ` · 21 ses. ${r.monthPct > 0 ? "+" : ""}${String(r.monthPct).replace(".", ",")} %`}`
       )
     )
   );
@@ -55,7 +56,7 @@ export const planLine = (plan) =>
           el(
             "div",
             { class: s.error ? "rv-warn" : "dim" },
-            `${s.round === 2 ? "↪ 2.ª ronda" : "1.ª ronda"} · «${s.q}» → ${s.error ? `falló (${s.error})` : `${s.n} nuevas`}`
+            `${s.round === 2 ? "2.ª ronda" : "1.ª ronda"} · «${s.q}»: ${s.error ? `falló (${s.error})` : `${s.n} nuevas`}`
           )
         )
       )
@@ -98,7 +99,7 @@ export function ollamaPanel(st, { onRetry, retryLabel = "Reintentar" }) {
   const draw = () => {
     const m = cur.model || "<modelo>";
     const title = ok()
-      ? "✓ Ollama ya responde"
+      ? [icon("check"), "Ollama ya responde"]
       : cur.problem === "model_missing"
         ? `Falta el modelo «${cur.model}» en Ollama`
         : cur.problem === "not_configured"
