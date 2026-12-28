@@ -3384,7 +3384,7 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
   - Etiquetas: «¿Por qué el bitcoin pasó de…?» daba el rótulo «Qué el bitcoin» (los interrogativos son ahora relleno). `ensureDataScenes` comparaba dos cifras de unidades distintas («28 ethers» frente a «39000 dólares», sin separador de miles) y el punto de los miles («12.000») contaba como final de frase: ahora solo compara cifras de la misma unidad, con formato español.
 - **Renders reales** (API, workers, voz real, motor nativo, marca del canal): revisados fotograma a fotograma en hojas de contacto antes de enviarlos.
 
-### V-321ω35 · Voz «Ryan» de Qwen3-TTS (CustomVoice) como Rayan
+### V-321ω35-TTS · Voz «Ryan» de Qwen3-TTS (CustomVoice) como Rayan
 
 - **Qué:** el propietario pidió descargar y configurar en el media-engine la voz «Ryan» de Qwen3-TTS. Ryan es una voz incluida en el modelo `Qwen3-TTS-12Hz-1.7B-CustomVoice` (no un clon); el servicio solo sabía clonar con el modelo Base y la carpeta de voces del equipo estaba vacía.
 - **Hecho:**
@@ -3399,14 +3399,57 @@ PostgreSQL 16, Redis. Entorno «usuario»: Windows 11 (ver V-031).
   - La misma frase de 37 palabras dura entre 10,5 y 18,3 s en 4 generaciones (el modelo muestrea: pausas de hasta 1 s y hasta 1,3 s de silencio inicial); en textos largos se promedia (las 2,81 palabras/s de arriba).
 - **NOT_RUN:** la escucha humana (Ryan es una voz nativa inglesa: se midió la inteligibilidad, no el acento); un vídeo completo desde el panel; el compose con `docker.env`. Serena (sola o en el dúo) sale con Elvira (Edge) hasta que se añada `"serena": {"speaker": "Serena"}`. El servidor Python no tiene pruebas automáticas (las del paquete TS simulan el servicio).
 
-### V-321ω36 · Serena activada (Qwen3-TTS) y muestras en español de las 9 voces del CustomVoice
+### V-321ω36-TTS · Serena activada (Qwen3-TTS) y muestras en español de las 9 voces del CustomVoice
 
-- **Qué:** el propietario pidió activar Serena (salía con Elvira de Edge, V-321ω35) y oír en español las 9 voces del modelo `Qwen3-TTS-12Hz-1.7B-CustomVoice`.
+- **Qué:** el propietario pidió activar Serena (salía con Elvira de Edge, V-321ω35-TTS) y oír en español las 9 voces del modelo `Qwen3-TTS-12Hz-1.7B-CustomVoice`.
 - **Hecho (equipo del propietario, fuera del repositorio):** `E:\qwen-tts\voices\voices.json` con `"serena": {"speaker": "Serena", "speed": 1.3}` junto a Rayan; muestras en `E:\qwen-tts\muestras` (una por voz a velocidad 1,0, Serena tal como queda configurada y el dúo). Para generarlas, las 9 voces se cargaron a la vez en el servicio un rato (no caben dos instancias en los 16 GB de VRAM). README (Voces) con las dos voces y la lista de las 9.
 - **Observado:**
   - Mismo texto de 99 palabras sin cifras, velocidad 1,0, una generación por voz (palabras/s): Aiden 2,31, Dylan 2,52, Eric 1,85, Ono_Anna 2,57, Ryan 2,28, Serena 2,29 (media de 3: 2,12-2,51), Sohee 2,38, Uncle_Fu 2,41 y Vivian 2,20; 99 tiempos por palabra en todas. Transcripción a ciegas con Whisper small (sin tildes ni puntuación): idioma «es» y 0 errores de 99 en las 9. Eric es la más lenta: ni a 1,4 llegaría a 2,8 palabras/s.
   - Serena tiene el mismo ritmo natural que Ryan con el mismo texto (2,29 frente a 2,28 palabras/s), así que lleva su mismo `speed` 1,3: el dúo no cambia de ritmo al cambiar de voz.
   - Servicio con `rayan` y `serena`: listo en 50 s, «healthy». De extremo a extremo como el worker (`resolveVoices` + `synthesizeParallel`), guion de 141 palabras: «serena» → `qwen:serena`, 2 partes, 141 tiempos en orden, 45,7 s (3,08 palabras/s), 0 errores de Whisper; «duo» → 5 partes que piden rayan, serena, rayan, serena y rayan (todas en Qwen, ninguna en Edge), 141 tiempos en orden, 47,5 s (2,97 palabras/s); MP3 de 24 kHz, mono, 64 kbps.
   - Dúo con Whisper: 3 errores de 141 («y las energéticas» → «e escenegéticas»). Con el audio entero, Whisper se saltó además la última frase (20 palabras); recortada desde el final de la anterior, la transcribe exacta: fallo de la transcripción larga de Whisper, no del audio.
-  - Cierra la parte de Serena del NOT_RUN de V-321ω35.
+  - Cierra la parte de Serena del NOT_RUN de V-321ω35-TTS.
 - **NOT_RUN:** la escucha humana (ninguna voz es nativa española: se midió la inteligibilidad, no el acento); un vídeo completo con Serena o el dúo desde el panel.
+
+### V-321ω35 · Vídeo «Repsol y el petróleo de Venezuela al mayor ritmo en casi 25 años», contrastado con la serie oficial de CORES
+
+- **Fuente primaria:** hoja `importaciones-crudo.xlsx` de CORES (actualizada el 14/12/2026), columna Venezuela, en kilotoneladas. Enero–octubre de 2026: 3.175,1 kt; el único periodo enero–octubre mayor desde que hay datos mensuales (1996) es el de 2002 (4.101 kt); el máximo entre 2003 y 2025 fue 2.736 kt (2006). Octubre de 2026: 600,7 kt, el mayor octubre de la serie. Venezuela fue el 4.º proveedor de octubre (600,7 de 5.331,7 kt, un 11,3 %), tras EE. UU. (814,6), Nigeria (802,2) y Brasil (727,0). Calculado por programa, no copiado de prensa.
+- **Validación 1 y 2 (prensa, independientes de lo anterior):** Reuters (vía GBM): 3,18 millones de t, nivel más alto desde 2002 (4,1 millones), octubre 601.000 t, récord del mes desde 1996. FinanzasDigital: las mismas cifras, 11,3 % y el orden de proveedores. Las dos coinciden con CORES.
+- **Matiz del titular:** CORES y Reuters dan importaciones de **España**, no de Repsol. La atribución a Repsol solo aparece en un agregador que además llama a Feijóo «presidente español» (es el líder del PP; el Gobierno sigue en funciones). Por eso el guion dice «España compra… y Repsol está en el centro», y de Repsol solo cuenta lo contrastado: en abril recuperó el control operativo de su empresa mixta, con el objetivo de triplicar la producción en tres años (Reuters, Swissinfo, Euronews/Yahoo).
+- **Choque político (tres medios: Euronews/Yahoo, El Periódico de la Energía, Vozpópuli; Estrella Digital como cuarto):** el lunes 14/12 la UE aplazó levantar las sanciones a Delcy Rodríguez a petición del Gobierno español; el PP pide mantenerlas mientras no se libere a todos los presos políticos; Rodríguez: «No ponga en riesgo, por su diatriba política con Venezuela, las inversiones de empresas españolas en Venezuela» (el guion la abrevia sin cambiar el sentido). No se retrata a ninguna persona: iconos, mapa e ilustración del país.
+- **Cuatro renders hasta el 10/10**, con fallos corregidos en el motor (con test):
+  - El medidor de porcentaje repetía una cifra que ya tenía su escena («50 %» dos veces seguidas): `mentionPass` ya no repite un porcentaje que tiene escena propia.
+  - La comparación encogía la cifra para que cupiera la unidad («3,18 millones» diminuto) y sus rótulos grises no se leían sobre un fondo claro: la unidad que es palabra va en su propia línea, el rótulo en tinta y la tarjeta en cristal oscuro.
+  - Plan ajustado para no pasar de 8 escenas (el mapa sustituía a la ilustración de «datos oficiales de Cores»), y dos frases aligeradas para que ningún subtítulo pase de 21 caracteres por segundo (máximo final 20,6).
+
+### V-321ω36 · Vídeo «El rally silencioso de los depósitos» y nueva escena «deposit» (recreación de un depósito a plazo)
+
+- **Fuentes y validación:**
+  - **Media del 3,20 % y «un punto más en 2026»:** solo la publica elEconomista (cálculo propio sobre las mejores ofertas a un año; su web devuelve 403 al contenedor y al agente). En el guion va atribuida («Según elEconomista»). El punto de subida lo respalda la fuente primaria: euríbor a 12 meses del BCE (API de datos, media mensual) 2,267 % en diciembre de 2025 → 3,314 % en noviembre de 2026.
+  - **BCE:** facilidad de depósito 2,00 → 2,25 % (17/06/2026) → 2,50 % (16/09/2026), según la serie oficial del BCE (FM.B.U2.EUR.4F.KR.DFR.LEV). Reunión del jueves 17/12/2026 con subida a 2,75 % descontada: Raisin (ECB Watch Tool y sondeo de Reuters) y Rankia.
+  - **Ofertas a 12 meses:**
+    - Renault Bank, Depósito Tú+: 3,34 % TAE (3,30 % TIN), desde 500 €, intereses trimestrales (Rankia y Economía Responsable).
+    - Banco Finantia: 3,30 % TAE, mínimo 50.000 € (Finantres y Economía Responsable).
+    - EBN Banco: 3,20 % TAE (3,16 % TIN), según su propia web.
+    - El «3,34 %» del titular es el máximo, el de Renault: con un 3,30 % TIN pagado por trimestres sale exactamente un 3,34 % TAE.
+  - **Ejemplo del vídeo:** 10.000 € × 3,30 % TIN = 330 € brutos, 82,50 € por trimestre (el 3,34 % TAE supone reinvertir esos cobros).
+- **Nueva escena «deposit» (motor nativo, cualquier vídeo):**
+  - `domain/deposit.ts` lee de UNA frase (o dos) del guion el capital, el tipo (TAE/TIN), el plazo, la frecuencia de cobro y el interés. Solo crea la escena si el interés cuadra con capital × tipo × plazo (±3 %), y solo muestra el importe por cobro si el guion lo dice y cuadra.
+  - La escena va en una columna medida: rótulo «Depósito a 12 meses» y «10.000 € al 3,34 % TAE»; caja fuerte cuya rueda gira al abrir; contador «+0,00 € → +330,00 €» que sube a saltos; los meses que se llenan uno a uno; y en cada mes de cobro una moneda con «+82,50 €» que vuela a la caja.
+  - Va con tests (detector, plan con gráfico y escenas, nodos y saltos del contador).
+- **Fallos generales encontrados y corregidos (con test):**
+  - Una escena con ancla añadida al plan se metía en la posición 1 y aplastaba todo lo que va entre medias (la primera escena duraba 48 s). Ahora entra en el orden del guion.
+  - El director convertía la escena del depósito en una comparativa: una escena que ya enseña sus cifras no se convierte.
+  - En vídeos con gráfico, la primera comparativa del cuerpo contaba como «cierre» y cortaba el reparto gráfico/contexto (se perdían el calendario y el gráfico). El cierre es el bloque final.
+  - El subtítulo del euríbor («A 12 meses») contaba como nombre del activo, así que cualquier frase con «a 12 meses» enseñaba el gráfico. Ahora no cuenta.
+  - Una comparativa del plan solo se usa como contexto si la voz dice una de sus cifras.
+- **Render real:** cinco pasadas hasta el 10/10, revisadas fotograma a fotograma; la revisión automática no da avisos. «17 de diciembre» va con el año en el guion: sin año, una fecha futura se lee como del año anterior.
+
+### V-321ω37 · Reglas «unslop your UI» aplicadas al panel /admin
+
+- **Origen:** vídeo de buenas prácticas (@gkurttech, 2 partes, 20 reglas) facilitado por el propietario; se conserva el tema terminal.
+- **Cambiado:** sin semáforo falso ni cursor parpadeante en la cabecera; sin brillos ni degradados (esqueleto de carga, pasos, barra superior);
+  borde del cajón neutro; emojis y símbolos sustituidos por iconos SVG (`icon()` en `core/dom.js`); escala tipográfica 11/12/14/18/24/30
+  (52 solo el icono grande); etiqueta con marco solo para lo que pide atención (`tag()`); filas de noticias clicables; scrollbar discreto;
+  avisos de revisión en un único componente.
+- **Comprobado:** 185 ficheros de tests (1585) y lint en verde; capturas de las 9 secciones de la demo, sin errores de JS.

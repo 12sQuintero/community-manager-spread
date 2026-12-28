@@ -21,7 +21,10 @@ export const STATUS_ES = {
 };
 
 /** Estado con texto en español (el color es un refuerzo, nunca la única señal). */
-export const tag = (s) => el("span", { class: `tag ${s}`, title: s }, STATUS_ES[s] || s);
+/** Lo normal va como texto; la etiqueta con marco queda para lo que pide atención (en duda, fallida, por revisar…). */
+const ROUTINE = new Set(["RECEIVED", "RENDERED", "PUBLISHED", "CANCELLED"]);
+export const tag = (s) =>
+  el("span", { class: `tag ${s}${ROUTINE.has(s) ? " quiet" : ""}`, title: s }, STATUS_ES[s] || s);
 
 export const ago = (iso) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);

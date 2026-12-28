@@ -1,4 +1,4 @@
-import { el } from "../../../core/dom.js";
+import { el, icon } from "../../../core/dom.js";
 
 export const confirmStep = (NV) => {
   const a = NV.W.art;
@@ -17,7 +17,7 @@ export const confirmStep = (NV) => {
             NV.paint();
           }
         },
-        "← Noticias"
+        [icon("back"), "Noticias"]
       ),
       el("h2", {}, "3 · Confirma")
     ),
@@ -34,11 +34,10 @@ export const confirmStep = (NV) => {
       ? el("div", { class: "rv-fix" }, `Traducción: ${a.language || "?"} → ${a.target} (${a.targetName}) con Ollama.`)
       : el("p", { class: "dim" }, `Sin traducción (la fuente ya está en ${a.target}).`),
     a.limited
-      ? el(
-          "div",
-          { class: "rv-warn" },
-          `⚠ Fuente limitada: la web no se pudo leer (${a.reason}); solo hay el resumen del RSS.`
-        )
+      ? el("div", { class: "rv-warn" }, [
+          icon("warn"),
+          `Fuente limitada: la web no se pudo leer (${a.reason}); solo hay el resumen del RSS.`
+        ])
       : null,
     el(
       "p",

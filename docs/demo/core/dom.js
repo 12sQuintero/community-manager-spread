@@ -22,7 +22,11 @@ export const toast = (m, isError = false) => {
     const a = $("#alert");
     a.replaceChildren(
       el("span", {}, m),
-      el("button", { class: "ghost", "aria-label": "Cerrar aviso", onclick: () => a.classList.remove("show") }, "✕")
+      el(
+        "button",
+        { class: "ghost", "aria-label": "Cerrar aviso", onclick: () => a.classList.remove("show") },
+        icon("x")
+      )
     );
     a.classList.add("show");
     return;
@@ -83,6 +87,24 @@ export const svg = (tag, attrs, ...kids) => {
   for (const c of kids.flat()) if (c != null) n.append(c.nodeType ? c : document.createTextNode(String(c)));
   return n;
 };
+
+/** Icono de trazo en línea con el texto (decorativo: el texto siempre dice lo mismo). Sustituye a emojis y símbolos. */
+export const icon = (name, cls = "") =>
+  svg(
+    "svg",
+    {
+      viewBox: "0 0 24 24",
+      class: `ic ${cls}`.trim(),
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 2,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+      focusable: "false"
+    },
+    svg("path", { d: ICONS[name] })
+  );
 
 export function bar(value, max, cls) {
   const b = el("div", { class: `bar ${cls || ""}` });
@@ -162,6 +184,17 @@ export function sparkbars(daily) {
 }
 
 export const ICONS = {
+  check: "M4 12l5 5L20 6",
+  x: "M6 6l12 12M18 6L6 18",
+  warn: "M12 3l10 18H2zM12 10v5M12 18v.01",
+  info: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7v.01",
+  spark: "M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z",
+  upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
+  external: "M9 5H5v14h14v-4M13 4h7v7M20 4l-9 9",
+  refresh: "M20 11a8 8 0 10-2 6M20 5v6h-6",
+  back: "M11 5l-7 7 7 7M4 12h16",
+  star: "M12 3l2.6 5.6 6 .7-4.4 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.4 9.3l6-.7z",
+  pin: "M9 4h6l-1 6 4 4H6l4-4zM12 14v7",
   revision: "M4 13l2-8h12l2 8M4 13v6h16v-6M4 13h5l1 2h4l1-2h5",
   nueva: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v8M8 12h8",
   videos: "M4 5h16v14H4zM10 9l5 3-5 3z",
@@ -315,6 +348,13 @@ export const player = ({ src, poster, label }) => {
   return el("div", { class: "vplay" }, video, btn);
 };
 
+/** La fila entera abre lo mismo que su botón «principal» (`data-row`), salvo si el clic cae en otro control o hay texto seleccionado. */
+const rowClick = (e) => {
+  if (e.target.closest("a, button, input, select, textarea, label, summary")) return;
+  if (String(globalThis.getSelection?.() ?? "")) return;
+  e.currentTarget.querySelector("[data-row]")?.click();
+};
+
 export function table(head, rows, caption) {
   // región con desplazamiento horizontal y foco: en pantallas estrechas la tabla se desliza sin romper la página (WCAG 1.4.10)
   return el(
@@ -339,7 +379,7 @@ export function table(head, rows, caption) {
         rows.map((r) =>
           el(
             "tr",
-            {},
+            { onclick: rowClick },
             r.map((c) => el("td", {}, c))
           )
         )

@@ -16,7 +16,7 @@ export const ackPub = async (PB, kind, ids, undo) => {
 // Publicada pero sin enlace: TikTok no devuelve enlace a las publicaciones privadas (una app sin auditar solo publica en privado)
 export const publishedNote = (PB, p) =>
   p.platform === "tiktok"
-    ? "Publicada solo para ti (privada). Ábrela en TikTok: Perfil → pestaña del candado 🔒. TikTok no da enlace a los vídeos privados."
+    ? "Publicada solo para ti (privada). Ábrela en TikTok: Perfil → pestaña del candado. TikTok no da enlace a los vídeos privados."
     : "Publicada (esta red no devolvió un enlace).";
 
 export const link = (PB, u) => {

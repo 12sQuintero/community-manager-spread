@@ -1,6 +1,6 @@
 /** Piezas de revisión comunes: contraste de cifras y botones de decisión. */
 import { act, post } from "../../core/api.js";
-import { el } from "../../core/dom.js";
+import { el, icon } from "../../core/dom.js";
 
 /** Contraste de cifras: lo que dice la noticia frente al dato real (✓ confirmado, ✗ corregido). */
 export const contrastList = (checks) =>
@@ -12,7 +12,8 @@ export const contrastList = (checks) =>
       el(
         "div",
         { class: c.verdict === "ok" ? "dim" : "rv-warn" },
-        `${c.verdict === "ok" ? "✓ Confirmado" : "✗ Corregido"} · ${c.ticker}: la noticia${c.source ? ` (${c.source})` : ""} dice ${c.said} → datos reales: ${c.real}`
+        icon(c.verdict === "ok" ? "check" : "x"),
+        `${c.verdict === "ok" ? "Confirmado" : "Corregido"} · ${c.ticker}: la noticia${c.source ? ` (${c.source})` : ""} dice ${c.said} → datos reales: ${c.real}`
       )
     )
   );

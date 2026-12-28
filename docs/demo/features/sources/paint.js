@@ -1,5 +1,5 @@
 import { toggleIn } from "../../core/state.js";
-import { el, svg } from "../../core/dom.js";
+import { el, svg, icon } from "../../core/dom.js";
 import { importFeeds } from "./import/view.js";
 
 export const paint = (FM) => {
@@ -83,7 +83,7 @@ export const paint = (FM) => {
       FM.select(
         "group",
         "País / tema",
-        d.groups.map((g) => [g.name, `${g.kind === "country" ? "🌍" : "#"} ${g.name} (${g.count})`])
+        d.groups.map((g) => [g.name, `${g.name} (${g.count})`])
       ),
       FM.select(
         "lang",
@@ -96,11 +96,11 @@ export const paint = (FM) => {
         d.categories.map((c) => [c, c])
       ),
       FM.select("subscribed", "Suscripción", [
-        ["1", "★ Suscritos"],
+        ["1", "Suscritos"],
         ["0", "No suscritos"]
       ]),
       el("label", { class: "dim fm-max" }, "Noticias/feed", max),
-      el("button", { onclick: () => importFeeds(() => FM.load()) }, "⬆ Importar lista"),
+      el("button", { onclick: () => importFeeds(() => FM.load()) }, [icon("upload"), "Importar lista"]),
       el(
         "button",
         {
@@ -162,7 +162,7 @@ export const paint = (FM) => {
           FM.subscribe([r.id], r.subscribed ? "remove" : "add");
         }
       },
-      r.subscribed ? "★" : "☆"
+      icon("star", r.subscribed ? "solid" : "")
     );
     const pct = r.items ? Math.round(((r.fullText || 0) / r.items) * 100) : 0,
       meter = el("span", { class: "meter" }, el("span", { class: "meter-b" }));
@@ -211,7 +211,7 @@ export const paint = (FM) => {
                 "tr",
                 {},
                 el("th", { class: "c-chk", scope: "col" }, master),
-                FM.th("subscribed", "★", "c-star"),
+                FM.th("subscribed", "Sub.", "c-star"),
                 FM.th("title", "Feed"),
                 FM.th("grade", "Nota"),
                 FM.th("lang", "Idioma"),

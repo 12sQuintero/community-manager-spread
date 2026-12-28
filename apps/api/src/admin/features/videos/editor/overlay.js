@@ -1,4 +1,4 @@
-import { el, toast } from "../../../core/dom.js";
+import { el, toast, icon } from "../../../core/dom.js";
 
 /** Imagen propia «quemada» sobre el vídeo (logotipo, marca de agua…): posición, tamaño y transparencia. */
 export const overlayCard = (ED, VS, id) => {
@@ -49,7 +49,7 @@ export const overlayCard = (ED, VS, id) => {
             }
           }
         },
-        o ? "Cambiar imagen" : "⬆ Subir logotipo o imagen"
+        o ? "Cambiar imagen" : [icon("upload"), "Subir logotipo o imagen"]
       )
     : null;
   return el(

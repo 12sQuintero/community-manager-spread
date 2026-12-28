@@ -1,5 +1,5 @@
 import { post } from "../../../core/api.js";
-import { el } from "../../../core/dom.js";
+import { el, icon } from "../../../core/dom.js";
 
 // ---- Telegram: token de bot, no OAuth ----
 export const botView = (CB, close) => {
@@ -50,7 +50,7 @@ export const botView = (CB, close) => {
             botToken: tok.value.trim(),
             chatId: chat.value.trim()
           });
-          CB.say(`✔ Conectado: ${r.accounts[0].label}. Esta cuenta ya está activa.`);
+          CB.say([icon("check"), `Conectado: ${r.accounts[0].label}. Esta cuenta ya está activa.`]);
         } catch (e) {
           CB.say(e.message, true);
         }

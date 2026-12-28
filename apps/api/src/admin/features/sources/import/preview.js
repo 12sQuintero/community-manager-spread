@@ -1,4 +1,4 @@
-import { el } from "../../../core/dom.js";
+import { el, icon } from "../../../core/dom.js";
 
 export const stepPreview = (IM) => {
   const m = IM.S.meta,
@@ -89,7 +89,7 @@ export const stepPreview = (IM) => {
       el(
         "div",
         { class: "dlg-actions" },
-        el("button", { onclick: () => IM.stepInput() }, "← Cambiar la lista"),
+        el("button", { onclick: () => IM.stepInput() }, [icon("back"), "Cambiar la lista"]),
         el(
           "button",
           { class: "on", disabled: fresh.length ? null : "", onclick: () => IM.stepCheck(fresh, check.checked) },

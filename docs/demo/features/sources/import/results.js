@@ -1,5 +1,5 @@
 import { post } from "../../../core/api.js";
-import { el, toast } from "../../../core/dom.js";
+import { el, toast, icon } from "../../../core/dom.js";
 
 export const stepResults = (IM, close, done, fresh) => {
   const rows = fresh.map((f) => ({ f, r: IM.S.results.get(f.url) })).filter((x) => x.r);
@@ -104,7 +104,7 @@ export const stepResults = (IM, close, done, fresh) => {
                           none: "sin texto"
                         }[r.text]
                       : ""),
-                  r.redirect ? `⚠ redirige a ${r.redirect}: no se suscribe solo` : ""
+                  r.redirect ? [icon("warn"), `redirige a ${r.redirect}: no se suscribe solo`] : ""
                 ]
                   .filter(Boolean)
                   .join(" · ")

@@ -1,6 +1,6 @@
 /** Sección «WebGL»: idea visual → el modelo escribe la escena (HTML con su motor gráfico) → vista previa aislada → vídeo. */
 import { api, post } from "../../core/api.js";
-import { el, toast } from "../../core/dom.js";
+import { el, toast, icon } from "../../core/dom.js";
 import { loader, paintProgress, streamGenerate } from "./stream.js";
 
 /*
@@ -76,7 +76,7 @@ function makeView() {
 }
 
 function historyItem(V, it) {
-  const meta = `${fmt(it.at)}${it.video ? " · 🎬" : ""}${it.parent ? " · iteración" : ""}`;
+  const meta = `${fmt(it.at)}${it.video ? " · con vídeo" : ""}${it.parent ? " · iteración" : ""}`;
   return el(
     "li",
     { class: V.cur?.id === it.id ? "on" : "" },
@@ -99,9 +99,9 @@ function historyItem(V, it) {
             V.ta.focus();
           }
         },
-        "↻ Reutilizar"
+        [icon("refresh"), "Reutilizar"]
       ),
-      el("button", { class: "ghost", "aria-label": "Borrar", onclick: () => remove(V, it.id) }, "✕")
+      el("button", { class: "ghost", "aria-label": "Borrar", onclick: () => remove(V, it.id) }, icon("x"))
     )
   );
 }

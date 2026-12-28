@@ -1,4 +1,4 @@
-import { el } from "../../core/dom.js";
+import { el, icon } from "../../core/dom.js";
 import { tag } from "../../core/format.js";
 
 export const calendar = (PB) => {
@@ -50,11 +50,10 @@ export const calendar = (PB) => {
           ...chips,
           per.length > 3 ? el("span", { class: "dim" }, `+${per.length - 3}`) : null,
           PB.genFail.get(dk)
-            ? el(
-                "span",
-                { class: "cal-c fail", title: "Noticias que no se pudieron generar" },
-                `✕ ${PB.genFail.get(dk)}`
-              )
+            ? el("span", { class: "cal-c fail", title: "Noticias que no se pudieron generar" }, [
+                icon("x"),
+                `${PB.genFail.get(dk)}`
+              ])
             : null
         )
       )

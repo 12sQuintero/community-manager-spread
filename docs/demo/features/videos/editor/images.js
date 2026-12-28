@@ -1,4 +1,4 @@
-import { el, previewImg, toast } from "../../../core/dom.js";
+import { el, previewImg, toast, icon } from "../../../core/dom.js";
 
 /** Imágenes del vídeo: fondos, búsqueda, fotos propias y superpuesta (o el aviso de vídeo sin imágenes). */
 export const imagesSection = (PS, ED, VS, id) =>
@@ -88,7 +88,7 @@ export const imagesSection = (PS, ED, VS, id) =>
                                   ED.paint();
                                 }
                               },
-                              "↻"
+                              icon("refresh")
                             )
                           : null,
                         el(
@@ -103,7 +103,7 @@ export const imagesSection = (PS, ED, VS, id) =>
                               ED.paint();
                             }
                           },
-                          "✕"
+                          icon("x")
                         )
                       )
                     )
@@ -137,7 +137,7 @@ export const imagesSection = (PS, ED, VS, id) =>
                         toast("Fondos fijados: ya puedes reordenarlos o quitarlos");
                       }
                     },
-                    "📌 Fijar los fondos actuales para reordenarlos"
+                    [icon("pin"), "Fijar los fondos actuales para reordenarlos"]
                   )
                 : null,
               (() => {
@@ -185,7 +185,7 @@ export const imagesSection = (PS, ED, VS, id) =>
                         }
                       }
                     },
-                    "⬆ Subir mi imagen como fondo"
+                    [icon("upload"), "Subir mi imagen como fondo"]
                   )
                 );
               })()

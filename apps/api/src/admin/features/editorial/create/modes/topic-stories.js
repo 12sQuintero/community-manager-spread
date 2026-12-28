@@ -1,5 +1,5 @@
 import { post } from "../../../../core/api.js";
-import { el, toast } from "../../../../core/dom.js";
+import { el, toast, icon } from "../../../../core/dom.js";
 
 // Historias de bolsa: de una idea genérica a dos o tres casos reales; el modelo propone, el servidor comprueba la fuente (Wikipedia) y la
 // serie real del activo, y la persona elige cuál se convierte en vídeo
@@ -68,7 +68,7 @@ export const storiesCard = (TB, NV) => {
               `Gráfico: ${s.chart.name}, del ${s.chart.from} al ${s.chart.to} (${pct(s.chart.changePct)})${s.chart.days ? ` · ${s.chart.days} fecha(s) de la fuente en la serie` : ""}`
             )
           : null,
-        s.notes.map((n) => el("div", { class: "rv-warn" }, `⚠ ${n}`)),
+        s.notes.map((n) => el("div", { class: "rv-warn" }, [icon("warn"), `${n}`])),
         el(
           "button",
           { class: "on", onclick: () => TB.createStory(k), "aria-label": `Crear vídeo de: ${s.title}` },

@@ -1,4 +1,4 @@
-import { el, toast } from "../../core/dom.js";
+import { el, toast, icon } from "../../core/dom.js";
 
 export const closeDrawer = (FM) => {
   const was = FM.S.open;
@@ -26,7 +26,7 @@ export const openDrawer = (FM, r) => {
       "div",
       { class: "row" },
       el("h2", {}, r.title),
-      el("button", { class: "ghost", "aria-label": "Cerrar", onclick: FM.closeDrawer }, "✕")
+      el("button", { class: "ghost", "aria-label": "Cerrar", onclick: FM.closeDrawer }, icon("x"))
     ),
     el(
       "div",

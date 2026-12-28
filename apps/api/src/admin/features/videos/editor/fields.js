@@ -1,5 +1,5 @@
 import { api, post } from "../../../core/api.js";
-import { el, previewImg, toast } from "../../../core/dom.js";
+import { el, previewImg, toast, icon } from "../../../core/dom.js";
 
 export const field = (ED, label, node, hint) =>
   el(
@@ -126,7 +126,7 @@ export const searchBox = (ED) => {
                     },
                     previewImg(r.thumb, { alt: "" }),
                     el("span", { class: "vm-badge" }, r.provider),
-                    on ? el("span", { class: "vm-check" }, "✓") : null
+                    on ? el("span", { class: "vm-check" }, icon("check")) : null
                   );
                 })
               : el("p", { class: "dim" }, "Sin resultados.")

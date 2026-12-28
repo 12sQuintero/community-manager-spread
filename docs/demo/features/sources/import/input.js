@@ -1,5 +1,5 @@
 import { post } from "../../../core/api.js";
-import { el, toast } from "../../../core/dom.js";
+import { el, toast, icon } from "../../../core/dom.js";
 
 export const stepInput = (IM, close) => {
   const ta = el("textarea", {
@@ -64,7 +64,7 @@ export const stepInput = (IM, close) => {
             }
           }
         },
-        "⬆ Elegir archivo OPML"
+        [icon("upload"), "Elegir archivo OPML"]
       ),
       file,
       go

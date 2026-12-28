@@ -1,5 +1,5 @@
 import { api, post } from "../../../core/api.js";
-import { confirmDialog, el, progressBar, toast } from "../../../core/dom.js";
+import { confirmDialog, el, progressBar, toast, icon } from "../../../core/dom.js";
 import { keysOn } from "../../../core/prefs.js";
 import { render } from "../../../core/router.js";
 import { ui } from "../../../core/state.js";
@@ -76,14 +76,14 @@ export const paintBody = (RV) => {
               ]
             : st === "REJECTED"
               ? [
-                  el("div", { class: "rv-big no" }, "✕"),
+                  el("div", { class: "rv-big no" }, icon("x")),
                   el("h2", {}, "Rechazado"),
                   el("p", { class: "dim" }, "No se publicará."),
                   purgeButton(RV)
                 ]
               : st === "RENDERED"
                 ? [
-                    el("div", { class: "rv-big" }, "✔"),
+                    el("div", { class: "rv-big" }, icon("check")),
                     el("h2", {}, "Aprobado: en cola de publicación"),
                     el(
                       "p",
@@ -137,7 +137,7 @@ export const paintBody = (RV) => {
         el(
           "div",
           { class: "card rv-empty" },
-          el("div", { class: "rv-big" }, "✔"),
+          el("div", { class: "rv-big" }, icon("check")),
           el("h2", {}, "Todo al día"),
           el(
             "p",

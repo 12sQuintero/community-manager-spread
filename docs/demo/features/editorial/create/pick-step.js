@@ -1,4 +1,4 @@
-import { el } from "../../../core/dom.js";
+import { el, icon } from "../../../core/dom.js";
 import { netNotice } from "../../../core/net.js";
 import { planLine } from "../widgets.js";
 
@@ -18,7 +18,7 @@ export const pickStep = (NV) =>
             NV.paint();
           }
         },
-        "← Fuente"
+        [icon("back"), "Fuente"]
       ),
       el("h2", {}, "2 · Elige la noticia")
     ),

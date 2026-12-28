@@ -1,4 +1,4 @@
-import { el } from "../../../core/dom.js";
+import { el, icon } from "../../../core/dom.js";
 
 /** Tarjetas de las escenas del vídeo (orden, icono y texto de cada una). */
 export const sceneCards = (ED, VS) =>
@@ -41,7 +41,7 @@ export const sceneCards = (ED, VS) =>
                         ED.paint();
                       }
                     },
-                    "✕"
+                    icon("x")
                   )
                 ),
                 ED.D.scenes[i],
