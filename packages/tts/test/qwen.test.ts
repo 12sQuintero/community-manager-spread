@@ -9,6 +9,11 @@ const reply = (body: unknown, status = 200) =>
   (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
 
 describe("qwen3-tts local", () => {
+  it("una prueba CR7 sin servicio local no envía texto a Edge", async () => {
+    const o = { voice: "qwen:cr7", text: "Prueba", outPath: "unused.mp3" };
+    await expect(synthesize(o)).rejects.toThrow("Qwen local");
+    await expect(synthesize({ ...o, qwenUrl: "https://example.org" })).rejects.toThrow("Qwen local");
+  });
   it("reconoce las voces «qwen:…» y pickVoice las acepta (y sigue rechazando lo demás)", () => {
     expect(isQwenVoice("qwen:rayan")).toBe(true);
     expect(isQwenVoice("qwen:Rayan")).toBe(false);

@@ -49,7 +49,7 @@ export const scriptCard = (RV, it) => {
       el(
         "div",
         { class: "row", role: "radiogroup", "aria-label": "Voz de la narración" },
-        ["rayan", "serena", "duo"].map((v) =>
+        ["rayan", "serena", "duo", ...(RV.S.d.localCr7 ? ["cr7"] : [])].map((v) =>
           el(
             "label",
             { class: "chip" },
@@ -62,11 +62,12 @@ export const scriptCard = (RV, it) => {
                 RV.S.draft.voice = v;
               }
             }),
-            v === "serena"
-              ? "Serena (femenina, secundaria)"
-              : v === "duo"
-                ? "Rayan y Serena (se intercalan)"
-                : "Rayan (masculina, predeterminada)"
+            {
+              cr7: "Cristiano Ronaldo (CR7 · IA · solo local)",
+              serena: "Serena (femenina, secundaria)",
+              duo: RV.S.d.localCr7 ? "Eric y Serena (se intercalan)" : "Rayan y Serena (se intercalan)",
+              rayan: RV.S.d.localCr7 ? "Eric (predeterminada)" : "Rayan (masculina, predeterminada)"
+            }[v]
           )
         )
       ),

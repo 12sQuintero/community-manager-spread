@@ -3,7 +3,16 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadConfig } from "@cms/config";
 import { ReviewDecision } from "@cms/contracts";
-import { assertTestDatabase, createPool, getRenderInput, migrate, receiveArticle } from "@cms/database";
+import {
+  assertTestDatabase,
+  createPool,
+  getArticle,
+  saveRender,
+  publishVideoNow,
+  getRenderInput,
+  migrate,
+  receiveArticle
+} from "@cms/database";
 import { buildServer } from "../src/server.js";
 
 /** Voz elegida al aprobar el guion (migración 0007 + decisión + lectura para el render). Filas propias, se borran al final. */
@@ -14,9 +23,10 @@ const RUN = `${Date.now()}`;
 
 describe("contrato de la decisión", () => {
   const base = { decision: "approve", decidedBy: "t" };
-  it("acepta «rayan», «serena», «duo» (y las antiguas «elvira»/«alvaro») como voz; el resto y los campos extra se rechazan", () => {
+  it("acepta «rayan», «serena», «cr7», «duo» (y las antiguas «elvira»/«alvaro») como voz; el resto y los campos extra se rechazan", () => {
     expect(ReviewDecision.safeParse({ ...base, voice: "rayan" }).success).toBe(true);
     expect(ReviewDecision.safeParse({ ...base, voice: "serena" }).success).toBe(true);
+    expect(ReviewDecision.safeParse({ ...base, voice: "cr7" }).success).toBe(true);
     expect(ReviewDecision.safeParse({ ...base, voice: "duo" }).success).toBe(true);
     expect(ReviewDecision.safeParse({ ...base, voice: "qwen:rayan" }).success).toBe(false);
     expect(ReviewDecision.safeParse({ ...base, voice: "elvira" }).success).toBe(true);
@@ -38,6 +48,7 @@ describe.skipIf(!DB)("voz elegida en la revisión del guion", () => {
     app = buildServer(
       loadConfig({
         APP_ENV: "test",
+        QWEN_CR7_LOCAL: "true",
         API_KEY: "k".repeat(32),
         DATABASE_URL: "x",
         REDIS_URL: "y",
@@ -84,6 +95,49 @@ describe.skipIf(!DB)("voz elegida en la revisión del guion", () => {
     app.inject({ method: "POST", url: `/v1/articles/${id}/decision`, headers: h, payload: body });
   const voiceOf = async (id: string) =>
     (await pool.query("SELECT voice FROM scripts WHERE article_id=$1", [id])).rows[0].voice as string | null;
+
+  it("CR7 se guarda para el render local y no se puede publicar ni al aprobar ni después", async () => {
+    const id = await awaiting("cr7");
+    const detail = async () => (await app.inject({ url: `/v1/admin/videos/${id}`, headers: h })).json();
+    expect((await detail()).localCr7).toBe(true);
+    expect((await decide(id, { decision: "approve", decidedBy: "tester", voice: "cr7" })).statusCode).toBe(200);
+    expect((await getRenderInput(pool, id))?.voice).toBe("cr7");
+    const account = (
+      await pool.query(
+        "INSERT INTO social_accounts (platform,label,credentials_encrypted,enabled) VALUES ('telegram','local-cr7','test',true) RETURNING id"
+      )
+    ).rows[0].id;
+    try {
+      const article = (await getArticle(pool, id))!;
+      expect(
+        await saveRender(
+          pool,
+          article,
+          [{ kind: "video", path: "video.mp4", sha256: "0".repeat(64), durationMs: 5000 }],
+          10,
+          { template: "test", templateVersion: "1", visuals: [], requireVideoApproval: true }
+        )
+      ).toEqual([]);
+      expect(await detail()).toMatchObject({ voice: "cr7", accounts: [], targets: [], canPublish: false });
+      const response = await app.inject({
+        method: "POST",
+        url: `/v1/articles/${id}/video-decision`,
+        headers: h,
+        payload: { decision: "approve", decidedBy: "tester", accountIds: [account] }
+      });
+      expect(response.statusCode).toBe(200);
+      expect(await publishVideoNow(pool, id, [account], "tester")).toEqual({ error: "local_voice_only" });
+      expect((await pool.query("SELECT 1 FROM publication_jobs WHERE account_id=$1", [account])).rowCount).toBe(0);
+    } finally {
+      await pool.query(
+        "DELETE FROM publication_jobs WHERE media_asset_id IN (SELECT id FROM media_assets WHERE article_id=$1)",
+        [id]
+      );
+      await pool.query("DELETE FROM media_assets WHERE article_id=$1", [id]);
+      await pool.query("DELETE FROM render_jobs WHERE script_id IN (SELECT id FROM scripts WHERE article_id=$1)", [id]);
+      await pool.query("DELETE FROM social_accounts WHERE id=$1", [account]);
+    }
+  });
 
   it("la migración 0007 añade scripts.voice (texto, nulo por defecto) y es repetible", async () => {
     const col = (

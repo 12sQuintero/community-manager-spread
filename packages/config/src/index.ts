@@ -60,6 +60,11 @@ const Schema = z
           .filter(Boolean)
       )
       .pipe(z.array(z.enum(["cc0", "pdm", "by"]))),
+    /** Habilita la referencia privada CR7 en la revisión de guiones. */
+    QWEN_CR7_LOCAL: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
     /** Motor de voz: «qwen» = Qwen3-TTS local (Rayan y Serena; si el servicio no responde, Edge TTS); «edge» = solo Edge TTS. */
     TTS_PROVIDER: z.enum(["qwen", "edge"]).default("qwen"),
     /** Servicio local de Qwen3-TTS (packages/tts/py/qwen_tts_server.py). En Docker: http://host.docker.internal:8096. */

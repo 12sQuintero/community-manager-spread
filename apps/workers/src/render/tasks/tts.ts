@@ -67,6 +67,7 @@ export function resolveVoices(
   language: string | null | undefined
 ): { voice: string; voices?: string[] } {
   const set = config.TTS_PROVIDER === "qwen" && qwenSpeaks(language) ? QWEN : EDGE;
+  if (choice === "cr7") return { voice: "qwen:cr7" };
   if (choice === "duo") return { voice: set.rayan, voices: [set.rayan, set.serena] };
   const picked = choice ? CHOICE[choice] : undefined;
   if (picked) return { voice: set[picked] };

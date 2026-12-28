@@ -159,6 +159,16 @@ export interface SynthesizeOptions {
  * o no habla el idioma, se genera con su equivalente de Edge TTS. Aviso: Edge envía el texto al servicio online de Microsoft.
  */
 export async function synthesize(o: SynthesizeOptions): Promise<SynthesizeResult> {
+  // Una prueba privada nunca se reenvía a Edge ni se sustituye por otra voz.
+  if (o.voice === "qwen:cr7") {
+    if (
+      !o.qwenUrl ||
+      !qwenSpeaks(o.language) ||
+      !["127.0.0.1", "localhost", "[::1]", "host.docker.internal", "tts"].includes(new URL(o.qwenUrl).hostname)
+    )
+      throw new Error("CR7 requiere Qwen local y un idioma compatible.");
+    return { ...(await synthesizeQwen({ ...o, baseUrl: o.qwenUrl })), engine: "qwen" };
+  }
   if (isQwenVoice(o.voice)) {
     if (o.qwenUrl && qwenSpeaks(o.language)) {
       try {

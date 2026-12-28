@@ -8,8 +8,8 @@ Dos formas de ejecutarlo:
   - En el equipo: pip install -r requirements-qwen.txt (Python 3.12) y ffmpeg; escucha en 127.0.0.1 y los contenedores
     lo llaman por http://host.docker.internal:8096.
 
-Las voces se definen en un JSON FUERA del repositorio (pueden ser clones de voces reales: no se publican). Hay dos tipos y
-no se mezclan, porque cada uno necesita su modelo:
+Las voces se definen en un JSON FUERA del repositorio (pueden ser clones de voces reales: no se publican). En configuraciones mixtas se alterna
+entre modelos para mantener solo uno en la GPU:
   - Voces del propio modelo (CustomVoice: Ryan, Serena, Aiden, Vivian…), sin grabación:
     {
       "model": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
@@ -29,7 +29,7 @@ no se mezclan, porque cada uno necesita su modelo:
     }
     Las rutas son relativas al JSON. «xvec_only» copia solo el timbre (el acento lo pone el modelo); sin él se
     imita también la forma de hablar de la grabación (necesita «ref_text», su transcripción exacta).
-Sin «model» se usa el CustomVoice si las voces son del modelo y el Base si son clones.
+En modo mixto, «model» elige el de las voces de fábrica y «base_model» el de las referencias.
 
 Uso: python qwen_tts_server.py --voices ruta/voices.json [--port 8096] [--ffmpeg ffmpeg] [--whisper small]
 API:
@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import gc
 import json
 import logging
 import os
@@ -92,9 +93,14 @@ def load_voices(path: Path) -> tuple[str, dict]:
         voices[name] = {"ref_audio": str(ref), "ref_text": v.get("ref_text", ""),
                         "xvec_only": bool(v.get("xvec_only")), "speed": speed}
     presets = sum("speaker" in v for v in voices.values())
+    if not voices:
+        raise SystemExit("No hay voces configuradas")
+    default = cfg.get("model") or (CUSTOM_MODEL if presets else BASE_MODEL)
     if 0 < presets < len(voices):
-        raise SystemExit("voces: no se mezclan voces del modelo (speaker) y clones (ref_audio); cada tipo necesita su modelo")
-    return cfg.get("model") or (CUSTOM_MODEL if presets else BASE_MODEL), voices
+        for voice in voices.values():
+            voice["model"] = default if "speaker" in voice else cfg.get("base_model", BASE_MODEL)
+    return default, voices
+
 
 
 def main() -> None:
@@ -116,12 +122,31 @@ def main() -> None:
     logging.getLogger("faster_qwen3_tts.model").addFilter(
         lambda r: not r.getMessage().startswith("Could not infer sample rate from base model"))
     t0 = time.perf_counter()
-    tts = FasterQwen3TTS.from_pretrained(model_id)
-    if getattr(tts, "sample_rate", 24000) != 24000:
-        print(f"Aviso: Qwen3-TTS genera a {tts.sample_rate} Hz (se esperaban 24000); el MP3 se remuestrea a 24 kHz", flush=True)
+    import torch
+    active = None
+    tts = None
+
+    def select_model(target):
+        # Solo durante el arranque o con el bloqueo de la GPU adquirido.
+        nonlocal active, tts
+        if active == target:
+            return tts
+        if tts is not None:
+            torch.cuda.synchronize()
+            active = tts = None
+            gc.collect()
+            torch.cuda.empty_cache()
+        tts = FasterQwen3TTS.from_pretrained(target)
+        if getattr(tts, "sample_rate", 24000) != 24000:
+            print(f"Aviso: Qwen3-TTS genera a {tts.sample_rate} Hz", flush=True)
+        active = target
+        return tts
+
+    select_model(model_id)
     aligner = stable_whisper.load_model(a.whisper, device="cuda")
-    for v in voices.values():  # calentamiento: captura los grafos CUDA y deja cada referencia procesada
-        gen(tts, "Hola, esto es una prueba.", "Spanish", v)
+    for v in voices.values():
+        if v.get("model", model_id) == model_id:
+            gen(tts, "Hola, esto es una prueba.", "Spanish", v)
     print(f"Qwen3-TTS listo en {time.perf_counter() - t0:.0f}s · voces: {', '.join(voices)}", flush=True)
 
     gpu = threading.Lock()  # una síntesis a la vez: las partes concurrentes del guion esperan turno
@@ -129,7 +154,7 @@ def main() -> None:
 
     @app.get("/health")
     def health():
-        return {"ok": True, "model": model_id, "voices": sorted(voices), "languages": sorted(LANGS)}
+        return {"ok": True, "model": active, "voices": sorted(voices), "languages": sorted(LANGS)}
 
     @app.post("/v1/tts")
     def synth(req: TtsRequest):
@@ -143,7 +168,7 @@ def main() -> None:
         with tempfile.TemporaryDirectory(prefix="qwen-tts-") as d:
             wav, mp3 = Path(d, "voz.wav"), Path(d, "voz.mp3")
             with gpu:
-                audio, sr = gen(tts, text, lang, v)
+                audio, sr = gen(select_model(v.get("model", model_id)), text, lang, v)
                 sf.write(wav, audio, sr)
                 # velocidad (atempo conserva el tono) y MP3 como el de Edge (24 kHz mono): las partes se unen con «-c copy»
                 af = ["-af", f"atempo={v['speed']}"] if v["speed"] != 1.0 else []

@@ -104,6 +104,7 @@ export function registerDetailRoutes(
       title: row.title,
       script: row.script,
       voice,
+      localCr7: config.TTS_PROVIDER === "qwen" && config.QWEN_CR7_LOCAL,
       language: row.language,
       category: a?.category ?? "other",
       description: a?.description ?? "",
@@ -141,10 +142,13 @@ export function registerDetailRoutes(
         })
       ),
       needsReview: a?.needsHumanReview ?? false,
-      targets: row.hasVideo ? await listVideoTargets(pool, req.params.id) : [],
-      accounts: (await pool.query("SELECT id, platform, label, enabled FROM social_accounts ORDER BY platform, label"))
-        .rows,
-      canPublish: row.hasVideo && row.status === "RENDERED",
+      targets: row.hasVideo && voice !== "cr7" ? await listVideoTargets(pool, req.params.id) : [],
+      accounts:
+        voice === "cr7"
+          ? []
+          : (await pool.query("SELECT id, platform, label, enabled FROM social_accounts ORDER BY platform, label"))
+              .rows,
+      canPublish: voice !== "cr7" && row.hasVideo && row.status === "RENDERED",
       // TikTok pide no superponer marcas de agua ni logotipos: si están activadas, el panel avisa en la pantalla de TikTok
       watermark: config.WATERMARK,
       editable: !!a && ["AWAITING_REVIEW", "AWAITING_VIDEO_REVIEW", "RENDERED", "REJECTED"].includes(row.status),

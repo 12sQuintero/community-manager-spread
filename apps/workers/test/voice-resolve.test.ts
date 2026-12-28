@@ -6,6 +6,7 @@ const edge = { TTS_PROVIDER: "edge" as const, TTS_VOICE: "" };
 
 describe("voz del guion (Rayan y Serena)", () => {
   it("con Qwen: Rayan, Serena y el dúo son las voces locales; las elecciones antiguas equivalen a ellas", () => {
+    expect(resolveVoices("cr7", qwen, "es")).toEqual({ voice: "qwen:cr7" });
     expect(resolveVoices("rayan", qwen, "es")).toEqual({ voice: "qwen:rayan" });
     expect(resolveVoices("serena", qwen, "es")).toEqual({ voice: "qwen:serena" });
     expect(resolveVoices("alvaro", qwen, "es")).toEqual({ voice: "qwen:rayan" });

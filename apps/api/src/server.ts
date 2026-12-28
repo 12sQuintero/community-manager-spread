@@ -113,6 +113,8 @@ export function buildServer(config: Config, pool: Pool) {
     if (!UUID.test(req.params.id)) return reply.code(400).send({ error: "invalid_id" });
     const d = ReviewDecision.safeParse(req.body);
     if (!d.success) return reply.code(400).send({ error: "invalid_decision", issues: d.error.issues });
+    if (d.data.voice === "cr7" && (!config.QWEN_CR7_LOCAL || config.TTS_PROVIDER !== "qwen"))
+      return reply.code(400).send({ error: "local_voice_disabled" });
     const ok = await decideReview(pool, req.params.id, d.data.decision, d.data.decidedBy, d.data.voice);
     return ok
       ? { status: d.data.decision === "approve" ? "APPROVED" : "REJECTED" }

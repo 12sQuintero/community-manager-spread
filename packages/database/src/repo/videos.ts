@@ -65,11 +65,10 @@ export async function saveRender(
       "INSERT INTO render_jobs (script_id, status, render_ms) SELECT id,'DONE',$2 FROM scripts WHERE article_id=$1",
       [article.id, renderMs]
     );
-    await c.query("UPDATE scripts SET template=$2, template_version=$3 WHERE article_id=$1", [
-      article.id,
-      meta.template,
-      meta.templateVersion
-    ]);
+    const script = await c.query<{ voice: string | null }>(
+      "UPDATE scripts SET template=$2, template_version=$3 WHERE article_id=$1 RETURNING voice",
+      [article.id, meta.template, meta.templateVersion]
+    );
     await c.query("DELETE FROM article_visuals WHERE article_id=$1", [article.id]);
     for (const [pos, v] of meta.visuals.entries()) {
       await c.query(
@@ -91,6 +90,16 @@ export async function saveRender(
       article.id,
       meta.requireVideoApproval ? "AWAITING_VIDEO_REVIEW" : "RENDERED"
     ]);
+    if (script.rows[0]?.voice === "cr7") {
+      await audit(c, "worker", "article.rendered", article.id, article.correlation_id, {
+        renderMs,
+        jobs: 0,
+        visuals: meta.visuals.length,
+        awaitingVideoReview: meta.requireVideoApproval,
+        localOnly: true
+      });
+      return [];
+    }
     const accounts = await c.query<{ id: string; platform: Platform }>(
       "SELECT id, platform FROM social_accounts WHERE enabled"
     );
@@ -137,7 +146,7 @@ export async function decideVideo(
   articleId: string,
   decision: "approve" | "reject",
   by: string,
-  accountIds?: string[],
+  requestedAccounts?: string[],
   /** Ajustes por cuenta (hoy solo TikTok) elegidos a mano al aprobar: se guardan con el envío (`publication_jobs.options`). */
   optionsByAccount: Record<string, object> = {}
 ): Promise<boolean> {
@@ -147,6 +156,10 @@ export async function decideVideo(
       [articleId, decision === "approve" ? "RENDERED" : "REJECTED"]
     );
     if (!r.rows[0]) return false;
+    const localOnly =
+      decision === "approve" &&
+      (await c.query("SELECT 1 FROM scripts WHERE article_id=$1 AND voice='cr7'", [articleId])).rowCount;
+    const accountIds = localOnly ? [] : requestedAccounts;
     if (decision === "approve" && accountIds?.length) {
       // cuentas conectadas o activadas DESPUÉS del render no tienen envío todavía: se crea ahora (idempotente)
       const vid = await c.query<{ id: string }>("SELECT id FROM media_assets WHERE article_id=$1 AND kind='video'", [
@@ -215,6 +228,8 @@ export async function publishVideoNow(
       [articleId]
     );
     if (!a.rows[0]) return { error: "not_found" };
+    if ((await c.query("SELECT 1 FROM scripts WHERE article_id=$1 AND voice='cr7'", [articleId])).rowCount)
+      return { error: "local_voice_only" };
     if (a.rows[0].status !== "RENDERED") return { error: `status_${a.rows[0].status}` };
     const m = await c.query<{ id: string }>("SELECT id FROM media_assets WHERE article_id=$1 AND kind='video'", [
       articleId
